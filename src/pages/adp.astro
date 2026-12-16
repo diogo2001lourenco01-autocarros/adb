@@ -82,6 +82,8 @@
         padding:16px 18px 12px; border-bottom:1px solid rgba(255,255,255,.06);
         display:flex; flex-direction:column;
       }
+      .header-logo-container { display:flex; justify-content:center; margin-bottom:8px; }
+      .adb-logo { height:28px; width:auto; }
       .header-title-container { display:flex; flex-direction:column; align-items:center; gap:2px; }
       .alloc-title { font-family:'DINBlack'; font-size:18px; color:#fff; letter-spacing:.3px; }
       .alloc-subtitle { font-size:11px; color:rgba(255,255,255,.45); text-transform:uppercase; letter-spacing:1px; }
@@ -233,6 +235,9 @@
     <div class="layout">
       <div class="alloc-panel">
         <div class="alloc-header">
+          <div class="header-logo-container">
+            <img src="/static/images/adp.svg" alt="AdP Logo" class="adb-logo" onerror="this.style.display='none'" />
+          </div>
           <div class="header-title-container">
             <span class="alloc-title">Autocarros do Porto</span>
             <span class="alloc-subtitle">STCP · Tempo Real</span>
@@ -419,7 +424,7 @@
             minzoom: 13.5,
             layout: {
               'text-field': ['get', 'route'],
-              'text-font': ['Noto Sans Bold'],
+              'text-font': ['Open Sans Bold', 'Noto Sans Regular'],
               'text-size': 10,
               'text-offset': [0, 1.7],
               'text-anchor': 'top',
