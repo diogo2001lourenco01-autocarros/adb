@@ -263,16 +263,15 @@
       <div class="alloc-panel">
         <div class="alloc-header">
           <div class="header-logo-container">
-            <img src="/static/images/adp.svg" alt="AdP Logo" class="adb-logo" onerror="this.style.display='none'" />
+            <img src="/static/images/adp.svg" alt="AdP Logo" class="adb-logo" />
           </div>
           <div class="header-title-container">
-            <span class="alloc-title">Autocarros do Porto</span>
-            <span class="alloc-subtitle">STCP · Tempo Real</span>
+            <span class="alloc-title">Mapa em Direto</span>
           </div>
           <hr class="header-separator" />
 
           <div class="header-stats-row">
-            <button id="sat-btn" title="Alternar Vista de Satélite">
+            <button id="sat-btn" class="active" title="Alternar Vista de Satélite">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="2" y1="12" x2="22" y2="12"></line>
@@ -384,7 +383,7 @@
         });
 
         // Satellite Toggle
-        let isSatellite = false;
+        let isSatellite = true;
         document.getElementById('sat-btn').addEventListener('click', () => {
           if (!mapReady) return;
           isSatellite = !isSatellite;
@@ -412,7 +411,7 @@
             id: 'satellite-layer',
             type: 'raster',
             source: 'satellite',
-            layout: { visibility: 'none' },
+            layout: { visibility: 'visible' },
           });
 
           map.addSource('buses', {
