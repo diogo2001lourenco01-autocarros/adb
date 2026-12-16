@@ -716,10 +716,67 @@
         // ── STATE ─────────────────────────────────────────────────────────
         let allVehicles = [];
         let liveById = {};
+        let dailyByRoute = {};
+        let currentServiceDate = '';
         let selectedRoute = null;
         let currentSource = 'stcp.live';
         let serverTime = Date.now() / 1000;
         let pollTimer = null;
+
+        function getStorageKey(serviceDate, source) {
+          return `adp_daily_${serviceDate}_${source}`;
+        }
+
+        function loadDailyFromStorage(serviceDate, source) {
+          try {
+            const raw = localStorage.getItem(getStorageKey(serviceDate, source));
+            return raw ? JSON.parse(raw) : {};
+          } catch {
+            return {};
+          }
+        }
+
+        function saveDailyToStorage(serviceDate, source, data) {
+          try {
+            localStorage.setItem(getStorageKey(serviceDate, source), JSON.stringify(data));
+          } catch {}
+        }
+
+        function mergeDailyVehicles(serviceDate, source, vehicles, serverDaily) {
+          if (serviceDate && serviceDate !== currentServiceDate) {
+            currentServiceDate = serviceDate;
+            dailyByRoute = loadDailyFromStorage(serviceDate, source);
+          }
+
+          for (const rec of serverDaily || []) {
+            if (!rec || !rec.id) continue;
+            const r = rec.route || 'sem-linha';
+            if (!dailyByRoute[r]) dailyByRoute[r] = {};
+            const prev = dailyByRoute[r][rec.id] || {};
+            dailyByRoute[r][rec.id] = {
+              id: String(rec.id),
+              route: r,
+              gps_ts: rec.gps_ts ?? prev.gps_ts ?? null,
+              last_seen: rec.last_seen ?? prev.last_seen ?? serverTime,
+            };
+          }
+
+          for (const v of vehicles || []) {
+            if (!v || !v.id) continue;
+            const r = v.route ? String(v.route) : 'sem-linha';
+            if (!dailyByRoute[r]) dailyByRoute[r] = {};
+            dailyByRoute[r][String(v.id)] = {
+              id: String(v.id),
+              route: r,
+              gps_ts: v.gps_ts ?? null,
+              last_seen: serverTime,
+            };
+          }
+
+          if (currentServiceDate) {
+            saveDailyToStorage(currentServiceDate, source, dailyByRoute);
+          }
+        }
 
         function applyVehicles(vehicles) {
           allVehicles = vehicles;
@@ -774,30 +831,25 @@
           const clearBtn = document.getElementById('clear-filter-btn');
           clearBtn.classList.toggle('visible', selectedRoute !== null);
 
-          if (!allVehicles.length) {
-            document.getElementById('route-count').textContent = '0 linhas';
-            document.getElementById('footer-live').textContent = '';
-            return;
-          }
-
-          const byRoute = {};
-          for (const v of allVehicles) {
-            const key = v.route ? String(v.route) : 'sem-linha';
-            if (!byRoute[key]) byRoute[key] = [];
-            byRoute[key].push(v);
-          }
-
-          const routes = Object.keys(byRoute).sort((a, b) => {
+          const routes = Object.keys(dailyByRoute).sort((a, b) => {
             if (a === 'sem-linha') return 1;
             if (b === 'sem-linha') return -1;
             return a.localeCompare(b, 'pt', { numeric: true });
           });
 
+          if (!routes.length) {
+            document.getElementById('route-count').textContent = '0 veículos';
+            document.getElementById('footer-live').textContent = '';
+            return;
+          }
+
           const diurnas = [];
           const noturnas = [];
           const outras = [];
+          let totalDailyBuses = 0;
 
           for (const r of routes) {
+            totalDailyBuses += Object.keys(dailyByRoute[r]).length;
             if (r === 'sem-linha') {
               outras.push(r);
             } else if (/^\d+M$/i.test(r)) {
@@ -809,11 +861,11 @@
             }
           }
 
-          document.getElementById('route-count').textContent = `${routes.length} linhas`;
+          document.getElementById('route-count').textContent = `${totalDailyBuses} veículos`;
           document.getElementById('footer-live').textContent = `${allVehicles.length} em serviço agora`;
 
           const buildRow = (route) => {
-            const buses = [...byRoute[route]].sort((a, b) =>
+            const buses = Object.values(dailyByRoute[route]).sort((a, b) =>
               String(a.id).localeCompare(String(b.id), 'pt', { numeric: true })
             );
             const isUnalloc = route === 'sem-linha';
@@ -821,13 +873,26 @@
             const bgColor = isUnalloc ? '#6b7280' : colorOf(route);
 
             const busHTML = buses.map((b) => {
-              let stateClass = 'state-live';
-              if (b.gps_ts) {
-                const ageS = serverTime - b.gps_ts;
-                if (ageS > 300) stateClass = 'state-offline';
-                else if (ageS > 90) stateClass = 'state-delayed';
+              const liveVeh = liveById[String(b.id)];
+              const isLiveOnThisRoute = liveVeh && (String(liveVeh.route || 'sem-linha') === route);
+              let stateClass = 'state-offline';
+              let titleText = `Sem sinal GPS (${b.id})`;
+
+              if (isLiveOnThisRoute) {
+                const ageS = b.gps_ts ? serverTime - b.gps_ts : 0;
+                if (ageS > 300) {
+                  stateClass = 'state-offline';
+                  titleText = `Sinal antigo (${b.id})`;
+                } else if (ageS > 90) {
+                  stateClass = 'state-delayed';
+                  titleText = `Sinal atrasado (${b.id})`;
+                } else {
+                  stateClass = 'state-live';
+                  titleText = `Focar veículo ${b.id}`;
+                }
               }
-              return `<span class="bus-badge ${stateClass}" style="background:${bgColor}" data-bus="${escapeHtml(b.id)}" title="Focar veículo ${escapeHtml(b.id)}">${escapeHtml(b.id)}</span>`;
+
+              return `<span class="bus-badge ${stateClass}" style="background:${bgColor}" data-bus="${escapeHtml(b.id)}" title="${escapeHtml(titleText)}">${escapeHtml(b.id)}</span>`;
             }).join('');
 
             return `<div class="line-row${isSelected ? ' selected' : ''}">
@@ -904,6 +969,7 @@
             document.getElementById('live-count').textContent = `${d.count} veículos`;
             document.getElementById('alloc-footer-text').textContent =
               `${currentSource} · ${Math.round(d.age_s ?? 0)} s`;
+            mergeDailyVehicles(d.service_date, currentSource, d.vehicles || [], d.daily || []);
             applyVehicles(d.vehicles || []);
           } catch {
             pill.classList.add('off');
@@ -924,6 +990,9 @@
           currentSource = e.target.value;
           selectedRoute = null;
           fitted = false;
+          currentServiceDate = '';
+          dailyByRoute = {};
+          clearRouteOverlay();
           document.getElementById('live-count').textContent = 'a mudar...';
           await fetchAdp();
           schedulePoll();

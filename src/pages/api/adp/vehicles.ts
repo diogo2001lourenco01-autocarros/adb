@@ -14,12 +14,21 @@ export interface AdpVehicle {
 
 type SourceKey = 'stcp.live' | 'stcp.pt';
 
+interface DailyVehicleRecord {
+  id: string;
+  route: string;
+  gps_ts: number | null;
+  last_seen: number;
+}
+
 interface CacheEntry {
   vehicles: AdpVehicle[];
   fetchedAt: number | null;
   error: string | null;
   failures: number;
   inFlight: Promise<void> | null;
+  dailyDate: string;
+  dailyMap: Map<string, DailyVehicleRecord>;
 }
 
 const MIN_INTERVAL_MS = 5_000;
@@ -97,9 +106,24 @@ const SOURCES: Record<SourceKey, { url: string; adapt: (payload: unknown) => Adp
   },
 };
 
+function getLisbonServiceDate(): string {
+  const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Lisbon' }));
+  if (d.getHours() < 3) d.setDate(d.getDate() - 1);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 const sourceCaches: Record<SourceKey, CacheEntry> = {
-  'stcp.live': { vehicles: [], fetchedAt: null, error: null, failures: 0, inFlight: null },
-  'stcp.pt': { vehicles: [], fetchedAt: null, error: null, failures: 0, inFlight: null },
+  'stcp.live': {
+    vehicles: [], fetchedAt: null, error: null, failures: 0, inFlight: null,
+    dailyDate: getLisbonServiceDate(), dailyMap: new Map(),
+  },
+  'stcp.pt': {
+    vehicles: [], fetchedAt: null, error: null, failures: 0, inFlight: null,
+    dailyDate: getLisbonServiceDate(), dailyMap: new Map(),
+  },
 };
 
 async function refreshSource(source: SourceKey): Promise<void> {
@@ -124,10 +148,28 @@ async function refreshSource(source: SourceKey): Promise<void> {
         throw new Error(`HTTP ${res.status}`);
       }
       const payload = await res.json();
-      entry.vehicles = adapt(payload);
+      const adapted = adapt(payload);
+      entry.vehicles = adapted;
       entry.fetchedAt = Date.now();
       entry.error = null;
       entry.failures = 0;
+
+      const serviceDate = getLisbonServiceDate();
+      if (entry.dailyDate !== serviceDate) {
+        entry.dailyDate = serviceDate;
+        entry.dailyMap.clear();
+      }
+      const nowSec = entry.fetchedAt / 1000;
+      for (const v of adapted) {
+        if (!v.id) continue;
+        const key = `${v.route || 'sem-linha'}::${v.id}`;
+        entry.dailyMap.set(key, {
+          id: v.id,
+          route: v.route || 'sem-linha',
+          gps_ts: v.gps_ts,
+          last_seen: nowSec,
+        });
+      }
     } catch (err) {
       entry.failures += 1;
       entry.error = err instanceof Error ? err.message : String(err);
@@ -165,9 +207,12 @@ export async function GET({ url }: APIContext) {
     ? entry.vehicles.filter((v) => wanted.has(v.route))
     : entry.vehicles;
 
+  const daily = Array.from(entry.dailyMap.values());
+
   return new Response(
     JSON.stringify({
       source,
+      service_date: entry.dailyDate,
       server_time: serverTime,
       age_s: ageS,
       stale,
@@ -175,6 +220,7 @@ export async function GET({ url }: APIContext) {
       failures: entry.failures,
       count: vehicles.length,
       vehicles,
+      daily,
     }),
     {
       headers: {
