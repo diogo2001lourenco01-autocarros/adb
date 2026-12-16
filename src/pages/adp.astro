@@ -44,34 +44,61 @@
         overflow:hidden;
         font-family:'DINMedium',Helvetica,Arial,sans-serif !important;
       }
-      .maplibregl-popup-tip { border-top-color:#1c2030 !important; }
+      .maplibregl-popup-tip { border-top-color:#1c1d21 !important; }
       .maplibregl-popup-close-button {
-        color:rgba(255,255,255,.5) !important; font-size:18px !important;
+        color:rgba(255,255,255,.55) !important; font-size:16px !important;
         top:8px !important; right:8px !important;
-        background:rgba(0,0,0,.3) !important;
+        background:rgba(255,255,255,.08) !important;
         border-radius:50% !important; width:22px !important; height:22px !important;
         display:flex !important; align-items:center !important; justify-content:center !important;
         line-height:1 !important; padding:0 !important;
       }
-      .pu { min-width:220px; }
-      .pu-head { padding:12px 16px 10px; display:flex; align-items:center; gap:10px; }
-      .pu-head.has-line { background:linear-gradient(135deg,#027cb7,#0256a0); }
-      .pu-head.no-line  { background:linear-gradient(135deg,#2a2f3d,#1c2030); }
-      .pu-line-num { font-family:'DINBlack'; font-size:28px; color:#fff; line-height:1; }
-      .pu-line-label { font-size:10px; color:rgba(255,255,255,.6);
-        text-transform:uppercase; letter-spacing:.8px; }
-      .pu-body { background:#1c2030; padding:12px 16px 14px; }
-      .pu-bus { font-family:'DINBlack'; font-size:17px; color:#fff; }
-      .pu-sub { font-size:11px; color:rgba(255,255,255,.45); margin-top:1px; }
-      .pu-trip { font-size:11px; color:rgba(255,255,255,.45); margin-top:6px; word-break:break-all; }
-      .pu-dir { display:inline-flex; align-items:center; gap:5px;
-        background:rgba(255,255,255,.07); border-radius:6px;
-        padding:3px 8px; font-size:12px; color:rgba(255,255,255,.75);
-        margin-top:8px; }
-      .pu-dir svg { opacity:.7; }
-      .pu-time { margin-top:10px; padding-top:8px;
-        border-top:1px solid rgba(255,255,255,.07);
-        font-size:11px; color:rgba(255,255,255,.35); }
+      .pu {
+        min-width:280px; background:#1c1d21; color:#fff;
+        padding:14px 18px 16px; text-align:center;
+      }
+      .pu-head {
+        display:flex; align-items:center; justify-content:center;
+        gap:8px; flex-wrap:wrap; padding:2px 18px 0;
+        font-family:'DINBlack'; font-size:15px; color:#fff;
+      }
+      .pu-pill {
+        display:inline-block; padding:2px 8px; border-radius:7px;
+        font-family:'DINBlack'; font-size:14px; color:#fff;
+        border:2px solid rgba(255,255,255,.35);
+        box-shadow:0 1px 6px rgba(0,0,0,.35);
+      }
+      .pu-sep { color:rgba(255,255,255,.45); font-weight:400; }
+      .pu-subhead {
+        margin-top:4px; font-size:12px; color:rgba(255,255,255,.78);
+        font-family:'DINMedium';
+      }
+      .pu-divider {
+        border:none; border-top:1px solid rgba(255,255,255,.14);
+        margin:10px -18px 12px;
+      }
+      .pu-grid {
+        display:grid; grid-template-columns:1fr 1fr;
+        gap:12px 14px;
+      }
+      .pu-cell { display:flex; flex-direction:column; align-items:center; gap:2px; }
+      .pu-label {
+        font-family:'DINBlack'; font-size:12.5px; color:#fff;
+        letter-spacing:.2px;
+      }
+      .pu-val {
+        font-family:'DINMedium'; font-size:13px; color:rgba(255,255,255,.88);
+      }
+      .pu-ago {
+        font-size:11.5px; color:rgba(255,255,255,.62);
+      }
+      .pu-center-block {
+        margin-top:12px; display:flex; flex-direction:column; align-items:center; gap:2px;
+      }
+      .pu-trip-val {
+        font-family:'DINMedium'; font-size:12px; color:rgba(255,255,255,.85);
+        word-break:break-all;
+      }
 
       /* ── SIDEBAR PANEL ────────────────────────────────────────────── */
       .alloc-panel {
@@ -439,36 +466,81 @@
           if (pendingVehicles) applyVehicles(pendingVehicles);
         });
 
-        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px', offset: 14 });
+        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '330px', offset: 14 });
+
+        function formatRelative(sec) {
+          if (sec < 60) return `há ${sec} s`;
+          const mins = Math.floor(sec / 60);
+          if (mins < 60) return `há ${mins} min`;
+          const h = Math.floor(mins / 60);
+          const m = mins % 60;
+          return `há ${h} h e ${m} min`;
+        }
 
         function openVehiclePopup(v) {
           const hasLine = v.route !== null && v.route !== undefined && v.route !== '';
-          const time = v.gps_ts ? new Date(v.gps_ts * 1000).toLocaleTimeString('pt-PT') : null;
-          const speed = v.speed_raw !== null && v.speed_raw !== undefined ? Number(v.speed_raw) : null;
-          const hasDir = v.direction !== null && v.direction !== undefined && v.direction !== '';
+          const pillColor = hasLine ? colorOf(v.route) : '#6b7280';
 
-          const dirArrow = hasDir
-            ? (v.direction == 0
-                ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Sentido A (0)`
-                : v.direction == 1
-                  ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Sentido B (1)`
-                  : `Sentido ${escapeHtml(v.direction)}`)
-            : '';
+          let dateStr = 'n/d';
+          let agoStr = '';
+          if (v.gps_ts) {
+            const d = new Date(v.gps_ts * 1000);
+            const day = String(d.getDate()).padStart(2, '0');
+            const mon = String(d.getMonth() + 1).padStart(2, '0');
+            const time = d.toLocaleTimeString('pt-PT');
+            dateStr = `${day}/${mon}, às ${time}`;
+            const diffSec = Math.max(0, Math.round(serverTime - v.gps_ts));
+            agoStr = `(${formatRelative(diffSec)})`;
+          }
+
+          const speedVal = v.speed_raw !== null && v.speed_raw !== undefined && !Number.isNaN(Number(v.speed_raw))
+            ? `${Number(v.speed_raw).toFixed(1)}`
+            : 'n/d';
+
+          const bearingVal = v.bearing !== null && v.bearing !== undefined && !Number.isNaN(Number(v.bearing))
+            ? `${Math.round(Number(v.bearing))}°`
+            : 'n/d';
+
+          const hasDir = v.direction !== null && v.direction !== undefined && v.direction !== '';
+          const dirText = hasDir
+            ? (v.direction == 0 ? 'Sentido A (0)' : v.direction == 1 ? 'Sentido B (1)' : `Sentido ${escapeHtml(v.direction)}`)
+            : 'n/d';
 
           popup.setLngLat([v.lng, v.lat]).setHTML(`
             <div class="pu">
-              <div class="pu-head ${hasLine ? 'has-line' : 'no-line'}">
-                ${hasLine
-                  ? `<div><div class="pu-line-label">Linha</div><div class="pu-line-num">${escapeHtml(v.route)}</div></div>`
-                  : `<div><div class="pu-line-label" style="color:rgba(255,255,255,.5)">Sem linha atribuída</div></div>`}
+              <div class="pu-head">
+                <span>Veículo</span>
+                <span class="pu-pill" style="background:${pillColor}">${escapeHtml(v.id)}</span>
+                <span class="pu-sep">|</span>
+                <span>${hasLine ? `Carreira ${escapeHtml(v.route)}` : 'Sem linha'}</span>
               </div>
-              <div class="pu-body">
-                <div class="pu-sub">Veículo</div>
-                <div class="pu-bus">${escapeHtml(v.id)}${speed !== null && !Number.isNaN(speed) ? `<span style="font-family:'DINMedium';font-size:13px;color:rgba(255,255,255,.5);margin-left:8px">${speed.toFixed(1)}</span>` : ''}</div>
-                ${v.trip_id ? `<div class="pu-trip">Viagem: ${escapeHtml(v.trip_id)}</div>` : ''}
-                ${hasDir ? `<div class="pu-dir">${dirArrow}</div>` : ''}
-                ${time ? `<div class="pu-time">Último GPS às ${time}</div>` : ''}
+              <div class="pu-subhead">STCP · Porto (${escapeHtml(currentSource)})</div>
+              <hr class="pu-divider" />
+              <div class="pu-grid">
+                <div class="pu-cell">
+                  <div class="pu-label">Velocidade</div>
+                  <div class="pu-val">${speedVal}</div>
+                </div>
+                <div class="pu-cell">
+                  <div class="pu-label">Última atualização</div>
+                  <div class="pu-val">${dateStr}</div>
+                  ${agoStr ? `<div class="pu-ago">${agoStr}</div>` : ''}
+                </div>
+                <div class="pu-cell">
+                  <div class="pu-label">Rumo</div>
+                  <div class="pu-val">${bearingVal}</div>
+                </div>
+                <div class="pu-cell">
+                  <div class="pu-label">Sentido</div>
+                  <div class="pu-val">${dirText}</div>
+                </div>
               </div>
+              ${v.trip_id ? `
+                <div class="pu-center-block">
+                  <div class="pu-label">Viagem</div>
+                  <div class="pu-trip-val">${escapeHtml(v.trip_id)}</div>
+                </div>
+              ` : ''}
             </div>
           `).addTo(map);
         }
@@ -481,6 +553,7 @@
             direction: p.direction === '' ? null : p.direction,
             lat: e.lngLat.lat,
             lng: e.lngLat.lng,
+            bearing: p.bearing === '' ? null : Number(p.bearing),
             speed_raw: p.speed_raw === '' ? null : Number(p.speed_raw),
             gps_ts: p.gps_ts === '' ? null : Number(p.gps_ts),
             trip_id: p.trip_id === '' ? null : p.trip_id,
@@ -519,6 +592,7 @@
                   id: String(v.id ?? ''),
                   route: String(v.route ?? ''),
                   direction: v.direction ?? '',
+                  bearing: v.bearing ?? '',
                   gps_ts: v.gps_ts ?? '',
                   speed_raw: v.speed_raw ?? '',
                   trip_id: v.trip_id ?? '',
