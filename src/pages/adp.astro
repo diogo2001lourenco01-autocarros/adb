@@ -1,0 +1,262 @@
+---
+// Standalone map page for STCP (Porto) real-time vehicles at /adp
+---
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Autocarros STCP — AdP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <style is:global>
+    :root {
+      --bg: #f3f6f9; --ink: #13202e; --muted: #5a6b7d; --line: #d5dde6;
+      --blue: #1f4e9c; --warn: #a85f00; --l: 42%;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1722; --ink: #e4ecf5; --muted: #93a4b8; --line: #243345;
+        --blue: #7fa8ff; --warn: #f0a547; --l: 58%;
+      }
+      .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font: 15px/1.4 "Schibsted Grotesk", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+    #map { position: fixed; inset: 0; background: var(--bg); }
+
+    .panel {
+      position: fixed; z-index: 1000; top: 12px; left: 12px; width: min(360px, calc(100vw - 24px));
+      background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px;
+      box-shadow: 0 8px 30px rgba(10, 20, 35, .18);
+    }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .panel h1 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; color: var(--blue); }
+    .panel .sub { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+    .source-select {
+      font: inherit; font-size: .78rem; font-weight: 600; color: var(--ink);
+      background: transparent; border: 1px solid var(--line); border-radius: 8px;
+      padding: 2px 6px; cursor: pointer;
+    }
+    #status { margin: 10px 0 0; font-weight: 600; }
+    #status.warn { color: var(--warn); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; max-height: 28vh; overflow: auto; }
+    .chip {
+      font: inherit; font-size: .82rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+      color: var(--ink); background: transparent; border: 1px solid var(--line);
+    }
+    .chip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--bg); }
+    .chip:focus-visible, .source-select:focus-visible, .leaflet-container a:focus-visible {
+      outline: 3px solid var(--blue); outline-offset: 2px;
+    }
+
+    .bus { position: relative; width: 24px; height: 24px; }
+    .bus::before {
+      content: ""; position: absolute; inset: 0; border-radius: 7px; border: 2px solid var(--bg);
+      background: hsl(var(--h) 65% var(--l)); box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+    }
+    .bus .arrow {
+      position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; background: #fff;
+      clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+    }
+    .bus .arrow[hidden] { display: none; }
+    .bus .tag {
+      display: none; position: absolute; top: 25px; left: 50%; transform: translateX(-50%); padding: 0 4px;
+      font-size: .72rem; font-weight: 800; border-radius: 4px; color: var(--ink); background: var(--bg);
+      white-space: nowrap;
+    }
+    .show-tags .bus .tag { display: block; }
+
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--ink); }
+    .pop strong { font-size: 1.05rem; }
+    .pop dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: .85rem; }
+    .pop dt { color: var(--muted); }
+    .pop dd { margin: 0; overflow-wrap: anywhere; }
+    .leaflet-control-attribution { background: color-mix(in srgb, var(--bg) 85%, transparent) !important; color: var(--muted); }
+    .leaflet-control-attribution a { color: var(--blue); }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <section class="panel" aria-label="Filtro de linhas">
+    <div class="panel-head">
+      <h1>Autocarros STCP</h1>
+      <select id="source" class="source-select" aria-label="Fonte de dados">
+        <option value="stcp.live">stcp.live</option>
+        <option value="stcp.pt">stcp.pt</option>
+      </select>
+    </div>
+    <p class="sub">Autocarros do Porto em tempo real</p>
+    <p id="status" role="status">A carregar…</p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script is:inline>
+    const $ = (s) => document.querySelector(s);
+    const POLL_MS = 5000;
+    const HUES = { 1: 215, 2: 215, 3: 175, 4: 140, 5: 38, 6: 12, 7: 330, 8: 275, 9: 195 };
+    const hueOf = (route) => HUES[Math.floor(parseInt(route, 10) / 100)] ?? 220;
+
+    const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([41.165, -8.62], 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    L.control.attribution({ position: "bottomleft", prefix: false })
+      .addAttribution('Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, dados STCP').addTo(map);
+    map.on("zoomend", () => $("#map").classList.toggle("show-tags", map.getZoom() >= 14));
+
+    const group = L.layerGroup().addTo(map);
+    const markers = new Map();      // id -> { m, arrow, v }
+    const selected = new Set();
+    let serverTime = Date.now() / 1000, routesKey = "", fitted = false;
+    let currentSource = "stcp.live";
+    let timerId = null;
+
+    function popupNode(v) {
+      const box = document.createElement("div");
+      box.className = "pop";
+      const title = document.createElement("strong");
+      title.textContent = `Linha ${v.route}`;
+      const dl = document.createElement("dl");
+      const gps = v.gps_ts ? `há ${Math.max(0, Math.round(serverTime - v.gps_ts))} s` : "n/d";
+      for (const [k, val] of [
+        ["Sentido", v.direction],
+        ["Veículo", v.id],
+        ["Viagem", v.trip_id],
+        ["Velocidade (valor bruto)", v.speed_raw],
+        ["Último GPS", gps],
+      ]) {
+        const dt = document.createElement("dt"), dd = document.createElement("dd");
+        dt.textContent = k;
+        dd.textContent = val ?? "n/d";
+        dl.append(dt, dd);
+      }
+      box.append(title, dl);
+      return box;
+    }
+
+    function createMarker(v) {
+      const wrap = document.createElement("div");
+      wrap.className = "bus";
+      wrap.style.setProperty("--h", hueOf(v.route));
+      const arrow = document.createElement("span");
+      arrow.className = "arrow";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = v.route;
+      wrap.append(arrow, tag);
+      const m = L.marker([v.lat, v.lng], {
+        icon: L.divIcon({ className: "", html: wrap, iconSize: [24, 24], iconAnchor: [12, 12] }),
+      });
+      const entry = { m, arrow, v };
+      m.bindPopup(() => popupNode(entry.v));
+      return entry;
+    }
+
+    function render(d) {
+      serverTime = d.server_time;
+      const seen = new Set();
+      for (const v of d.vehicles) {
+        seen.add(v.id);
+        let e = markers.get(v.id);
+        if (!e) markers.set(v.id, (e = createMarker(v)));
+        e.v = v;
+        e.m.setLatLng([v.lat, v.lng]);
+        e.arrow.hidden = v.bearing == null;
+        e.arrow.style.transform = `rotate(${v.bearing ?? 0}deg)`;
+        if (e.m.isPopupOpen()) e.m.getPopup().setContent(popupNode(v));
+        const show = selected.size === 0 || selected.has(v.route);
+        if (show !== group.hasLayer(e.m)) show ? group.addLayer(e.m) : group.removeLayer(e.m);
+      }
+      for (const [id, e] of markers) {
+        if (!seen.has(id)) {
+          group.removeLayer(e.m);
+          markers.delete(id);
+        }
+      }
+      if (!fitted && group.getLayers().length) {
+        map.fitBounds(L.featureGroup(group.getLayers()).getBounds().pad(0.1));
+        fitted = true;
+      }
+      renderChips(d.vehicles);
+    }
+
+    function renderChips(vehicles) {
+      const counts = {};
+      for (const v of vehicles) counts[v.route] = (counts[v.route] || 0) + 1;
+      const routes = Object.keys(counts).sort((a, b) => a.localeCompare(b, "pt", { numeric: true }));
+      const key = routes.join(",");
+      if (key !== routesKey) {
+        routesKey = key;
+        const all = chip("Todas", () => { selected.clear(); applyFilter(); });
+        all.dataset.all = "1";
+        $("#chips").replaceChildren(all, ...routes.map((r) => chip(r, () => toggle(r))));
+      }
+      for (const b of $("#chips").children) {
+        b.setAttribute("aria-pressed", b.dataset.all ? selected.size === 0 : selected.has(b.textContent));
+      }
+    }
+
+    function chip(text, onClick) {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.type = "button";
+      b.textContent = text;
+      b.addEventListener("click", onClick);
+      return b;
+    }
+
+    function toggle(route) {
+      selected.has(route) ? selected.delete(route) : selected.add(route);
+      applyFilter();
+    }
+
+    function applyFilter() {
+      for (const e of markers.values()) {
+        const show = selected.size === 0 || selected.has(e.v.route);
+        if (show !== group.hasLayer(e.m)) show ? group.addLayer(e.m) : group.removeLayer(e.m);
+      }
+      renderChips([...markers.values()].map((e) => e.v));
+    }
+
+    function setStatus(text, warn) {
+      const el = $("#status");
+      el.textContent = text;
+      el.classList.toggle("warn", !!warn);
+    }
+
+    async function tick() {
+      if (!document.hidden) {
+        try {
+          const res = await fetch(`/api/adp/vehicles?source=${encodeURIComponent(currentSource)}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const d = await res.json();
+          render(d);
+          if (d.stale) {
+            setStatus(d.error ? `Fonte indisponível: ${d.error}` : "A aguardar os primeiros dados…", true);
+          } else {
+            setStatus(`${d.count} autocarros, dados com ${Math.round(d.age_s ?? 0)} s`, false);
+          }
+        } catch {
+          setStatus("Sem ligação ao servidor.", true);
+        }
+      }
+      timerId = setTimeout(tick, POLL_MS);
+    }
+
+    $("#source").addEventListener("change", (ev) => {
+      currentSource = ev.target.value;
+      clearTimeout(timerId);
+      setStatus("A carregar…", false);
+      tick();
+    });
+
+    tick();
+  </script>
+</body>
+</html>

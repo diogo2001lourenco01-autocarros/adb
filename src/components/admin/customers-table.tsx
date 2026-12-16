@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/admin/data-table";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 
 import {
   createColumnHelper,
@@ -56,6 +57,15 @@ const columns: ColumnDef<Customer>[] = [
   columnHelper.accessor("updated_at", {
     header: "Updated At",
     cell: (info) => new Date(info.getValue()).toLocaleDateString(),
+  }),
+// Actions dropdown column
+  columnHelper.display({
+    id: "actions",
+    header: "Ações",
+    cell: (info) => {
+      const id = info.row.original.id;
+      return <DropdownMenu itemId={id} basePath={`/admin/customers/${id}`} />;
+    },
   }),
 ];
 
