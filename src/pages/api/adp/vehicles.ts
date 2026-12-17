@@ -18,6 +18,7 @@ interface DailyVehicleRecord {
   id: string;
   route: string;
   gps_ts: number | null;
+  first_seen: number;
   last_seen: number;
 }
 
@@ -163,10 +164,12 @@ async function refreshSource(source: SourceKey): Promise<void> {
       for (const v of adapted) {
         if (!v.id) continue;
         const key = `${v.route || 'sem-linha'}::${v.id}`;
+        const prev = entry.dailyMap.get(key);
         entry.dailyMap.set(key, {
           id: v.id,
           route: v.route || 'sem-linha',
           gps_ts: v.gps_ts,
+          first_seen: prev?.first_seen ?? nowSec,
           last_seen: nowSec,
         });
       }
