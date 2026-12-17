@@ -7,7 +7,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>AdP – Mapa Live (STCP)</title>
+    <title>AdP – Tempo Real (STCP)</title>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
     <style is:global>
       @font-face { font-family:'DINBlack';  src:url('/static/fonts/DINBlack.otf')  format('opentype'); font-weight:900; }
@@ -112,7 +112,7 @@
       /* ── SIDEBAR PANEL ────────────────────────────────────────────── */
       .alloc-panel {
         width:310px; flex-shrink:0; display:flex; flex-direction:column;
-        background:#374150; border-right:1px solid rgba(255,255,255,.1);
+        background:#1c2b39; border-right:1px solid rgba(255,255,255,.1);
       }
       .alloc-header {
         padding:16px 18px 12px; border-bottom:1px solid rgba(255,255,255,.1);
@@ -132,23 +132,23 @@
         border:1px solid rgba(2,124,183,.3); border-radius:20px; padding:3px 10px;
       }
       #loc-btn, #sat-btn {
-        background:#374150; border:1px solid rgba(255,255,255,.18); border-radius:20px;
+        background:#1c2b39; border:1px solid rgba(255,255,255,.18); border-radius:20px;
         color:rgba(255,255,255,.8); width:26px; height:26px; padding:0;
         display:flex; align-items:center; justify-content:center;
         cursor:pointer; transition:all .15s;
       }
-      #loc-btn:hover, #sat-btn:hover { background:#434f61; color:#fff; }
+      #loc-btn:hover, #sat-btn:hover { background:#273b4e; color:#fff; }
       #loc-btn.active, #sat-btn.active { background:rgba(2,124,183,.35); border-color:rgba(2,124,183,.6); color:#60b4f0; }
 
       .maplibregl-ctrl-geolocate { display:none !important; }
 
       .controls-row { display:flex; gap:8px; }
       #source-select {
-        flex:1; background:#374150; border:1px solid rgba(255,255,255,.18);
+        flex:1; background:#1c2b39; border:1px solid rgba(255,255,255,.18);
         border-radius:8px; padding:7px 10px; color:#fff;
         font-family:'DINMedium'; font-size:12px; cursor:pointer; outline:none;
       }
-      #source-select option { background:#374150; color:#fff; }
+      #source-select option { background:#1c2b39; color:#fff; }
       #source-select:focus { border-color:#027cb7; }
 
       #clear-filter-btn {
@@ -169,7 +169,7 @@
       }
       .view-tab {
         flex:1;
-        background:#374150;
+        background:#1c2b39;
         border:1px solid rgba(255,255,255,.18);
         border-radius:8px;
         padding:6px 8px;
@@ -185,7 +185,7 @@
         white-space:nowrap;
       }
       .view-tab:hover {
-        background:#434f61;
+        background:#273b4e;
         color:#fff;
       }
       .view-tab.active {
@@ -276,13 +276,13 @@
         display:none;
         position:fixed; top:12px; left:12px; z-index:300;
         width:40px; height:40px;
-        background:#374150; border:1px solid rgba(255,255,255,.18);
+        background:#1c2b39; border:1px solid rgba(255,255,255,.18);
         border-radius:10px; color:#fff; cursor:pointer;
         align-items:center; justify-content:center;
         box-shadow:0 4px 20px rgba(0,0,0,.6);
         transition:background .15s; padding:0;
       }
-      #mobile-toggle:hover { background:#434f61; }
+      #mobile-toggle:hover { background:#273b4e; }
 
       /* ── MOBILE BACKDROP ─────────────────────────────────────────── */
       #mobile-backdrop {
@@ -332,7 +332,7 @@
             <img src="/static/images/adp.svg" alt="AdP Logo" class="adb-logo" />
           </div>
           <div class="header-title-container">
-            <span class="alloc-title">Mapa em Direto</span>
+            <span class="alloc-title">Tempo Real</span>
           </div>
           <hr class="header-separator" />
 
