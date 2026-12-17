@@ -271,57 +271,6 @@
       }
       .footer-live-count { color:#22c55e; font-size:11px; }
 
-      /* ── TIMELINE BAR (HISTÓRICO INDIVIDUAL) ──────────────────────── */
-      #timeline-bar {
-        position:absolute;
-        bottom:16px;
-        left:50%;
-        transform:translateX(-50%);
-        z-index:120;
-        background:rgba(28, 43, 57, 0.94);
-        border:1px solid rgba(255,255,255,.18);
-        border-radius:12px;
-        padding:8px 14px;
-        display:none;
-        align-items:center;
-        gap:10px;
-        width:min(520px, calc(100% - 32px));
-        box-shadow:0 6px 24px rgba(0,0,0,.5);
-        backdrop-filter:blur(6px);
-      }
-      #timeline-bar.visible {
-        display:flex;
-      }
-      #tl-live-btn {
-        background:rgba(34,197,94,.2);
-        border:1px solid rgba(34,197,94,.45);
-        color:#4ade80;
-        border-radius:8px;
-        padding:4px 9px;
-        font-family:'DINBlack';
-        font-size:11px;
-        cursor:pointer;
-        white-space:nowrap;
-        transition:all .15s;
-      }
-      #tl-live-btn.history-mode {
-        background:rgba(245,158,11,.2);
-        border-color:rgba(245,158,11,.5);
-        color:#fbbf24;
-      }
-      #tl-slider {
-        flex:1;
-        accent-color:#027cb7;
-        cursor:pointer;
-      }
-      #tl-time {
-        font-family:'DINBlack';
-        font-size:12px;
-        color:#fff;
-        min-width:56px;
-        text-align:right;
-      }
-
       /* ── MOBILE TOGGLE BUTTON ─────────────────────────────────────── */
       #mobile-toggle {
         display:none;
@@ -438,11 +387,6 @@
 
       <div class="map-wrap">
         <div id="map"></div>
-        <div id="timeline-bar">
-          <button type="button" id="tl-live-btn">AO VIVO</button>
-          <input type="range" id="tl-slider" min="0" max="0" value="0" step="1" />
-          <span id="tl-time">—</span>
-        </div>
       </div>
     </div>
 
@@ -623,23 +567,6 @@
             },
           });
 
-          // History trail layer (caminho branco apenas do veículo selecionado)
-          map.addSource('history-trail', {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] },
-          });
-          map.addLayer({
-            id: 'history-trail-line',
-            type: 'line',
-            source: 'history-trail',
-            layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: {
-              'line-color': '#ffffff',
-              'line-width': 3,
-              'line-opacity': 0.9,
-            },
-          });
-
           map.addSource('buses', {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
@@ -689,7 +616,6 @@
           });
 
           if (pendingVehicles) applyVehicles(pendingVehicles);
-          drawHistoryTrail(selectedHistoryTs);
         });
 
         const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '330px', offset: 14 });
@@ -792,11 +718,6 @@
             trip_id: p.trip_id === '' ? null : p.trip_id,
           };
           openVehiclePopup(busObj);
-          selectedHistoryBus = String(busObj.id);
-          isHistoryMode = false;
-          selectedHistoryTs = null;
-          updateTimelineUI();
-          drawHistoryTrail(null);
           if (busObj.route) showRouteOverlay(busObj.route, busObj.direction);
         });
 
@@ -903,163 +824,6 @@
         let normalBusLines = null;
         let activeView = 'rarities';
         let userPickedTab = false;
-
-        // ── HISTÓRICO INDIVIDUAL & TIMELINE ───────────────────────────────
-        let historyByBus = {};
-        let selectedHistoryBus = null;
-        let isHistoryMode = false;
-        let selectedHistoryTs = null;
-        let historyLoadedFor = '';
-
-        function getHistoryStorageKey(serviceDate, source) {
-          return `adp_history_${serviceDate}_${source}`;
-        }
-
-        function loadHistoryFromStorage(serviceDate, source) {
-          try {
-            const raw = localStorage.getItem(getHistoryStorageKey(serviceDate, source));
-            return raw ? JSON.parse(raw) : {};
-          } catch {
-            return {};
-          }
-        }
-
-        function saveHistoryToStorage(serviceDate, source) {
-          try {
-            localStorage.setItem(
-              getHistoryStorageKey(serviceDate, source),
-              JSON.stringify(historyByBus)
-            );
-          } catch {}
-        }
-
-        function recordHistory(serviceDate, source, vehicles) {
-          if (!serviceDate) return;
-          const key = `${serviceDate}_${source}`;
-          if (historyLoadedFor !== key) {
-            historyByBus = loadHistoryFromStorage(serviceDate, source);
-            historyLoadedFor = key;
-          }
-
-          const ts = Math.round(serverTime);
-          let added = false;
-          for (const v of vehicles || []) {
-            if (!v || !v.id || v.lat == null || v.lng == null) continue;
-            const id = String(v.id);
-            if (!historyByBus[id]) historyByBus[id] = [];
-            const arr = historyByBus[id];
-            const last = arr[arr.length - 1];
-            const moved = !last || Math.abs(last.lat - v.lat) > 0.0001 || Math.abs(last.lng - v.lng) > 0.0001;
-            if (moved) {
-              arr.push({
-                lng: v.lng,
-                lat: v.lat,
-                ts,
-                route: v.route ?? '',
-                direction: v.direction ?? '',
-                bearing: v.bearing ?? '',
-                speed_raw: v.speed_raw ?? '',
-                trip_id: v.trip_id ?? '',
-              });
-              if (arr.length > 500) arr.shift();
-              added = true;
-            }
-          }
-
-          if (added) {
-            saveHistoryToStorage(serviceDate, source);
-            if (selectedHistoryBus) updateTimelineUI();
-          }
-        }
-
-        function formatClock(ts) {
-          const d = new Date(ts * 1000);
-          return d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
-        }
-
-        function updateTimelineUI() {
-          const bar = document.getElementById('timeline-bar');
-          const slider = document.getElementById('tl-slider');
-          const timeEl = document.getElementById('tl-time');
-          const liveBtn = document.getElementById('tl-live-btn');
-
-          // Só mostra a barra se houver um veículo selecionado
-          if (!selectedHistoryBus) {
-            bar.classList.remove('visible');
-            return;
-          }
-          bar.classList.add('visible');
-
-          const pts = historyByBus[selectedHistoryBus] || [];
-          if (!pts.length) {
-            slider.min = 0;
-            slider.max = 0;
-            slider.value = 0;
-            timeEl.textContent = '—';
-            return;
-          }
-
-          slider.min = 0;
-          slider.max = pts.length - 1;
-          if (!isHistoryMode) {
-            slider.value = pts.length - 1;
-            timeEl.textContent = formatClock(pts[pts.length - 1].ts);
-            liveBtn.textContent = 'AO VIVO';
-            liveBtn.classList.remove('history-mode');
-          } else {
-            liveBtn.textContent = 'VOLTAR AO VIVO';
-            liveBtn.classList.add('history-mode');
-          }
-        }
-
-        function drawHistoryTrail(upToTs = null) {
-          if (!mapReady) return;
-
-          // Se nenhum carro estiver selecionado, limpa o caminho
-          if (!selectedHistoryBus) {
-            map.getSource('history-trail')?.setData({ type: 'FeatureCollection', features: [] });
-            return;
-          }
-
-          const pts = (historyByBus[selectedHistoryBus] || []).filter((p) => upToTs == null || p.ts <= upToTs);
-          const features = pts.length >= 2
-            ? [{
-                type: 'Feature',
-                geometry: {
-                  type: 'LineString',
-                  coordinates: pts.map((p) => [p.lng, p.lat]),
-                },
-                properties: { id: selectedHistoryBus },
-              }]
-            : [];
-
-          map.getSource('history-trail')?.setData({ type: 'FeatureCollection', features });
-        }
-
-        document.getElementById('tl-slider').addEventListener('input', (e) => {
-          if (!selectedHistoryBus) return;
-          const pts = historyByBus[selectedHistoryBus] || [];
-          const idx = Number(e.target.value);
-          if (!pts.length || !pts[idx]) return;
-
-          isHistoryMode = true;
-          selectedHistoryTs = pts[idx].ts;
-          document.getElementById('tl-time').textContent = formatClock(selectedHistoryTs);
-          updateTimelineUI();
-
-          const p = pts[idx];
-          applyVehicles([{ id: selectedHistoryBus, ...p, gps_ts: p.ts }]);
-          drawHistoryTrail(selectedHistoryTs);
-        });
-
-        document.getElementById('tl-live-btn').addEventListener('click', () => {
-          isHistoryMode = false;
-          selectedHistoryTs = null;
-          selectedHistoryBus = null;
-          updateTimelineUI();
-          drawHistoryTrail(null);
-          fetchAdp();
-        });
 
         // ── BUSLINES / RARIDADES ──────────────────────────────────────────
         async function loadNormalBusLines() {
@@ -1354,11 +1118,6 @@
               if (v) {
                 map.flyTo({ center: [v.lng, v.lat], zoom: 15, speed: 1.5 });
                 openVehiclePopup(v);
-                selectedHistoryBus = String(v.id);
-                isHistoryMode = false;
-                selectedHistoryTs = null;
-                updateTimelineUI();
-                drawHistoryTrail(null);
                 if (v.route) showRouteOverlay(v.route, v.direction);
                 closeSidebar();
               }
@@ -1368,12 +1127,7 @@
 
         document.getElementById('clear-filter-btn').addEventListener('click', () => {
           selectedRoute = null;
-          selectedHistoryBus = null;
-          isHistoryMode = false;
-          selectedHistoryTs = null;
-          updateTimelineUI();
           clearRouteOverlay();
-          drawHistoryTrail(null);
           applyVehicles(allVehicles);
         });
 
@@ -1399,11 +1153,7 @@
             document.getElementById('live-count').textContent = `${d.count} veículos`;
             document.getElementById('alloc-footer-text').textContent = getCopyrightText();
             mergeDailyVehicles(d.service_date, currentSource, d.vehicles || [], d.daily || []);
-            recordHistory(d.service_date, currentSource, d.vehicles || []);
-            if (!isHistoryMode) {
-              applyVehicles(d.vehicles || []);
-              drawHistoryTrail(null);
-            }
+            applyVehicles(d.vehicles || []);
           } catch {
             pill.classList.add('off');
             document.getElementById('live-count').textContent = 'sem ligação';
@@ -1422,17 +1172,10 @@
         document.getElementById('source-select').addEventListener('change', async (e) => {
           currentSource = e.target.value;
           selectedRoute = null;
-          selectedHistoryBus = null;
-          isHistoryMode = false;
-          selectedHistoryTs = null;
-          historyByBus = {};
-          historyLoadedFor = '';
           fitted = false;
           currentServiceDate = '';
           dailyByRoute = {};
           clearRouteOverlay();
-          drawHistoryTrail(null);
-          updateTimelineUI();
           document.getElementById('live-count').textContent = 'a mudar...';
           await fetchAdp();
           schedulePoll();
