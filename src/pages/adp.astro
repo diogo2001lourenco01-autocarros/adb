@@ -431,7 +431,7 @@
         </div>
 
         <div class="alloc-footer">
-          <span id="alloc-footer-text">—</span>
+          <span id="alloc-footer-text">© 2026 | Autocarros do Porto</span>
           <span class="footer-live-count" id="footer-live"></span>
         </div>
       </div>
@@ -460,6 +460,37 @@
         const BUS_COLOR = '#027cb7';
         function colorOf(_route) {
           return BUS_COLOR;
+        }
+
+        function getCopyrightText() {
+          return `© ${new Date().getFullYear()} | Autocarros do Porto`;
+        }
+        document.getElementById('alloc-footer-text').textContent = getCopyrightText();
+
+        function getRecolha(id) {
+          const n = parseInt(id, 10);
+          if (Number.isNaN(n)) return 'Desconhecido';
+          if (
+            (n >= 1201 && n <= 1210) ||
+            (n >= 1331 && n <= 1378) ||
+            (n >= 1381 && n <= 1430) ||
+            (n >= 3281 && n <= 3423)
+          ) {
+            return 'Via Norte';
+          }
+          if (
+            (n >= 1211 && n <= 1220) ||
+            (n >= 1301 && n <= 1315) ||
+            (n >= 1321 && n <= 1325) ||
+            (n >= 1831 && n <= 1838) ||
+            (n >= 2951 && n <= 2965) ||
+            (n >= 3251 && n <= 3280) ||
+            (n >= 3451 && n <= 3469) ||
+            (n >= 3501 && n <= 3562)
+          ) {
+            return 'Francos';
+          }
+          return 'Desconhecido';
         }
 
         function escapeHtml(str) {
@@ -716,7 +747,7 @@
                 <span class="pu-sep">|</span>
                 <span>${hasLine ? `Linha ${escapeHtml(v.route)}` : 'Sem linha'}</span>
               </div>
-              <div class="pu-subhead">Matrícula e Recolha a definir</div>
+              <div class="pu-subhead">XX-XX-XX | ${escapeHtml(getRecolha(v.id))}</div>
               <hr class="pu-divider" />
               <div class="pu-grid">
                 <div class="pu-cell">
@@ -1360,14 +1391,13 @@
               document.getElementById('live-count').textContent = 'sem sinal';
               document.getElementById('alloc-body').innerHTML =
                 `<div class="alloc-empty warn">${d.error ? `Fonte indisponível: ${escapeHtml(d.error)}` : 'A aguardar os primeiros dados…'}</div>`;
-              document.getElementById('alloc-footer-text').textContent = `Fonte: ${currentSource} · erro`;
+              document.getElementById('alloc-footer-text').textContent = getCopyrightText();
               return;
             }
 
             pill.classList.remove('off');
             document.getElementById('live-count').textContent = `${d.count} veículos`;
-            document.getElementById('alloc-footer-text').textContent =
-              `${currentSource} · ${Math.round(d.age_s ?? 0)} s`;
+            document.getElementById('alloc-footer-text').textContent = getCopyrightText();
             mergeDailyVehicles(d.service_date, currentSource, d.vehicles || [], d.daily || []);
             recordHistory(d.service_date, currentSource, d.vehicles || []);
             if (!isHistoryMode) {
@@ -1377,7 +1407,7 @@
           } catch {
             pill.classList.add('off');
             document.getElementById('live-count').textContent = 'sem ligação';
-            document.getElementById('alloc-footer-text').textContent = 'Erro ao carregar';
+            document.getElementById('alloc-footer-text').textContent = getCopyrightText();
           }
         }
 
