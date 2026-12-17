@@ -112,10 +112,10 @@
       /* ── SIDEBAR PANEL ────────────────────────────────────────────── */
       .alloc-panel {
         width:310px; flex-shrink:0; display:flex; flex-direction:column;
-        background:#0f1219; border-right:1px solid rgba(255,255,255,.06);
+        background:#374150; border-right:1px solid rgba(255,255,255,.1);
       }
       .alloc-header {
-        padding:16px 18px 12px; border-bottom:1px solid rgba(255,255,255,.06);
+        padding:16px 18px 12px; border-bottom:1px solid rgba(255,255,255,.1);
         display:flex; flex-direction:column;
       }
       .header-logo-container { display:flex; justify-content:center; margin-bottom:8px; }
@@ -124,7 +124,7 @@
       .alloc-title { font-family:'DINBlack'; font-size:18px; color:#fff; letter-spacing:.3px; }
       .alloc-subtitle { font-size:11px; color:rgba(255,255,255,.45); text-transform:uppercase; letter-spacing:1px; }
 
-      .header-separator { border:none; border-top:1px solid rgba(255,255,255,.06); margin:12px 0; }
+      .header-separator { border:none; border-top:1px solid rgba(255,255,255,.1); margin:12px 0; }
       .header-stats-row { display:flex; align-items:center; justify-content:center; gap:8px; }
 
       .alloc-badge-count {
@@ -132,23 +132,23 @@
         border:1px solid rgba(2,124,183,.3); border-radius:20px; padding:3px 10px;
       }
       #loc-btn, #sat-btn {
-        background:transparent; border:1px solid rgba(255,255,255,.1); border-radius:20px;
-        color:rgba(255,255,255,.6); width:26px; height:26px; padding:0;
+        background:#374150; border:1px solid rgba(255,255,255,.18); border-radius:20px;
+        color:rgba(255,255,255,.8); width:26px; height:26px; padding:0;
         display:flex; align-items:center; justify-content:center;
         cursor:pointer; transition:all .15s;
       }
-      #loc-btn:hover, #sat-btn:hover { background:rgba(255,255,255,.05); color:#fff; }
-      #loc-btn.active, #sat-btn.active { background:rgba(2,124,183,.2); border-color:rgba(2,124,183,.3); color:#60b4f0; }
+      #loc-btn:hover, #sat-btn:hover { background:#434f61; color:#fff; }
+      #loc-btn.active, #sat-btn.active { background:rgba(2,124,183,.35); border-color:rgba(2,124,183,.6); color:#60b4f0; }
 
       .maplibregl-ctrl-geolocate { display:none !important; }
 
       .controls-row { display:flex; gap:8px; }
       #source-select {
-        flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+        flex:1; background:#374150; border:1px solid rgba(255,255,255,.18);
         border-radius:8px; padding:7px 10px; color:#fff;
         font-family:'DINMedium'; font-size:12px; cursor:pointer; outline:none;
       }
-      #source-select option { background:#0f1219; color:#fff; }
+      #source-select option { background:#374150; color:#fff; }
       #source-select:focus { border-color:#027cb7; }
 
       #clear-filter-btn {
@@ -169,11 +169,11 @@
       }
       .view-tab {
         flex:1;
-        background:rgba(255,255,255,.05);
-        border:1px solid rgba(255,255,255,.1);
+        background:#374150;
+        border:1px solid rgba(255,255,255,.18);
         border-radius:8px;
         padding:6px 8px;
-        color:rgba(255,255,255,.65);
+        color:rgba(255,255,255,.8);
         font-family:'DINMedium';
         font-size:12px;
         cursor:pointer;
@@ -185,13 +185,13 @@
         white-space:nowrap;
       }
       .view-tab:hover {
-        background:rgba(255,255,255,.1);
+        background:#434f61;
         color:#fff;
       }
       .view-tab.active {
-        background:rgba(2,124,183,.25);
-        border-color:rgba(2,124,183,.5);
-        color:#60b4f0;
+        background:rgba(2,124,183,.35);
+        border-color:rgba(2,124,183,.6);
+        color:#fff;
         font-family:'DINBlack';
       }
       .tab-badge {
@@ -265,7 +265,7 @@
         text-align:center; line-height:1.6; }
       .alloc-empty.warn { color:#f0a547; }
       .alloc-footer {
-        padding:9px 18px; border-top:1px solid rgba(255,255,255,.06);
+        padding:9px 18px; border-top:1px solid rgba(255,255,255,.1);
         font-size:11px; color:rgba(255,255,255,.35); display:flex;
         justify-content:space-between; align-items:center;
       }
@@ -276,13 +276,13 @@
         display:none;
         position:fixed; top:12px; left:12px; z-index:300;
         width:40px; height:40px;
-        background:#0f1219; border:1px solid rgba(255,255,255,.14);
+        background:#374150; border:1px solid rgba(255,255,255,.18);
         border-radius:10px; color:#fff; cursor:pointer;
         align-items:center; justify-content:center;
         box-shadow:0 4px 20px rgba(0,0,0,.6);
         transition:background .15s; padding:0;
       }
-      #mobile-toggle:hover { background:#1c2030; }
+      #mobile-toggle:hover { background:#434f61; }
 
       /* ── MOBILE BACKDROP ─────────────────────────────────────────── */
       #mobile-backdrop {
