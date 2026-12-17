@@ -222,7 +222,7 @@
       }
       .line-row.selected { background:rgba(2,124,183,.14); }
       .lr-badge {
-        flex-shrink:0; margin-top:1px;
+        flex-shrink:0; margin-top:4px;
         font-family:'DINBlack'; font-size:14px;
         color:#fff; min-width:46px; text-align:right;
         white-space:nowrap; cursor:pointer;
@@ -237,15 +237,29 @@
 
       .bus-badge {
         font-family:'DINBlack'; font-size:12px; font-weight:900;
-        color:#fff; border-radius:5px; padding:2px 3px; line-height:1;
-        text-align:center; cursor:pointer; transition:filter .15s;
-        display:inline-flex; align-items:center; justify-content:center;
+        color:#fff;
+        border-radius:7px;
+        border:2px solid #000;
+        padding:4px 7px;
+        line-height:1;
+        text-align:center;
+        cursor:pointer;
+        transition:filter .15s, opacity .15s;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:46px;
       }
-      .bus-badge:hover { filter:brightness(1.2); }
+      .bus-badge:hover { filter:brightness(1.18); }
 
-      .state-live { text-decoration:underline solid white 2px; text-underline-offset:2.5px; }
-      .state-delayed { text-decoration:underline dashed white 2px; text-underline-offset:2.5px; }
-      .state-offline { filter:brightness(0.45); }
+      .state-live,
+      .state-delayed {
+        text-decoration:none;
+      }
+      .state-offline {
+        text-decoration:none;
+        filter:brightness(0.45);
+      }
 
       .alloc-empty { padding:32px 18px; font-size:13px; color:rgba(255,255,255,.35);
         text-align:center; line-height:1.6; }
@@ -1021,12 +1035,9 @@
 
               if (isLiveOnThisRoute) {
                 const ageS = b.gps_ts ? serverTime - b.gps_ts : 0;
-                if (ageS > 300) {
+                if (ageS > 600) {
                   stateClass = 'state-offline';
-                  titleText = `Sinal antigo (${b.id})`;
-                } else if (ageS > 90) {
-                  stateClass = 'state-delayed';
-                  titleText = `Sinal atrasado (${b.id})`;
+                  titleText = `Sem sinal há mais de 10 min (${b.id})`;
                 } else {
                   stateClass = 'state-live';
                   titleText = `Focar veículo ${b.id}`;
