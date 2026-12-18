@@ -715,6 +715,27 @@
             },
           });
 
+          let rarityBlink = false;
+          setInterval(() => {
+            if (!mapReady || !map.getLayer('buses-dot')) return;
+            rarityBlink = !rarityBlink;
+            const rareColor = rarityBlink ? '#f59e0b' : BUS_COLOR;
+
+            map.setPaintProperty('buses-dot', 'circle-color', [
+              'case',
+              ['boolean', ['get', 'isRarity'], false],
+              rareColor,
+              ['get', 'fillColor'],
+            ]);
+
+            map.setPaintProperty('buses-glow', 'circle-color', [
+              'case',
+              ['boolean', ['get', 'isRarity'], false],
+              rareColor,
+              ['get', 'colorHex'],
+            ]);
+          }, 700);
+
           map.addLayer({
             id: 'buses-label',
             type: 'symbol',
@@ -1206,6 +1227,7 @@
                   gps_ts: v.gps_ts ?? '',
                   speed_raw: v.speed_raw ?? '',
                   trip_id: v.trip_id ?? '',
+                  isRarity: hasLine ? isRarity(v.route, v.id) : false,
                   colorHex: color,
                   fillColor: hasLine ? color : '#ffffff',
                   strokeColor: hasLine ? '#ffffff' : '#6b7280',
