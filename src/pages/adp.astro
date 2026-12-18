@@ -336,7 +336,7 @@
             <img src="/static/images/adp.svg" alt="AdP Logo" class="adb-logo" />
           </div>
           <div class="header-title-container">
-            <span class="alloc-title">VA RECLAMAR AO CARALHO</span>
+            <span class="alloc-title">Tempo Real</span>
           </div>
           <hr class="header-separator" />
 
@@ -1070,16 +1070,29 @@
         }
 
         function isRarity(route, busId) {
-          if (!normalBusLines || !route || route === 'sem-linha') return false;
-          const r = String(route);
-          const id = String(busId);
+          if (!route || route === 'sem-linha') return false;
+          const r = String(route).trim();
+          const id = String(busId).trim();
+          const numId = parseInt(id, 10);
 
-          if (Array.isArray(normalBusLines.abatidos) && normalBusLines.abatidos.includes(id)) {
+          // Regra explícita: 1201-1210 são raros na linha 205
+          if (r === '205' && !Number.isNaN(numId) && numId >= 1201 && numId <= 1210) {
             return true;
           }
-          if (Array.isArray(normalBusLines[r])) {
-            return !normalBusLines[r].includes(id);
+
+          if (!normalBusLines) return false;
+
+          if (
+            Array.isArray(normalBusLines.abatidos) &&
+            normalBusLines.abatidos.map(String).includes(id)
+          ) {
+            return true;
           }
+
+          if (Array.isArray(normalBusLines[r])) {
+            return !normalBusLines[r].map(String).includes(id);
+          }
+
           return false;
         }
 
