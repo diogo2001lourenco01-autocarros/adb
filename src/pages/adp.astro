@@ -65,7 +65,7 @@
         display:flex; align-items:center; justify-content:center;
         text-decoration:none; transition:background .15s, color .15s;
       }
-      .pu-info-btn:hover { background:rgba(2,124,183,.45); color:#fff; }
+      .pu-info-btn:hover { background:rgba(33,94,169,.45); color:#fff; }
       .pu-head {
         display:flex; align-items:center; justify-content:center;
         gap:8px; flex-wrap:wrap; padding:2px 18px 0;
@@ -132,8 +132,8 @@
       .header-stats-row { display:flex; align-items:center; justify-content:center; gap:8px; }
 
       .alloc-badge-count {
-        font-size:12px; background:rgba(2,124,183,.2); color:#60b4f0;
-        border:1px solid rgba(2,124,183,.3); border-radius:20px; padding:3px 10px;
+        font-size:12px; background:rgba(33,94,169,.22); color:#7fb0eb;
+        border:1px solid rgba(33,94,169,.45); border-radius:20px; padding:3px 10px;
       }
       #loc-btn, #sat-btn {
         background:#1c2b39; border:1px solid rgba(255,255,255,.18); border-radius:20px;
@@ -142,7 +142,7 @@
         cursor:pointer; transition:all .15s;
       }
       #loc-btn:hover, #sat-btn:hover { background:#273b4e; color:#fff; }
-      #loc-btn.active, #sat-btn.active { background:rgba(2,124,183,.35); border-color:rgba(2,124,183,.6); color:#60b4f0; }
+      #loc-btn.active, #sat-btn.active { background:rgba(33,94,169,.32); border-color:rgba(33,94,169,.65); color:#7fb0eb; }
 
       .maplibregl-ctrl-geolocate { display:none !important; }
 
@@ -153,17 +153,17 @@
         font-family:'DINMedium'; font-size:12px; cursor:pointer; outline:none;
       }
       #source-select option { background:#1c2b39; color:#fff; }
-      #source-select:focus { border-color:#027cb7; }
+      #source-select:focus { border-color:#215ea9; }
 
       #clear-filter-btn {
-        background:rgba(2,124,183,.2); border:1px solid rgba(2,124,183,.35);
-        border-radius:8px; padding:7px 10px; color:#60b4f0;
+        background:rgba(33,94,169,.22); border:1px solid rgba(33,94,169,.45);
+        border-radius:8px; padding:7px 10px; color:#7fb0eb;
         font-family:'DINMedium'; font-size:12px; cursor:pointer;
         transition:background .15s; white-space:nowrap;
         display:none;
       }
       #clear-filter-btn.visible { display:block; }
-      #clear-filter-btn:hover { background:rgba(2,124,183,.35); color:#fff; }
+      #clear-filter-btn:hover { background:rgba(33,94,169,.38); color:#fff; }
 
       /* ── TABS (RARIDADES / LISTA DO DIA) ──────────────────────────── */
       .view-tabs {
@@ -193,8 +193,8 @@
         color:#fff;
       }
       .view-tab.active {
-        background:rgba(2,124,183,.35);
-        border-color:rgba(2,124,183,.6);
+        background:rgba(33,94,169,.35);
+        border-color:rgba(33,94,169,.65);
         color:#fff;
         font-family:'DINBlack';
       }
@@ -224,7 +224,7 @@
         display:flex; gap:10px; align-items:flex-start;
         border-radius:6px; transition:background .15s;
       }
-      .line-row.selected { background:rgba(2,124,183,.14); }
+      .line-row.selected { background:rgba(33,94,169,.18); }
       .lr-badge {
         flex-shrink:0; margin-top:4px;
         font-family:'DINBlack'; font-size:14px;
@@ -232,8 +232,8 @@
         white-space:nowrap; cursor:pointer;
         background:none; border:none; padding:0;
       }
-      .lr-badge:hover { color:#60b4f0; }
-      .line-row.selected .lr-badge { color:#60b4f0; }
+      .lr-badge:hover { color:#7fb0eb; }
+      .line-row.selected .lr-badge { color:#7fb0eb; }
       .lr-badge.unallocated { color:rgba(255,255,255,.5); }
 
       .lr-right { flex:1; min-width:0; }
@@ -405,7 +405,7 @@
 
       function initMap() {
         const POLL_MS = 5000;
-        const BUS_COLOR = '#027cb7';
+        const BUS_COLOR = '#215ea9';
         function colorOf(_route) {
           return BUS_COLOR;
         }
