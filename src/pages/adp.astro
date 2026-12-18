@@ -199,7 +199,7 @@
         font-family:'DINBlack';
       }
       .tab-badge {
-        background:#f59e0b;
+        background:#ffffff;
         color:#0c0e14;
         font-family:'DINBlack';
         font-size:10px;
@@ -406,8 +406,34 @@
       function initMap() {
         const POLL_MS = 5000;
         const BUS_COLOR = '#215ea9';
-        function colorOf(_route) {
-          return BUS_COLOR;
+
+        function colorOf(route) {
+          const r = String(route ?? '').trim().toUpperCase();
+          if (!r || r === 'SEM-LINHA') return '#000000';
+
+          // Rede da Madrugada -> Preto
+          if (/^\d+M$/.test(r)) return '#000000';
+
+          // Linhas Porto (200-404, ZC) -> rgb(60, 124, 189)
+          if (/^(2\d{2}|3\d{2}|4\d{2}|ZC)$/.test(r)) return '#3c7cbd';
+
+          // Linhas Matosinhos (500-508) -> rgb(245, 211, 75)
+          if (/^5\d{2}$/.test(r)) return '#f5d34b';
+
+          // Linhas Maia (600-605) -> rgb(77, 169, 48)
+          if (/^6\d{2}$/.test(r)) return '#4da930';
+
+          // Linhas Valongo (700-707) -> rgb(234, 51, 35)
+          if (/^7\d{2}$/.test(r)) return '#ea3323';
+
+          // Linhas Gondomar (800-806) -> rgb(152, 76, 246)
+          if (/^8\d{2}$/.test(r)) return '#984cf6';
+
+          // Linhas Vila Nova de Gaia (900-907) -> rgb(238, 129, 49)
+          if (/^9\d{2}$/.test(r)) return '#ee8131';
+
+          // Qualquer outra linha (nova ou especial) -> Preto
+          return '#000000';
         }
 
         function getCopyrightText() {
@@ -715,30 +741,24 @@
             },
           });
 
-          // Animação suave (fade contínuo) entre #215ea9 e #f59e0b
-          const COLOR_BLUE = [33, 94, 169];   // #215ea9
-          const COLOR_YELLOW = [245, 158, 11]; // #f59e0b
-          const BLINK_PERIOD_MS = 2200;        // Duração do ciclo completo (mais alto = mais lento)
+          // Animação suave (fade contínuo) entre a cor da linha e branco (#ffffff)
+          const BLINK_PERIOD_MS = 2200;
 
           function animateRarityColors(now) {
             if (mapReady && map.getLayer('buses-dot')) {
               const t = (Math.sin((now / BLINK_PERIOD_MS) * Math.PI * 2) + 1) / 2;
-              const r = Math.round(COLOR_BLUE[0] + (COLOR_YELLOW[0] - COLOR_BLUE[0]) * t);
-              const g = Math.round(COLOR_BLUE[1] + (COLOR_YELLOW[1] - COLOR_BLUE[1]) * t);
-              const b = Math.round(COLOR_BLUE[2] + (COLOR_YELLOW[2] - COLOR_BLUE[2]) * t);
-              const rareColor = `rgb(${r}, ${g}, ${b})`;
 
               map.setPaintProperty('buses-dot', 'circle-color', [
                 'case',
                 ['boolean', ['get', 'isRarity'], false],
-                rareColor,
+                ['interpolate', ['linear'], ['literal', t], 0, ['get', 'fillColor'], 1, '#ffffff'],
                 ['get', 'fillColor'],
               ]);
 
               map.setPaintProperty('buses-glow', 'circle-color', [
                 'case',
                 ['boolean', ['get', 'isRarity'], false],
-                rareColor,
+                ['interpolate', ['linear'], ['literal', t], 0, ['get', 'colorHex'], 1, '#ffffff'],
                 ['get', 'colorHex'],
               ]);
             }
@@ -864,9 +884,15 @@
           '22': ['Carmo', 'Batalha'],
         };
 
-        function getDestino(route, sentido) {
-          const pair = LINE_DESTINATIONS[String(route).trim().toUpperCase()];
+        function getDestino(route, sentido, direction) {
+          const r = String(route).trim().toUpperCase();
+          const pair = LINE_DESTINATIONS[r];
           if (!pair) return null;
+
+          const isCircular = ['300', '301', '302', '303'].includes(r) &&
+            (sentido === 'Circular' || direction === 0 || direction === '0');
+
+          if (isCircular) return `${pair[0]}-${pair[1]}`;
           if (sentido === 'Ascendente') return pair[1];
           if (sentido === 'Descendente') return pair[0];
           return null;
@@ -876,7 +902,9 @@
           if (!tripId) return { sentido: null, turno: null };
           const str = String(tripId);
           let sentido = null;
-          if (/^[^|]+_0_1(\||$)/.test(str)) {
+          if (/^[^|]+_0_0(\||$)/.test(str)) {
+            sentido = 'Circular';
+          } else if (/^[^|]+_0_1(\||$)/.test(str)) {
             sentido = 'Ascendente';
           } else if (/^[^|]+_0_2(\||$)/.test(str)) {
             sentido = 'Descendente';
@@ -919,7 +947,7 @@
               ? (v.direction == 0 ? 'Sentido A (0)' : v.direction == 1 ? 'Sentido B (1)' : `Sentido ${escapeHtml(v.direction)}`)
               : 'n/d');
 
-          const destinoVal = getDestino(v.route, tripInfo.sentido);
+          const destinoVal = getDestino(v.route, tripInfo.sentido, v.direction);
 
           popup.setLngLat([v.lng, v.lat]).setHTML(`
             <div class="pu">
