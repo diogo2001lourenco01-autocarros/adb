@@ -722,7 +722,6 @@
 
           function animateRarityColors(now) {
             if (mapReady && map.getLayer('buses-dot')) {
-              // Onda sinusoidal suave entre 0 (azul) e 1 (amarelo)
               const t = (Math.sin((now / BLINK_PERIOD_MS) * Math.PI * 2) + 1) / 2;
               const r = Math.round(COLOR_BLUE[0] + (COLOR_YELLOW[0] - COLOR_BLUE[0]) * t);
               const g = Math.round(COLOR_BLUE[1] + (COLOR_YELLOW[1] - COLOR_BLUE[1]) * t);
@@ -1049,3 +1048,452 @@
           }
 
           const lineFeatures = [];
+          const stopFeatures = [];
+          const seenStops = new Set();
+
+          for (const dk of chosenKeys) {
+            const dirData = data.directions[dk];
+            if (dirData.shape && dirData.shape.length > 1) {
+              lineFeatures.push({
+                type: 'Feature',
+                geometry: { type: 'LineString', coordinates: dirData.shape },
+                properties: { colorHex: color, direction: dk },
+              });
+            }
+            for (const st of dirData.stops || []) {
+              if (seenStops.has(st.id)) continue;
+              seenStops.add(st.id);
+              stopFeatures.push({
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [st.lng, st.lat] },
+                properties: { id: st.id, code: st.code || '', name: st.name, colorHex: color },
+              });
+            }
+          }
+
+          map.getSource('route-shape')?.setData({ type: 'FeatureCollection', features: lineFeatures });
+          map.getSource('route-stops')?.setData({ type: 'FeatureCollection', features: stopFeatures });
+        }
+
+        // ── STATE ─────────────────────────────────────────────────────────
+        let allVehicles = [];
+        let liveById = {};
+        let dailyByRoute = {};
+        let currentServiceDate = '';
+        let selectedRoute = null;
+        let currentSource = 'stcp.live';
+        let serverTime = Date.now() / 1000;
+        let pollTimer = null;
+
+        let normalBusLines = null;
+        let activeView = 'rarities';
+        let userPickedTab = false;
+
+        // ── BUSLINES / RARIDADES ──────────────────────────────────────────
+        async function loadNormalBusLines() {
+          try {
+            const res = await fetch('/static/buslines.json');
+            if (!res.ok) return;
+            normalBusLines = await res.json();
+          } catch (err) {
+            console.warn('Não foi possível carregar buslines.json:', err);
+          }
+        }
+
+        function isRarity(route, busId) {
+          if (!route || route === 'sem-linha') return false;
+          const r = String(route).trim();
+          const id = String(busId).trim();
+          const numId = parseInt(id, 10);
+
+          // Regra explícita: 1201-1210 são raros na linha 205
+          if (r === '205' && !Number.isNaN(numId) && numId >= 1201 && numId <= 1210) {
+            return true;
+          }
+
+          if (!normalBusLines) return false;
+
+          if (
+            Array.isArray(normalBusLines.abatidos) &&
+            normalBusLines.abatidos.map(String).includes(id)
+          ) {
+            return true;
+          }
+
+          if (Array.isArray(normalBusLines[r])) {
+            return !normalBusLines[r].map(String).includes(id);
+          }
+
+          return false;
+        }
+
+        function updateTabButtons(rarityTotal) {
+          const tabRarities = document.getElementById('tab-rarities');
+          const tabDaily = document.getElementById('tab-daily');
+          const badge = document.getElementById('rarities-count-badge');
+
+          tabRarities.classList.toggle('active', activeView === 'rarities');
+          tabDaily.classList.toggle('active', activeView === 'daily');
+
+          if (rarityTotal > 0) {
+            badge.style.display = 'inline-block';
+            badge.textContent = rarityTotal;
+          } else {
+            badge.style.display = 'none';
+          }
+        }
+
+        document.getElementById('tab-rarities').addEventListener('click', () => {
+          userPickedTab = true;
+          activeView = 'rarities';
+          renderSidebar();
+        });
+        document.getElementById('tab-daily').addEventListener('click', () => {
+          userPickedTab = true;
+          activeView = 'daily';
+          renderSidebar();
+        });
+
+        function getStorageKey(serviceDate, source) {
+          return `adp_daily_${serviceDate}_${source}`;
+        }
+
+        function loadDailyFromStorage(serviceDate, source) {
+          try {
+            const raw = localStorage.getItem(getStorageKey(serviceDate, source));
+            return raw ? JSON.parse(raw) : {};
+          } catch {
+            return {};
+          }
+        }
+
+        function saveDailyToStorage(serviceDate, source, data) {
+          try {
+            localStorage.setItem(getStorageKey(serviceDate, source), JSON.stringify(data));
+          } catch {}
+        }
+
+        function mergeDailyVehicles(serviceDate, source, vehicles, serverDaily) {
+          if (serviceDate && serviceDate !== currentServiceDate) {
+            currentServiceDate = serviceDate;
+            dailyByRoute = loadDailyFromStorage(serviceDate, source);
+          }
+
+          for (const rec of serverDaily || []) {
+            if (!rec || !rec.id) continue;
+            const r = rec.route || 'sem-linha';
+            if (!dailyByRoute[r]) dailyByRoute[r] = {};
+            const prev = dailyByRoute[r][rec.id] || {};
+            dailyByRoute[r][rec.id] = {
+              id: String(rec.id),
+              route: r,
+              gps_ts: rec.gps_ts ?? prev.gps_ts ?? null,
+              first_seen: prev.first_seen ?? rec.first_seen ?? serverTime,
+              last_seen: rec.last_seen ?? prev.last_seen ?? serverTime,
+            };
+          }
+
+          for (const v of vehicles || []) {
+            if (!v || !v.id) continue;
+            const r = v.route ? String(v.route) : 'sem-linha';
+            if (!dailyByRoute[r]) dailyByRoute[r] = {};
+            const prev = dailyByRoute[r][String(v.id)] || {};
+            dailyByRoute[r][String(v.id)] = {
+              id: String(v.id),
+              route: r,
+              gps_ts: v.gps_ts ?? null,
+              first_seen: prev.first_seen ?? serverTime,
+              last_seen: serverTime,
+            };
+          }
+
+          if (currentServiceDate) {
+            saveDailyToStorage(currentServiceDate, source, dailyByRoute);
+          }
+        }
+
+        function applyVehicles(vehicles) {
+          allVehicles = vehicles;
+          liveById = {};
+          vehicles.forEach((v) => { liveById[String(v.id)] = v; });
+
+          const visible = selectedRoute
+            ? vehicles.filter((v) => String(v.route || '') === selectedRoute)
+            : vehicles;
+
+          const geojson = {
+            type: 'FeatureCollection',
+            features: visible.map((v) => {
+              const hasLine = v.route !== null && v.route !== undefined && v.route !== '';
+              const color = hasLine ? colorOf(v.route) : '#6b7280';
+              return {
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [v.lng, v.lat] },
+                properties: {
+                  id: String(v.id ?? ''),
+                  route: String(v.route ?? ''),
+                  direction: v.direction ?? '',
+                  bearing: v.bearing ?? '',
+                  gps_ts: v.gps_ts ?? '',
+                  speed_raw: v.speed_raw ?? '',
+                  trip_id: v.trip_id ?? '',
+                  isRarity: hasLine ? isRarity(v.route, v.id) : false,
+                  colorHex: color,
+                  fillColor: hasLine ? color : '#ffffff',
+                  strokeColor: hasLine ? '#ffffff' : '#6b7280',
+                },
+              };
+            }),
+          };
+
+          if (mapReady) {
+            map.getSource('buses').setData(geojson);
+            if (!fitted && visible.length > 0) {
+              const bounds = new maplibregl.LngLatBounds();
+              visible.forEach((v) => bounds.extend([v.lng, v.lat]));
+              map.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 });
+              fitted = true;
+            }
+          } else {
+            pendingVehicles = vehicles;
+          }
+
+          renderSidebar();
+        }
+
+        function renderSidebar() {
+          const body = document.getElementById('alloc-body');
+          const clearBtn = document.getElementById('clear-filter-btn');
+          clearBtn.classList.toggle('visible', selectedRoute !== null);
+
+          const routes = Object.keys(dailyByRoute).sort((a, b) => {
+            if (a === 'sem-linha') return 1;
+            if (b === 'sem-linha') return -1;
+            return a.localeCompare(b, 'pt', { numeric: true });
+          });
+
+          if (!routes.length) {
+            document.getElementById('route-count').textContent = '0 veículos';
+            document.getElementById('footer-live').textContent = '';
+            updateTabButtons(0);
+            return;
+          }
+
+          const raritiesByRoute = {};
+          let totalRarities = 0;
+          let totalDailyBuses = 0;
+
+          for (const r of routes) {
+            const buses = Object.values(dailyByRoute[r]);
+            totalDailyBuses += buses.length;
+
+            const rareBuses = buses.filter((b) => isRarity(r, b.id));
+            if (rareBuses.length) {
+              raritiesByRoute[r] = rareBuses;
+              totalRarities += rareBuses.length;
+            }
+          }
+
+          if (!userPickedTab) {
+            activeView = totalRarities > 0 ? 'rarities' : 'daily';
+          }
+          updateTabButtons(totalRarities);
+
+          document.getElementById('route-count').textContent = `${totalDailyBuses} veículos`;
+          document.getElementById('footer-live').textContent = `${allVehicles.length} em serviço agora`;
+
+          const sourceMap = activeView === 'rarities' ? raritiesByRoute : dailyByRoute;
+          const viewRoutes = Object.keys(sourceMap).sort((a, b) => {
+            if (a === 'sem-linha') return 1;
+            if (b === 'sem-linha') return -1;
+            return a.localeCompare(b, 'pt', { numeric: true });
+          });
+
+          if (activeView === 'rarities' && !viewRoutes.length) {
+            body.innerHTML = '<div class="alloc-empty">Nenhuma raridade detetada neste momento.</div>';
+            return;
+          }
+
+          const diurnas = [];
+          const noturnas = [];
+          const outras = [];
+
+          for (const r of viewRoutes) {
+            if (r === 'sem-linha') outras.push(r);
+            else if (/^\d+M$/i.test(r)) noturnas.push(r);
+            else if (/^\d+$/.test(r)) diurnas.push(r);
+            else outras.push(r);
+          }
+
+          const buildRow = (route) => {
+            const list = Array.isArray(sourceMap[route])
+              ? sourceMap[route]
+              : Object.values(sourceMap[route]);
+
+            const buses = list.sort((a, b) =>
+              String(a.id).localeCompare(String(b.id), 'pt', { numeric: true })
+            );
+            const isUnalloc = route === 'sem-linha';
+            const isSelected = selectedRoute === route;
+            const bgColor = isUnalloc ? '#6b7280' : BUS_COLOR;
+
+            const busHTML = buses.map((b) => {
+              const liveVeh = liveById[String(b.id)];
+              const isLiveOnThisRoute = liveVeh && (String(liveVeh.route || 'sem-linha') === route);
+              let stateClass = 'state-offline';
+              let titleText = `Sem sinal GPS (${b.id})`;
+
+              if (isLiveOnThisRoute) {
+                const ageS = b.gps_ts ? serverTime - b.gps_ts : 0;
+                if (ageS > 600) {
+                  stateClass = 'state-offline';
+                  titleText = `Sem sinal há mais de 10 min (${b.id})`;
+                } else {
+                  stateClass = 'state-live';
+                  titleText = `Focar veículo ${b.id}`;
+                }
+              }
+
+              return `<span class="bus-badge ${stateClass}" style="background:${bgColor}" data-bus="${escapeHtml(b.id)}" title="${escapeHtml(titleText)}">${escapeHtml(b.id)}</span>`;
+            }).join('');
+
+            return `<div class="line-row${isSelected ? ' selected' : ''}">
+              <button type="button" class="lr-badge${isUnalloc ? ' unallocated' : ''}" data-route="${escapeHtml(route)}" title="Filtrar linha ${escapeHtml(route)}">
+                ${isUnalloc ? '—' : `${escapeHtml(route)} -`}
+              </button>
+              <div class="lr-right">
+                <div class="lr-buses">${busHTML}</div>
+              </div>
+            </div>`;
+          };
+
+          let html = '';
+          if (diurnas.length) {
+            html += '<div class="category-header">Linhas Diurnas</div>' + diurnas.map(buildRow).join('');
+          }
+          if (noturnas.length) {
+            html += '<div class="category-header">Rede da Madrugada</div>' + noturnas.map(buildRow).join('');
+          }
+          if (outras.length) {
+            html += '<div class="category-header">Outras</div>' + outras.map(buildRow).join('');
+          }
+
+          body.innerHTML = html;
+
+          body.querySelectorAll('.lr-badge').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const r = btn.dataset.route;
+              selectedRoute = selectedRoute === r ? null : r;
+              applyVehicles(allVehicles);
+              if (selectedRoute) showRouteOverlay(selectedRoute);
+              else clearRouteOverlay();
+            });
+          });
+
+          body.querySelectorAll('.bus-badge').forEach((el) => {
+            el.addEventListener('click', () => {
+              const v = liveById[el.dataset.bus];
+              if (v) {
+                map.flyTo({ center: [v.lng, v.lat], zoom: 15, speed: 1.5 });
+                openVehiclePopup(v);
+                if (v.route) showRouteOverlay(v.route, v.direction);
+                closeSidebar();
+              }
+            });
+          });
+        }
+
+        document.getElementById('clear-filter-btn').addEventListener('click', () => {
+          selectedRoute = null;
+          clearRouteOverlay();
+          applyVehicles(allVehicles);
+        });
+
+        async function fetchAdp() {
+          if (document.hidden) return;
+          const pill = document.getElementById('live-pill');
+          try {
+            const res = await fetch(`/api/adp/vehicles?source=${encodeURIComponent(currentSource)}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const d = await res.json();
+            serverTime = d.server_time || Date.now() / 1000;
+
+            if (d.stale && (!d.vehicles || !d.vehicles.length)) {
+              pill.classList.add('off');
+              document.getElementById('live-count').textContent = 'sem sinal';
+              document.getElementById('alloc-body').innerHTML =
+                `<div class="alloc-empty warn">${d.error ? `Fonte indisponível: ${escapeHtml(d.error)}` : 'A aguardar os primeiros dados…'}</div>`;
+              document.getElementById('alloc-footer-text').textContent = getCopyrightText();
+              return;
+            }
+
+            pill.classList.remove('off');
+            document.getElementById('live-count').textContent = `${d.count} veículos`;
+            document.getElementById('alloc-footer-text').textContent = getCopyrightText();
+            mergeDailyVehicles(d.service_date, currentSource, d.vehicles || [], d.daily || []);
+            applyVehicles(d.vehicles || []);
+          } catch {
+            pill.classList.add('off');
+            document.getElementById('live-count').textContent = 'sem ligação';
+            document.getElementById('alloc-footer-text').textContent = getCopyrightText();
+          }
+        }
+
+        function schedulePoll() {
+          clearTimeout(pollTimer);
+          pollTimer = setTimeout(async () => {
+            await fetchAdp();
+            schedulePoll();
+          }, POLL_MS);
+        }
+
+        document.getElementById('source-select').addEventListener('change', async (e) => {
+          currentSource = e.target.value;
+          selectedRoute = null;
+          fitted = false;
+          currentServiceDate = '';
+          dailyByRoute = {};
+          clearRouteOverlay();
+          document.getElementById('live-count').textContent = 'a mudar...';
+          await fetchAdp();
+          schedulePoll();
+        });
+
+        document.addEventListener('visibilitychange', async () => {
+          if (!document.hidden) {
+            await fetchAdp();
+            schedulePoll();
+          }
+        });
+
+        loadNormalBusLines().then(() => fetchAdp()).then(schedulePoll);
+
+        // ── MOBILE SIDEBAR TOGGLE ─────────────────────────────────────────
+        const mobileToggle = document.getElementById('mobile-toggle');
+        const mobileBackdrop = document.getElementById('mobile-backdrop');
+        const allocPanel = document.querySelector('.alloc-panel');
+        const iconOpen = document.getElementById('toggle-icon-open');
+        const iconClose = document.getElementById('toggle-icon-close');
+
+        function openSidebar() {
+          allocPanel.classList.add('mobile-open');
+          mobileBackdrop.classList.add('open');
+          iconOpen.style.display = 'none';
+          iconClose.style.display = '';
+          mobileToggle.setAttribute('aria-label', 'Fechar lista de linhas');
+        }
+        function closeSidebar() {
+          allocPanel.classList.remove('mobile-open');
+          mobileBackdrop.classList.remove('open');
+          iconOpen.style.display = '';
+          iconClose.style.display = 'none';
+          mobileToggle.setAttribute('aria-label', 'Abrir lista de linhas');
+        }
+        mobileToggle.addEventListener('click', () => {
+          allocPanel.classList.contains('mobile-open') ? closeSidebar() : openSidebar();
+        });
+        mobileBackdrop.addEventListener('click', closeSidebar);
+      }
+    </script>
+  </body>
+</html>
