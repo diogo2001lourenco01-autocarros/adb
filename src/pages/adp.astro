@@ -921,6 +921,7 @@
         function openVehiclePopup(v) {
           const hasLine = v.route !== null && v.route !== undefined && v.route !== '';
           const pillColor = hasLine ? colorOf(v.route) : '#6b7280';
+          const pillTextColor = pillColor === '#f5d34b' ? '#000000' : '#ffffff';
 
           let dateStr = 'n/d';
           let agoStr = '';
@@ -960,7 +961,7 @@
               </a>
               <div class="pu-head">
                 <span>Veículo</span>
-                <span class="pu-pill" style="background:${pillColor}">${escapeHtml(v.id)}</span>
+                <span class="pu-pill" style="background:${pillColor}; color:${pillTextColor}">${escapeHtml(v.id)}</span>
                 <span class="pu-sep">|</span>
                 <span>${hasLine ? `Linha ${escapeHtml(v.route)}` : 'Sem linha'}</span>
               </div>
