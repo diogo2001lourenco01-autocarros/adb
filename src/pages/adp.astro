@@ -748,6 +748,24 @@
           return `há ${h} h e ${m} min`;
         }
 
+        function parseTripInfo(tripId) {
+          if (!tripId) return { sentido: null, turno: null };
+          const str = String(tripId);
+          let sentido = null;
+          if (/^[^|]+_0_1(\||$)/.test(str)) {
+            sentido = 'Ascendente';
+          } else if (/^[^|]+_0_2(\||$)/.test(str)) {
+            sentido = 'Descendente';
+          }
+
+          let turno = null;
+          const match = str.match(/(?:^|\|)T(\d+)(?:\||$)/i);
+          if (match) {
+            turno = String(match[1]).padStart(2, '0');
+          }
+          return { sentido, turno };
+        }
+
         function openVehiclePopup(v) {
           const hasLine = v.route !== null && v.route !== undefined && v.route !== '';
           const pillColor = hasLine ? colorOf(v.route) : '#6b7280';
@@ -768,14 +786,14 @@
             ? `${Number(v.speed_raw).toFixed(1)}`
             : 'n/d';
 
-          const bearingVal = v.bearing !== null && v.bearing !== undefined && !Number.isNaN(Number(v.bearing))
-            ? `${Math.round(Number(v.bearing))}°`
-            : 'n/d';
+          const tripInfo = parseTripInfo(v.trip_id);
+          const turnoVal = tripInfo.turno ?? 'n/d';
 
           const hasDir = v.direction !== null && v.direction !== undefined && v.direction !== '';
-          const dirText = hasDir
-            ? (v.direction == 0 ? 'Sentido A (0)' : v.direction == 1 ? 'Sentido B (1)' : `Sentido ${escapeHtml(v.direction)}`)
-            : 'n/d';
+          const dirText = tripInfo.sentido
+            ?? (hasDir
+              ? (v.direction == 0 ? 'Sentido A (0)' : v.direction == 1 ? 'Sentido B (1)' : `Sentido ${escapeHtml(v.direction)}`)
+              : 'n/d');
 
           popup.setLngLat([v.lng, v.lat]).setHTML(`
             <div class="pu">
@@ -806,8 +824,8 @@
                   ${agoStr ? `<div class="pu-ago">${agoStr}</div>` : ''}
                 </div>
                 <div class="pu-cell">
-                  <div class="pu-label">Rumo</div>
-                  <div class="pu-val">${bearingVal}</div>
+                  <div class="pu-label">Turno</div>
+                  <div class="pu-val">${escapeHtml(turnoVal)}</div>
                 </div>
                 <div class="pu-cell">
                   <div class="pu-label">Sentido</div>
