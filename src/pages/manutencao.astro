@@ -329,14 +329,15 @@ const currentYear = new Date().getFullYear();
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
-        border-bottom: 1px solid var(--border-subtle);
+        background-origin: border-box;
+        border-bottom: none;
       }
 
       /* Véu escuro com a cor atual (#0d1924) em transparência */
       .hero::before {
         content: '';
         position: absolute;
-        inset: 0;
+        inset: -2px;
         background: linear-gradient(
           180deg,
           rgba(13, 25, 36, 0.72) 0%,
