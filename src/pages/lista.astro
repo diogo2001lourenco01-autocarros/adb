@@ -451,7 +451,7 @@ function formatPtDate(iso) {
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
 
-      /* Barra de controlos (Navegação por Data + Aviso) */
+      /* Barra de controlos (Navegação por Data + Modo de vista + Aviso) */
       .lista-toolbar {
         padding: 16px 22px;
         background: rgba(9, 18, 26, 0.55);
@@ -462,18 +462,27 @@ function formatPtDate(iso) {
         gap: 10px;
       }
 
+      .toolbar-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        width: 100%;
+      }
+
       .date-nav {
         display: flex;
         align-items: center;
         gap: 8px;
         width: 100%;
-        max-width: 340px;
+        max-width: 300px;
         justify-content: center;
       }
 
       .date-btn {
-        width: 38px;
-        height: 38px;
+        width: 36px;
+        height: 36px;
         flex-shrink: 0;
         border-radius: 8px;
         background: rgba(255, 255, 255, 0.05);
@@ -499,14 +508,14 @@ function formatPtDate(iso) {
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 8px;
-        padding: 7px 12px;
+        padding: 6px 10px;
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 14px;
+        font-size: 13.5px;
         text-align: center;
         cursor: pointer;
         outline: none;
-        height: 38px;
+        height: 36px;
       }
       #date-picker::-webkit-calendar-picker-indicator {
         filter: invert(1);
@@ -515,6 +524,36 @@ function formatPtDate(iso) {
       }
       #date-picker:focus {
         border-color: var(--adb-blue);
+      }
+
+      /* Alternador de vista: Ver por zonas / Ver por ordem */
+      .view-toggle {
+        display: inline-flex;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .view-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+        white-space: nowrap;
+      }
+      .view-btn:hover {
+        color: #fff;
+      }
+      .view-btn.active {
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
       }
 
       .data-range-notice {
@@ -583,24 +622,25 @@ function formatPtDate(iso) {
       }
 
       .line-row {
-        padding: 6px 22px;
+        padding: 5px 22px;
         display: flex;
-        gap: 12px;
-        align-items: flex-start;
+        gap: 10px;
+        align-items: center;
         transition: background 0.15s;
       }
       .line-row:hover {
         background: rgba(255, 255, 255, 0.025);
       }
 
-      /* Distintivo da linha com a cor do terminal */
+      /* Distintivo da linha mais compacto */
       .lr-badge {
         flex-shrink: 0;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
-        min-width: 44px;
-        padding: 4px 8px;
-        border-radius: 6px;
+        font-size: 12.5px;
+        line-height: 1.2;
+        min-width: 34px;
+        padding: 2px 5px;
+        border-radius: 5px;
         text-align: center;
         color: #fff;
         white-space: nowrap;
@@ -614,7 +654,7 @@ function formatPtDate(iso) {
       .lr-buses {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 5px;
         align-items: center;
       }
 
@@ -625,7 +665,7 @@ function formatPtDate(iso) {
         font-weight: 900;
         color: #fff;
         border-radius: 6px;
-        padding: 4px 8px;
+        padding: 3px 7px;
         text-align: center;
         display: inline-block;
       }
@@ -787,13 +827,13 @@ function formatPtDate(iso) {
           padding: 10px 14px 5px;
         }
         .line-row {
-          padding: 6px 14px;
-          gap: 10px;
+          padding: 5px 14px;
+          gap: 8px;
         }
         .lr-badge {
-          min-width: 40px;
-          font-size: 12.5px;
-          padding: 3px 6px;
+          min-width: 32px;
+          font-size: 12px;
+          padding: 2px 4px;
         }
         .footer-inner {
           grid-template-columns: 1fr;
@@ -950,18 +990,25 @@ function formatPtDate(iso) {
 
       <section class="lista-card">
         <div class="lista-toolbar">
-          <div class="date-nav">
-            <button type="button" class="date-btn" id="prev-day" aria-label="Dia anterior">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-            <input type="date" id="date-picker" aria-label="Selecionar ou inserir data" />
-            <button type="button" class="date-btn" id="next-day" aria-label="Dia seguinte">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
+          <div class="toolbar-controls">
+            <div class="date-nav">
+              <button type="button" class="date-btn" id="prev-day" aria-label="Dia anterior">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <input type="date" id="date-picker" aria-label="Selecionar ou inserir data" />
+              <button type="button" class="date-btn" id="next-day" aria-label="Dia seguinte">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+
+            <div class="view-toggle" role="group" aria-label="Modo de visualização">
+              <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
+              <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
+            </div>
           </div>
 
           <div class="data-range-notice">
@@ -1127,6 +1174,20 @@ function formatPtDate(iso) {
 
       // ── LISTA DO DIA ───────────────────────────────────────────────
       let allocations = window.INITIAL_ALLOCATIONS || {};
+      let viewMode = 'zones'; // 'zones' (predefinido) ou 'order'
+
+      const btnViewZones = document.getElementById('btn-view-zones');
+      const btnViewOrder = document.getElementById('btn-view-order');
+
+      function setViewMode(mode) {
+        viewMode = mode;
+        btnViewZones.classList.toggle('active', mode === 'zones');
+        btnViewOrder.classList.toggle('active', mode === 'order');
+        renderAlloc();
+      }
+
+      btnViewZones.addEventListener('click', () => setViewMode('zones'));
+      btnViewOrder.addEventListener('click', () => setViewMode('order'));
 
       function sortBusesNumeric(buses) {
         return [...buses].sort((a, b) => {
@@ -1210,7 +1271,7 @@ function formatPtDate(iso) {
         }).join('');
       }
 
-      function renderSection(title, groups) {
+      function renderSectionZones(title, groups) {
         let sectionHtml = '';
         let displayedVehicles = 0;
 
@@ -1218,7 +1279,7 @@ function formatPtDate(iso) {
           const activeRows = [];
           for (const lineNum of group.lines) {
             const buses = allocations[String(lineNum)];
-            if (!buses || buses.length === 0) continue; // Omite linhas sem dados
+            if (!buses || buses.length === 0) continue;
             displayedVehicles += buses.length;
             activeRows.push(`
               <div class="line-row">
@@ -1246,6 +1307,41 @@ function formatPtDate(iso) {
         };
       }
 
+      function renderSectionOrdered(title, groups) {
+        const items = [];
+        let displayedVehicles = 0;
+
+        for (const group of groups) {
+          for (const lineNum of group.lines) {
+            const buses = allocations[String(lineNum)];
+            if (!buses || buses.length === 0) continue;
+            displayedVehicles += buses.length;
+            items.push({
+              lineNum,
+              buses,
+              className: group.className,
+              darkText: group.darkText,
+            });
+          }
+        }
+
+        if (items.length === 0) return { html: '', count: 0 };
+
+        items.sort((a, b) => a.lineNum - b.lineNum);
+
+        const rowsHtml = items.map((item) => `
+          <div class="line-row">
+            <span class="lr-badge ${item.className}${item.darkText ? ' text-dark' : ''}">${item.lineNum}</span>
+            <div class="lr-buses">${buildBusBadgesHTML(item.buses)}</div>
+          </div>
+        `).join('');
+
+        return {
+          html: `<div class="network-header">${title}</div>${rowsHtml}`,
+          count: displayedVehicles,
+        };
+      }
+
       function renderAlloc() {
         const body = document.getElementById('alloc-body');
         const weekend = isWeekendDate(picker.value);
@@ -1255,11 +1351,13 @@ function formatPtDate(iso) {
         }
 
         const diurnasGroups = weekend ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
-        const diurnasRes = renderSection(
+        const renderer = viewMode === 'order' ? renderSectionOrdered : renderSectionZones;
+
+        const diurnasRes = renderer(
           weekend ? 'Rede Diurna — Fim de Semana' : 'Rede Diurna — Dias Úteis',
           diurnasGroups
         );
-        const noturnasRes = renderSection('Rede Noturna', NOTURNAS);
+        const noturnasRes = renderer('Rede Noturna', NOTURNAS);
 
         const totalShown = diurnasRes.count + noturnasRes.count;
         document.getElementById('alloc-count').textContent = `${totalShown} veículos`;
