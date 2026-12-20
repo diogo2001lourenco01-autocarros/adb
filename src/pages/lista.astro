@@ -408,13 +408,25 @@ function formatPtDate(iso) {
         gap: 16px;
         margin-bottom: 22px;
       }
-      .lista-head h1 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: clamp(26px, 4vw, 34px);
-        margin-bottom: 4px;
+
+      /* Título com iconlistadodia.svg + listadodia.svg em proporção */
+      .lista-title-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 6px;
       }
-      .lista-head h1 span {
-        color: var(--adb-blue);
+      .lista-title-icon {
+        height: 40px;
+        width: auto;
+        display: block;
+        flex-shrink: 0;
+      }
+      .lista-title-svg {
+        height: 30px;
+        width: auto;
+        display: block;
+        max-width: 100%;
       }
       .lista-head p {
         font-size: 14.5px;
@@ -626,7 +638,8 @@ function formatPtDate(iso) {
         padding: 11px 22px;
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: center;
+        gap: 8px;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 11.5px;
         text-transform: uppercase;
@@ -996,6 +1009,15 @@ function formatPtDate(iso) {
         .lista-main {
           padding: 24px 12px 48px;
         }
+        .lista-title-group {
+          gap: 10px;
+        }
+        .lista-title-icon {
+          height: 32px;
+        }
+        .lista-title-svg {
+          height: 24px;
+        }
         .lista-toolbar {
           padding: 14px;
         }
@@ -1179,7 +1201,10 @@ function formatPtDate(iso) {
     <main class="lista-main">
       <div class="lista-head">
         <div>
-          <h1>Lista do <span>Dia</span></h1>
+          <h1 class="lista-title-group">
+            <img src="/static/images/iconlistadodia.svg" alt="" class="lista-title-icon" aria-hidden="true" />
+            <img src="/static/images/listadodia.svg" alt="Lista do Dia" class="lista-title-svg" />
+          </h1>
           <p>Registo diário dos veículos observados em cada linha.</p>
         </div>
         <div class="head-badges">
@@ -1246,7 +1271,7 @@ function formatPtDate(iso) {
 
           <div class="stats-section" id="stats-section">
             <div class="stat-card">
-              <span class="stat-label">Linha com mais carros</span>
+              <span class="stat-label" id="stat-top-line-label">Linha com mais carros</span>
               <div class="stat-main-row" id="stat-top-line">
                 <span class="stat-value">—</span>
               </div>
@@ -1513,6 +1538,7 @@ function formatPtDate(iso) {
 
       function renderStats(diurnasGroups) {
         const statsDropdown = document.getElementById('stats-dropdown');
+        const topLineLabel = document.getElementById('stat-top-line-label');
         const topLineEl = document.getElementById('stat-top-line');
         const topLineSub = document.getElementById('stat-top-line-sub');
         const fuelBarsEl = document.getElementById('stat-fuel-bars');
@@ -1555,7 +1581,14 @@ function formatPtDate(iso) {
 
         if (statsDropdown) statsDropdown.style.display = '';
 
-        // Linha(s) com mais carros (apenas mais de uma em caso de empate)
+        // Título no singular ou plural consoante haja empate
+        if (topLineLabel) {
+          topLineLabel.textContent = topLines.length > 1
+            ? 'Linhas com mais carros'
+            : 'Linha com mais carros';
+        }
+
+        // Linha(s) com mais carros
         topLineEl.innerHTML = topLines
           .map((l) => `<span class="lr-badge ${l.className}${l.darkText ? ' text-dark' : ''}">${l.lineNum}</span>`)
           .join('');
