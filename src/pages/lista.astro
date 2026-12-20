@@ -906,6 +906,13 @@ function formatPtDate(iso) {
       .term-atravessam { background-color: var(--term-atravessam); border-color: rgba(255, 255, 255, 0.25); }
       .term-circulares { background-color: var(--term-circulares); }
 
+      /* Linhas Especiais (apenas contorno cinzento) */
+      .term-especiais {
+        background-color: transparent;
+        border: 1.5px solid rgba(255, 255, 255, 0.42);
+        color: rgba(255, 255, 255, 0.9);
+      }
+
       .alloc-empty {
         padding: 48px 24px;
         font-size: 14px;
@@ -1453,6 +1460,10 @@ function formatPtDate(iso) {
       });
 
       // ── DEFINIÇÃO DE TERMINAIS, CORES E LINHAS ─────────────────────
+      const ESPECIAIS = [
+        { name: 'Linhas Especiais', className: 'term-especiais', darkText: false, lines: [122, 700] },
+      ];
+
       const WEEKDAY_DIURNAS = [
         { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [33, 72, 73, 81, 99, 315, 501] },
         { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [14, 21, 32, 35, 46, 50, 54, 84] },
@@ -1654,7 +1665,7 @@ function formatPtDate(iso) {
         const topLineSub = document.getElementById('stat-top-line-sub');
         const fuelBarsEl = document.getElementById('stat-fuel-bars');
 
-        const allGroups = [...diurnasGroups, ...NOTURNAS];
+        const allGroups = [...ESPECIAIS, ...diurnasGroups, ...NOTURNAS];
         const uniqueBuses = new Set();
         const fuelCounts = { diesel: 0, electric: 0, gnv: 0 };
 
@@ -1832,13 +1843,14 @@ function formatPtDate(iso) {
             ? 'Rede Diurna — Fim de Semana'
             : 'Rede Diurna — Dias Úteis';
 
+        const especiaisRes = renderer('Especiais', ESPECIAIS);
         const diurnasRes = renderer(sectionLabel, diurnasGroups);
         const noturnasRes = renderer('Rede Noturna', NOTURNAS);
 
-        const totalShown = diurnasRes.count + noturnasRes.count;
+        const totalShown = especiaisRes.count + diurnasRes.count + noturnasRes.count;
         document.getElementById('alloc-count').textContent = `${totalShown} veículos`;
 
-        const fullHtml = diurnasRes.html + noturnasRes.html;
+        const fullHtml = especiaisRes.html + diurnasRes.html + noturnasRes.html;
         if (!fullHtml) {
           body.innerHTML = '<div class="alloc-empty">Sem dados registados para este dia.</div>';
           return;
