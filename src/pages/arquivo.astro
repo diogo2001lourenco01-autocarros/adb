@@ -90,12 +90,32 @@ try {
           rowObj[h] = (cols[idx] ?? '').trim();
         });
 
-        const ficheiroRaw = getField(rowObj, ['ficheiro', 'arquivo', 'imagem', 'nome do ficheiro', 'foto', 'file']);
-        if (!ficheiroRaw) continue;
+        // Procura o código hexadecimal ou nome do ficheiro em vários nomes de coluna possíveis
+        const rawCode = getField(rowObj, [
+          'codigo',
+          'cod',
+          'id',
+          'hex',
+          'ficheiro',
+          'arquivo',
+          'imagem',
+          'nome do ficheiro',
+          'foto',
+          'file',
+          'referencia',
+          'ref',
+        ]);
+        if (!rawCode) continue;
 
-        const baseName = path.basename(ficheiroRaw).toLowerCase();
-        const stemName = path.parse(baseName).name.toLowerCase();
-        const matchedFile = fileMap.get(baseName) || fileMap.get(stemName) || ficheiroRaw;
+        const cleanCode = path.parse(path.basename(rawCode)).name.toLowerCase();
+        const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
+
+        // Tenta encontrar a imagem correspondente (com ou sem "web-")
+        const matchedFile =
+          fileMap.get(withPrefix) ||
+          fileMap.get(cleanCode) ||
+          fileMap.get(rawCode.toLowerCase()) ||
+          `${withPrefix}.png`;
 
         const dataVal = getField(rowObj, ['data', 'data de captura', 'data captura']);
 
