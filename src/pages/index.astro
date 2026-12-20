@@ -133,14 +133,6 @@ const currentYear = new Date().getFullYear();
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
-      }
-
-      .countdown-label {
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 16px;
-        color: rgba(255, 255, 255, 0.85);
-        letter-spacing: 0.5px;
       }
 
       .countdown-grid {
@@ -269,11 +261,10 @@ const currentYear = new Date().getFullYear();
 
     <img src="/static/images/adb.svg" alt="Autocarros de Braga" class="logo-adb">
 
-    <div class="intro-txt">Estamos a preparar algo novo.<br>O nosso site estará disponível brevemente.</div>
-    <div class="historia-txt">Site em construção</div>
+    <div class="intro-txt">Estamos a preparar algo novo.</div>
+    <div class="historia-txt" id="status-title">Já falta pouco!</div>
 
     <div class="countdown-wrap" aria-live="polite">
-      <div class="countdown-label" id="countdown-label">Já falta pouco!</div>
       <div class="countdown-grid" id="countdown-grid">
         <div class="countdown-box">
           <span class="countdown-num" id="cd-days">00</span>
@@ -323,7 +314,7 @@ const currentYear = new Date().getFullYear();
       const elHours = document.getElementById('cd-hours');
       const elMinutes = document.getElementById('cd-minutes');
       const elSeconds = document.getElementById('cd-seconds');
-      const elLabel = document.getElementById('countdown-label');
+      const elTitle = document.getElementById('status-title');
       const elGrid = document.getElementById('countdown-grid');
 
       function pad(n) {
@@ -335,7 +326,7 @@ const currentYear = new Date().getFullYear();
         const diff = targetTime - now;
 
         if (diff <= 0) {
-          if (elLabel) elLabel.textContent = 'Chegou o momento!';
+          if (elTitle) elTitle.textContent = 'Chegou o momento!';
           if (elGrid) elGrid.style.display = 'none';
           return;
         }
