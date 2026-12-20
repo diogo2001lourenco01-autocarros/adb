@@ -75,14 +75,6 @@ try {
       const delimiter = lines[0].includes(';') ? ';' : ',';
       const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
 
-      const getField = (rowObj, candidates) => {
-        for (const c of candidates) {
-          const val = rowObj[normalizeKey(c)];
-          if (val !== undefined && val !== '') return val;
-        }
-        return '';
-      };
-
       for (let i = 1; i < lines.length; i++) {
         const cols = parseCSVLine(lines[i], delimiter);
         const rowObj = {};
@@ -90,47 +82,32 @@ try {
           rowObj[h] = (cols[idx] ?? '').trim();
         });
 
-        // Procura o código hexadecimal ou nome do ficheiro em vários nomes de coluna possíveis
-        const rawCode = getField(rowObj, [
-          'codigo',
-          'cod',
-          'id',
-          'hex',
-          'ficheiro',
-          'arquivo',
-          'imagem',
-          'nome do ficheiro',
-          'foto',
-          'file',
-          'referencia',
-          'ref',
-        ]);
+        // Ignorar linhas vazias (ex: ";;;;;;;;;;;")
+        const rawCode = rowObj['ref'] || '';
         if (!rawCode) continue;
 
         const cleanCode = path.parse(path.basename(rawCode)).name.toLowerCase();
         const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
 
-        // Tenta encontrar a imagem correspondente (com ou sem "web-")
         const matchedFile =
           fileMap.get(withPrefix) ||
           fileMap.get(cleanCode) ||
-          fileMap.get(rawCode.toLowerCase()) ||
           `${withPrefix}.png`;
 
-        const dataVal = getField(rowObj, ['data', 'data de captura', 'data captura']);
+        const dataVal = rowObj['data'] || '';
 
         fotos.push({
           src: `/static/images/fotos/${matchedFile}`,
           ficheiro: matchedFile,
-          veiculo: getField(rowObj, ['veiculo', 'autocarro', 'carro', 'numero']) || '-',
-          linha: getField(rowObj, ['linha', 'carreira']) || '-',
-          bandeira: getField(rowObj, ['bandeira', 'destino', 'indicador']) || '-',
-          local: getField(rowObj, ['local', 'localizacao', 'sitio']) || '-',
+          veiculo: rowObj['veiculo'] || '-',
+          linha: rowObj['linha'] || '-',
+          bandeira: rowObj['bandeira'] || '-',
+          local: rowObj['local'] || '-',
           data: dataVal || '-',
-          observacoes: formatObs(getField(rowObj, ['observacoes', 'observacao', 'obs', 'notas'])),
-          paragensVisiveis: getField(rowObj, ['paragens visiveis', 'paragensvisiveis', 'paragens']) || '-',
-          dataCaptura: getField(rowObj, ['data de captura', 'data captura', 'captura']) || dataVal || '-',
-          dataAdicao: getField(rowObj, ['data de adicao', 'data adicao', 'publicacao', 'data de publicacao', 'adicao']) || '-',
+          observacoes: formatObs(rowObj['observacoes']),
+          paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
+          dataCaptura: dataVal || '-',
+          dataAdicao: rowObj['publicacaosite'] || '-',
         });
       }
     }
