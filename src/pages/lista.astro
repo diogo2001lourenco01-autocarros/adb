@@ -579,6 +579,135 @@ function formatPtDate(iso) {
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
       }
 
+      /* ── LEGENDA DOS BADGES DOS VEÍCULOS ─────────────────────────── */
+      .fuel-legend {
+        padding: 10px 22px;
+        background: rgba(9, 18, 26, 0.32);
+        border-bottom: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .fuel-legend-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--text-dim);
+      }
+      .fuel-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .fuel-swatch {
+        width: 14px;
+        height: 10px;
+        border-radius: 3px;
+        border: 2px solid transparent;
+        background: transparent;
+        display: inline-block;
+      }
+      .fuel-swatch.diesel { border-color: var(--fuel-diesel); }
+      .fuel-swatch.electric { border-color: var(--fuel-electric); }
+      .fuel-swatch.gnv { border-color: var(--fuel-gnv); }
+      .fuel-swatch.hybrid { border-color: var(--fuel-hybrid); }
+
+      /* ── ESTATÍSTICAS DO DIA ─────────────────────────────────────── */
+      .stats-section {
+        padding: 16px 22px;
+        background: rgba(9, 18, 26, 0.25);
+        border-bottom: 1px solid var(--border-subtle);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .stat-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .stat-card.wide {
+        grid-column: span 2;
+      }
+      .stat-label {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--adb-blue-light);
+      }
+      .stat-main-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .stat-value {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 18px;
+        color: #fff;
+      }
+      .stat-sub {
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      .fuel-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      .fuel-bar-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .fuel-bar-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+      }
+      .fuel-bar-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: rgba(255, 255, 255, 0.88);
+      }
+      .fuel-bar-nums {
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+      }
+      .fuel-bar-nums strong {
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+      .fuel-bar-track {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .fuel-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.3s ease;
+      }
+      .fuel-bar-fill.diesel { background: var(--fuel-diesel); }
+      .fuel-bar-fill.electric { background: var(--fuel-electric); }
+      .fuel-bar-fill.gnv { background: var(--fuel-gnv); }
+
       /* Corpo da lista */
       .alloc-body {
         padding: 12px 0 22px;
@@ -845,6 +974,17 @@ function formatPtDate(iso) {
         .date-nav {
           max-width: 100%;
         }
+        .stats-section {
+          grid-template-columns: 1fr;
+          padding: 12px 14px;
+        }
+        .stat-card.wide {
+          grid-column: auto;
+        }
+        .fuel-legend {
+          padding: 10px 14px;
+          gap: 8px 14px;
+        }
         .network-header {
           padding: 16px 14px 6px;
         }
@@ -1056,13 +1196,38 @@ function formatPtDate(iso) {
           </div>
         </div>
 
+        <!-- Legenda dos badges dos veículos -->
+        <div class="fuel-legend" aria-label="Legenda dos tipos de propulsão">
+          <span class="fuel-legend-title">Contorno dos veículos:</span>
+          <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
+          <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
+          <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
+          <span class="fuel-legend-item"><span class="fuel-swatch hybrid"></span> Híbrido (reservado)</span>
+        </div>
+
+        <!-- Painel de Estatísticas do Dia -->
+        <div class="stats-section" id="stats-section" style="display:none">
+          <div class="stat-card">
+            <span class="stat-label">Linha com mais carros</span>
+            <div class="stat-main-row" id="stat-top-line">
+              <span class="stat-value">—</span>
+            </div>
+            <span class="stat-sub" id="stat-top-line-sub"></span>
+          </div>
+
+          <div class="stat-card wide">
+            <span class="stat-label">Distribuição por combustível</span>
+            <div class="fuel-bars" id="stat-fuel-bars"></div>
+          </div>
+        </div>
+
         <div class="alloc-body" id="alloc-body">
           <div class="alloc-empty">A carregar...</div>
         </div>
 
         <div class="alloc-footer">
           <span id="alloc-footer-text">—</span>
-          <span>Fonte: Base de dados AdB</span>
+          <span>Fonte: GTFS TUB</span>
         </div>
       </section>
     </main>
@@ -1172,7 +1337,7 @@ function formatPtDate(iso) {
         { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [14, 21, 32, 35, 46, 50, 54, 84] },
         { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 38, 39, 57, 58, 70, 88, 97] },
         { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [12, 20, 34, 59, 60, 76] },
-        { name: 'Av. General Norton de Matos', className: 'term-norton', darkText: false, lines: [6, 13, 36, 37, 53] },
+        { name: 'Avenida General Norton de Matos', className: 'term-norton', darkText: false, lines: [6, 13, 36, 37, 53] },
         { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [31, 63] },
         { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 9, 19, 24, 45, 80, 90, 95, 96] },
         { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98] },
@@ -1183,7 +1348,7 @@ function formatPtDate(iso) {
         { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [32, 35, 50] },
         { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 58] },
         { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [20, 59, 83] },
-        { name: 'Av. General Norton de Matos', className: 'term-norton', darkText: false, lines: [23, 36] },
+        { name: 'Avenida General Norton de Matos', className: 'term-norton', darkText: false, lines: [23, 36] },
         { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [8, 31] },
         { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 45, 66, 89, 90, 91, 95, 96] },
         { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 74, 87] },
@@ -1196,12 +1361,18 @@ function formatPtDate(iso) {
       ];
 
       // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────
-      function getFuelClass(busId) {
+      function getFuelType(busId) {
         const num = Number(busId);
-        if (Number.isNaN(num)) return '';
-        if (num >= 1000) return 'fuel-electric';
-        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
-        return 'fuel-diesel';
+        if (Number.isNaN(num)) return null;
+        if (num >= 1000) return 'electric';
+        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'gnv';
+        return 'diesel';
+      }
+
+      function getFuelClass(busId) {
+        const type = getFuelType(busId);
+        if (!type) return '';
+        return `fuel-${type}`;
       }
 
       function isWeekendDate(dateStr) {
@@ -1301,6 +1472,84 @@ function formatPtDate(iso) {
         }).join('');
       }
 
+      function renderStats(diurnasGroups) {
+        const statsSection = document.getElementById('stats-section');
+        const topLineEl = document.getElementById('stat-top-line');
+        const topLineSub = document.getElementById('stat-top-line-sub');
+        const fuelBarsEl = document.getElementById('stat-fuel-bars');
+
+        const allGroups = [...diurnasGroups, ...NOTURNAS];
+        const uniqueBuses = new Set();
+        const fuelCounts = { diesel: 0, electric: 0, gnv: 0 };
+
+        let topLines = [];
+        let maxCount = 0;
+
+        for (const group of allGroups) {
+          for (const lineNum of group.lines) {
+            const buses = allocations[String(lineNum)];
+            if (!buses || buses.length === 0) continue;
+
+            if (buses.length > maxCount) {
+              maxCount = buses.length;
+              topLines = [{ lineNum, className: group.className, darkText: group.darkText }];
+            } else if (buses.length === maxCount) {
+              topLines.push({ lineNum, className: group.className, darkText: group.darkText });
+            }
+
+            for (const b of buses) {
+              const id = String(b.busId);
+              if (!uniqueBuses.has(id)) {
+                uniqueBuses.add(id);
+                const fuel = getFuelType(b.busId);
+                if (fuel && fuelCounts[fuel] !== undefined) fuelCounts[fuel]++;
+              }
+            }
+          }
+        }
+
+        const totalUnique = uniqueBuses.size;
+        if (totalUnique === 0) {
+          statsSection.style.display = 'none';
+          return;
+        }
+
+        statsSection.style.display = '';
+
+        // Linha(s) com mais carros
+        topLineEl.innerHTML = topLines
+          .slice(0, 4)
+          .map((l) => `<span class="lr-badge ${l.className}${l.darkText ? ' text-dark' : ''}">${l.lineNum}</span>`)
+          .join('');
+        topLineSub.textContent = `${maxCount} ${maxCount === 1 ? 'veículo' : 'veículos'} · ${totalUnique} únicos no dia`;
+
+        // Barras de combustíveis
+        const fuelItems = [
+          { key: 'diesel', label: 'Diesel', count: fuelCounts.diesel },
+          { key: 'electric', label: 'Elétrico', count: fuelCounts.electric },
+          { key: 'gnv', label: 'Gás natural', count: fuelCounts.gnv },
+        ];
+
+        fuelBarsEl.innerHTML = fuelItems.map((item) => {
+          const pct = totalUnique > 0 ? ((item.count / totalUnique) * 100) : 0;
+          const pctLabel = pct.toFixed(1).replace('.', ',');
+          return `
+            <div class="fuel-bar-row">
+              <div class="fuel-bar-meta">
+                <span class="fuel-bar-name">
+                  <span class="fuel-swatch ${item.key}"></span>
+                  ${item.label}
+                </span>
+                <span class="fuel-bar-nums"><strong>${pctLabel}%</strong> (${item.count} ${item.count === 1 ? 'carro' : 'carros'})</span>
+              </div>
+              <div class="fuel-bar-track">
+                <div class="fuel-bar-fill ${item.key}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
       function renderSectionZones(title, groups) {
         let sectionHtml = '';
         let displayedVehicles = 0;
@@ -1383,6 +1632,8 @@ function formatPtDate(iso) {
         }
 
         const diurnasGroups = weekend ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
+        renderStats(diurnasGroups);
+
         const renderer = viewMode === 'order' ? renderSectionOrdered : renderSectionZones;
 
         const diurnasRes = renderer(
