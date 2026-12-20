@@ -409,18 +409,11 @@ function formatPtDate(iso) {
         margin-bottom: 22px;
       }
 
-      /* Título com iconlistadodia.svg + listadodia.svg em proporção */
+      /* Título com listadodia.svg */
       .lista-title-group {
         display: flex;
         align-items: center;
-        gap: 12px;
         margin-bottom: 6px;
-      }
-      .lista-title-icon {
-        height: 40px;
-        width: auto;
-        display: block;
-        flex-shrink: 0;
       }
       .lista-title-svg {
         height: 30px;
@@ -448,16 +441,6 @@ function formatPtDate(iso) {
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 999px;
         padding: 5px 12px;
-      }
-
-      .alloc-badge-count {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        background: var(--adb-blue-soft);
-        color: var(--adb-blue-light);
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 999px;
-        padding: 5px 14px;
       }
 
       .lista-card {
@@ -679,6 +662,11 @@ function formatPtDate(iso) {
       }
       .stat-card.wide {
         grid-column: span 2;
+      }
+      .stat-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+        margin: 6px 0 4px;
       }
       .stat-label {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
@@ -1009,12 +997,6 @@ function formatPtDate(iso) {
         .lista-main {
           padding: 24px 12px 48px;
         }
-        .lista-title-group {
-          gap: 10px;
-        }
-        .lista-title-icon {
-          height: 32px;
-        }
         .lista-title-svg {
           height: 24px;
         }
@@ -1202,14 +1184,12 @@ function formatPtDate(iso) {
       <div class="lista-head">
         <div>
           <h1 class="lista-title-group">
-            <img src="/static/images/iconlistadodia.svg" alt="" class="lista-title-icon" aria-hidden="true" />
             <img src="/static/images/listadodia.svg" alt="Lista do Dia" class="lista-title-svg" />
           </h1>
           <p>Registo diário dos veículos observados em cada linha.</p>
         </div>
         <div class="head-badges">
           <span class="day-type-badge" id="day-type-badge"></span>
-          <span class="alloc-badge-count" id="alloc-count"></span>
         </div>
       </div>
 
@@ -1271,6 +1251,11 @@ function formatPtDate(iso) {
 
           <div class="stats-section" id="stats-section">
             <div class="stat-card">
+              <span class="stat-label">Veículos em serviço</span>
+              <span class="stat-value" id="alloc-count">0 veículos</span>
+
+              <div class="stat-divider"></div>
+
               <span class="stat-label" id="stat-top-line-label">Linha com mais carros</span>
               <div class="stat-main-row" id="stat-top-line">
                 <span class="stat-value">—</span>

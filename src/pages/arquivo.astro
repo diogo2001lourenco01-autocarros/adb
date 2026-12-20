@@ -38,6 +38,21 @@ const currentYear = new Date().getFullYear();
         --text-muted: rgba(255, 255, 255, 0.68);
         --text-dim: rgba(255, 255, 255, 0.42);
         --border-subtle: rgba(255, 255, 255, 0.09);
+
+        /* Cores dos terminais no centro */
+        --term-central: #d62828;
+        --term-agrolongo: #0067b8;
+        --term-raio: #1f9d3a;
+        --term-liberdade: #f28500;
+        --term-norton: #7e42b2;
+        --term-25abril: #f5cb00;
+        --term-atravessam: #1b242c;
+        --term-circulares: #00a3ad;
+
+        /* Paleta de combustíveis (outline dos veículos) */
+        --fuel-diesel: #D99A45;
+        --fuel-electric: #39BCE0;
+        --fuel-gnv: #55C58A;
       }
 
       *, *::before, *::after {
@@ -435,6 +450,14 @@ const currentYear = new Date().getFullYear();
       .meta-item.span-2 {
         grid-column: span 2;
       }
+      .meta-item.inline-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .meta-item.inline-badge .meta-label {
+        margin-bottom: 0;
+      }
 
       .meta-label {
         display: block;
@@ -452,6 +475,56 @@ const currentYear = new Date().getFullYear();
         color: #fff;
         word-break: break-word;
       }
+
+      /* ── BADGES UNIFORMIZADOS COM A LISTA DO DIA ─────────────────── */
+      .lr-badge {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1.2;
+        min-width: 34px;
+        padding: 2px 5px;
+        border-radius: 5px;
+        text-align: center;
+        color: #fff;
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .lr-badge.text-dark {
+        color: #000000;
+        border-color: rgba(0, 0, 0, 0.15);
+      }
+
+      .term-central { background-color: var(--term-central); }
+      .term-agrolongo { background-color: var(--term-agrolongo); }
+      .term-raio { background-color: var(--term-raio); }
+      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .term-norton { background-color: var(--term-norton); }
+      .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .term-atravessam { background-color: var(--term-atravessam); border-color: rgba(255, 255, 255, 0.25); }
+      .term-circulares { background-color: var(--term-circulares); }
+
+      .bus-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1.2;
+        padding: 2px 6px;
+        border-radius: 5px;
+        text-align: center;
+        background-color: transparent;
+        color: #fff;
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        white-space: nowrap;
+      }
+      .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
+      .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
+      .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
       .meta-row-bottom {
         display: grid;
@@ -565,10 +638,11 @@ const currentYear = new Date().getFullYear();
         color: rgba(255, 255, 255, 0.82);
         max-width: 900px;
         line-height: 1.4;
-      }
-      .lightbox-caption strong {
-        color: var(--adb-blue-light);
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
       }
 
       .lightbox .nav-arrow.prev { left: 14px; }
@@ -747,7 +821,7 @@ const currentYear = new Date().getFullYear();
           <a href="/arquivo" class="nav-link active">Arquivo</a>
         </nav>
 
-        <a href="/mapa" class="header-cta">
+        <a href="/lista" class="header-cta">
           Lista do Dia
         </a>
 
@@ -771,7 +845,7 @@ const currentYear = new Date().getFullYear();
             <h4>Operação & Frota</h4>
             <ul class="mega-list">
               <li>
-                <a href="/mapa">
+                <a href="/lista">
                   <span class="mega-link-title">Consultar Lista do Dia</span>
                   <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
                 </a>
@@ -836,7 +910,7 @@ const currentYear = new Date().getFullYear();
     <div class="mobile-drawer" id="mobile-drawer">
       <div class="mobile-section">
         <div class="mobile-section-title">Funcionalidades</div>
-        <a href="/mapa" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
+        <a href="/lista" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
         <a href="/linhas" class="mobile-link">Consultar Linhas <span>→</span></a>
         <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
       </div>
@@ -888,13 +962,13 @@ const currentYear = new Date().getFullYear();
 
         <div class="meta-panel">
           <div class="meta-grid">
-            <div class="meta-item">
+            <div class="meta-item inline-badge">
               <span class="meta-label">Veículo</span>
-              <span class="meta-value" id="meta-veiculo">-</span>
+              <span class="bus-badge" id="meta-veiculo">-</span>
             </div>
-            <div class="meta-item">
+            <div class="meta-item inline-badge">
               <span class="meta-label">Linha</span>
-              <span class="meta-value" id="meta-linha">-</span>
+              <span class="lr-badge" id="meta-linha">-</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Bandeira</span>
@@ -977,7 +1051,7 @@ const currentYear = new Date().getFullYear();
         <div class="footer-col">
           <h4>Navegação</h4>
           <ul>
-            <li><a href="/mapa">Consultar Lista do Dia</a></li>
+            <li><a href="/lista">Consultar Lista do Dia</a></li>
             <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
             <li><a href="/linhas">Consultar Linhas</a></li>
           </ul>
@@ -1046,6 +1120,55 @@ const currentYear = new Date().getFullYear();
       mobileBtn?.addEventListener('click', () => {
         setMobileOpen(!mobileDrawer.classList.contains('open'));
       });
+
+      // ── REGRAS DE CORES (UNIFORMIZADAS COM LISTA DO DIA) ───────────
+      const LINE_STYLE_MAP = {
+        // Avenida Central (vermelho)
+        3: 'term-central', 33: 'term-central', 72: 'term-central', 73: 'term-central',
+        81: 'term-central', 92: 'term-central', 93: 'term-central', 99: 'term-central',
+        315: 'term-central', 501: 'term-central',
+        900: 'term-central', 911: 'term-central', 914: 'term-central', 920: 'term-central',
+        928: 'term-central', 933: 'term-central', 935: 'term-central', 937: 'term-central',
+        942: 'term-central', 945: 'term-central', 949: 'term-central',
+        // Praça Conde de Agrolongo (azul)
+        14: 'term-agrolongo', 21: 'term-agrolongo', 32: 'term-agrolongo', 35: 'term-agrolongo',
+        46: 'term-agrolongo', 50: 'term-agrolongo', 54: 'term-agrolongo', 84: 'term-agrolongo',
+        // Rua do Raio (verde)
+        18: 'term-raio', 38: 'term-raio', 39: 'term-raio', 57: 'term-raio',
+        58: 'term-raio', 70: 'term-raio', 88: 'term-raio', 97: 'term-raio',
+        // Avenida da Liberdade (laranja, texto preto)
+        12: 'term-liberdade text-dark', 20: 'term-liberdade text-dark', 34: 'term-liberdade text-dark',
+        59: 'term-liberdade text-dark', 60: 'term-liberdade text-dark', 76: 'term-liberdade text-dark',
+        83: 'term-liberdade text-dark',
+        // Avenida General Norton de Matos (roxo)
+        6: 'term-norton', 13: 'term-norton', 23: 'term-norton', 36: 'term-norton',
+        37: 'term-norton', 53: 'term-norton',
+        // Rua 25 de Abril (amarelo, texto preto)
+        8: 'term-25abril text-dark', 31: 'term-25abril text-dark', 63: 'term-25abril text-dark',
+        // Atravessam a cidade (preto/escuro)
+        2: 'term-atravessam', 5: 'term-atravessam', 7: 'term-atravessam', 9: 'term-atravessam',
+        19: 'term-atravessam', 24: 'term-atravessam', 45: 'term-atravessam', 66: 'term-atravessam',
+        80: 'term-atravessam', 89: 'term-atravessam', 90: 'term-atravessam', 91: 'term-atravessam',
+        95: 'term-atravessam', 96: 'term-atravessam', 907: 'term-atravessam', 995: 'term-atravessam',
+        // Urbanas e Circulares (turquesa)
+        40: 'term-circulares', 41: 'term-circulares', 42: 'term-circulares', 43: 'term-circulares',
+        52: 'term-circulares', 74: 'term-circulares', 85: 'term-circulares', 87: 'term-circulares',
+        94: 'term-circulares', 98: 'term-circulares', 943: 'term-circulares',
+      };
+
+      function getLineBadgeClass(lineVal) {
+        const num = Number(String(lineVal).trim());
+        if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
+        return 'term-atravessam';
+      }
+
+      function getFuelClass(busId) {
+        const num = Number(String(busId).trim());
+        if (Number.isNaN(num)) return '';
+        if (num >= 1000) return 'fuel-electric';
+        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
+        return 'fuel-diesel';
+      }
 
       // ── CARREGAR CSV POR FETCH ─────────────────────────────────────
       function normalizeKey(str = '') {
@@ -1133,13 +1256,20 @@ const currentYear = new Date().getFullYear();
       function updateLightbox() {
         if (!fotos.length) return;
         const item = fotos[currentIndex];
+        const fuelCls = getFuelClass(item.veiculo);
+        const lineCls = getLineBadgeClass(item.linha);
+
         if (lbImg) {
           lbImg.src = item.src;
           lbImg.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
         }
         if (lbCounter) lbCounter.textContent = `${currentIndex + 1} / ${fotos.length}`;
         if (lbCaption) {
-          lbCaption.innerHTML = `<strong>#${item.veiculo}</strong> · Linha <strong>${item.linha}</strong> · ${item.bandeira} · ${item.local}`;
+          lbCaption.innerHTML =
+            `<span>Veículo <span class="bus-badge ${fuelCls}">${item.veiculo}</span></span>` +
+            `<span>·</span>` +
+            `<span>Linha <span class="lr-badge ${lineCls}">${item.linha}</span></span>` +
+            `<span>· ${item.bandeira} · ${item.local}</span>`;
         }
         if (lbPrev) lbPrev.disabled = fotos.length <= 1;
         if (lbNext) lbNext.disabled = fotos.length <= 1;
@@ -1169,9 +1299,18 @@ const currentYear = new Date().getFullYear();
         }
         if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${fotos.length}`;
 
-        for (const [key, el] of Object.entries(fields)) {
-          if (el) el.textContent = item[key] || '-';
+        if (fields.veiculo) {
+          fields.veiculo.textContent = item.veiculo || '-';
+          fields.veiculo.className = `bus-badge ${getFuelClass(item.veiculo)}`.trim();
         }
+        if (fields.linha) {
+          fields.linha.textContent = item.linha || '-';
+          fields.linha.className = `lr-badge ${getLineBadgeClass(item.linha)}`.trim();
+        }
+
+        ['bandeira', 'local', 'data', 'observacoes', 'paragensVisiveis', 'dataCaptura', 'dataAdicao'].forEach((key) => {
+          if (fields[key]) fields[key].textContent = item[key] || '-';
+        });
 
         if (lightbox?.classList.contains('open')) {
           updateLightbox();
