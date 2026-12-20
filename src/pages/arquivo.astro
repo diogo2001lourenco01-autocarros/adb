@@ -1,120 +1,7 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
 import '@/styles/globals.css';
 
 const currentYear = new Date().getFullYear();
-
-// Caminhos para a pasta de fotos e CSV
-const fotosDir = path.join(process.cwd(), 'public', 'static', 'images', 'fotos');
-const csvPath = path.join(fotosDir, 'Fotografias AdB.csv');
-
-function normalizeKey(str = '') {
-  return str
-    .replace(/^\uFEFF/, '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function parseCSVLine(line, delimiter) {
-  const result = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === delimiter && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current.trim());
-  return result;
-}
-
-function formatObs(val) {
-  const clean = (val ?? '').trim();
-  const lower = clean.toLowerCase();
-  if (!clean || lower === 'nenhum' || lower === 'nenhuma') return '-';
-  return clean;
-}
-
-let fotos = [];
-
-try {
-  // Ler ficheiros de imagem existentes na pasta
-  const imageFiles = fs.existsSync(fotosDir)
-    ? fs
-        .readdirSync(fotosDir)
-        .filter((f) => /\.(png|jpe?g|webp|gif)$/i.test(f))
-        .sort()
-    : [];
-
-  const fileMap = new Map();
-  for (const file of imageFiles) {
-    fileMap.set(file.toLowerCase(), file);
-    fileMap.set(path.parse(file).name.toLowerCase(), file);
-  }
-
-  if (fs.existsSync(csvPath)) {
-    const raw = fs.readFileSync(csvPath, 'utf-8').replace(/^\uFEFF/, '');
-    const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-
-    if (lines.length >= 2) {
-      // Deteta automaticamente se o Excel exportou com ';' ou ','
-      const delimiter = lines[0].includes(';') ? ';' : ',';
-      const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
-
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCSVLine(lines[i], delimiter);
-        const rowObj = {};
-        headers.forEach((h, idx) => {
-          rowObj[h] = (cols[idx] ?? '').trim();
-        });
-
-        // Ignorar linhas vazias (ex: ";;;;;;;;;;;")
-        const rawCode = rowObj['ref'] || '';
-        if (!rawCode) continue;
-
-        const cleanCode = path.parse(path.basename(rawCode)).name.toLowerCase();
-        const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
-
-        const matchedFile =
-          fileMap.get(withPrefix) ||
-          fileMap.get(cleanCode) ||
-          `${withPrefix}.png`;
-
-        const dataVal = rowObj['data'] || '';
-
-        fotos.push({
-          src: `/static/images/fotos/${matchedFile}`,
-          ficheiro: matchedFile,
-          veiculo: rowObj['veiculo'] || '-',
-          linha: rowObj['linha'] || '-',
-          bandeira: rowObj['bandeira'] || '-',
-          local: rowObj['local'] || '-',
-          data: dataVal || '-',
-          observacoes: formatObs(rowObj['observacoes']),
-          paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
-          dataCaptura: dataVal || '-',
-          dataAdicao: rowObj['publicacaosite'] || '-',
-        });
-      }
-    }
-  }
-} catch (err) {
-  console.error('Erro ao ler Fotografias AdB.csv:', err);
-}
 ---
 
 <!doctype html>
@@ -838,79 +725,71 @@ try {
           <h1>Arquivo <span>Fotográfico</span></h1>
           <p>Registos da frota e da rede dos Autocarros de Braga.</p>
         </div>
-        {fotos.length > 0 && (
-          <div class="photo-counter" id="photo-counter">1 / {fotos.length}</div>
-        )}
+        <div class="photo-counter" id="photo-counter" style="display:none">1 / 1</div>
       </div>
 
-      {fotos.length === 0 ? (
-        <div class="empty-state">
-          <p>Nenhuma fotografia encontrada em <code>/static/images/fotos/Fotografias AdB.csv</code>.</p>
+      <div class="empty-state" id="empty-state">
+        <p>A carregar arquivo fotográfico...</p>
+      </div>
+
+      <article class="viewer-card" id="viewer-card" style="display:none">
+        <div class="photo-stage">
+          <button type="button" class="nav-arrow prev" id="btn-prev" aria-label="Fotografia anterior">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+
+          <img id="current-photo" src="" alt="Fotografia do arquivo" />
+
+          <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
         </div>
-      ) : (
-        <article class="viewer-card">
-          <div class="photo-stage">
-            <button type="button" class="nav-arrow prev" id="btn-prev" aria-label="Fotografia anterior">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
 
-            <img
-              id="current-photo"
-              src={fotos[0].src}
-              alt={`Veículo ${fotos[0].veiculo} — Linha ${fotos[0].linha}`}
-            />
-
-            <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-
-          <div class="meta-panel">
-            <div class="meta-grid">
-              <div class="meta-item">
-                <span class="meta-label">Veículo</span>
-                <span class="meta-value" id="meta-veiculo">{fotos[0].veiculo}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Linha</span>
-                <span class="meta-value" id="meta-linha">{fotos[0].linha}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Bandeira</span>
-                <span class="meta-value" id="meta-bandeira">{fotos[0].bandeira}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Local</span>
-                <span class="meta-value" id="meta-local">{fotos[0].local}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Data</span>
-                <span class="meta-value" id="meta-data">{fotos[0].data}</span>
-              </div>
-              <div class="meta-item full">
-                <span class="meta-label">Observações</span>
-                <span class="meta-value" id="meta-observacoes">{fotos[0].observacoes}</span>
-              </div>
-              <div class="meta-item full">
-                <span class="meta-label">Paragens visíveis</span>
-                <span class="meta-value" id="meta-paragens">{fotos[0].paragensVisiveis}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Data de captura</span>
-                <span class="meta-value" id="meta-captura">{fotos[0].dataCaptura}</span>
-              </div>
-              <div class="meta-item">
-                <span class="meta-label">Data de adição</span>
-                <span class="meta-value" id="meta-adicao">{fotos[0].dataAdicao}</span>
-              </div>
+        <div class="meta-panel">
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Veículo</span>
+              <span class="meta-value" id="meta-veiculo">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Linha</span>
+              <span class="meta-value" id="meta-linha">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Bandeira</span>
+              <span class="meta-value" id="meta-bandeira">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Local</span>
+              <span class="meta-value" id="meta-local">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Data</span>
+              <span class="meta-value" id="meta-data">-</span>
+            </div>
+            <div class="meta-item full">
+              <span class="meta-label">Observações</span>
+              <span class="meta-value" id="meta-observacoes">-</span>
+            </div>
+            <div class="meta-item full">
+              <span class="meta-label">Paragens visíveis</span>
+              <span class="meta-value" id="meta-paragens">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Data de captura</span>
+              <span class="meta-value" id="meta-captura">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Data de adição</span>
+              <span class="meta-value" id="meta-adicao">-</span>
             </div>
           </div>
-        </article>
-      )}
+        </div>
+      </article>
     </main>
 
     <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
@@ -958,7 +837,7 @@ try {
       </div>
     </footer>
 
-    <script is:inline define:vars={{ fotos }}>
+    <script is:inline>
       // Super Menu (Desktop)
       const megaTrigger = document.getElementById('mega-trigger');
       const megaMenu = document.getElementById('mega-menu');
@@ -997,12 +876,56 @@ try {
         setMobileOpen(!mobileDrawer.classList.contains('open'));
       });
 
-      // Navegação entre fotografias
+      // ── CARREGAR CSV POR FETCH ─────────────────────────────────────
+      function normalizeKey(str = '') {
+        return str
+          .replace(/^\uFEFF/, '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '');
+      }
+
+      function parseCSVLine(line, delimiter) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delimiter && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      function formatObs(val) {
+        const clean = (val ?? '').trim();
+        const lower = clean.toLowerCase();
+        if (!clean || lower === 'nenhum' || lower === 'nenhuma') return '-';
+        return clean;
+      }
+
+      let fotos = [];
       let currentIndex = 0;
+
       const imgEl = document.getElementById('current-photo');
       const counterEl = document.getElementById('photo-counter');
       const btnPrev = document.getElementById('btn-prev');
       const btnNext = document.getElementById('btn-next');
+      const emptyEl = document.getElementById('empty-state');
+      const viewerEl = document.getElementById('viewer-card');
 
       const fields = {
         veiculo: document.getElementById('meta-veiculo'),
@@ -1032,13 +955,65 @@ try {
         }
       }
 
+      async function loadFotos() {
+        try {
+          const res = await fetch('/static/images/fotos/Fotografias%20AdB.csv');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const raw = (await res.text()).replace(/^\uFEFF/, '');
+          const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          if (lines.length < 2) throw new Error('CSV vazio');
+
+          const delimiter = lines[0].includes(';') ? ';' : ',';
+          const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
+
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i], delimiter);
+            const rowObj = {};
+            headers.forEach((h, idx) => {
+              rowObj[h] = (cols[idx] ?? '').trim();
+            });
+
+            const rawCode = rowObj['ref'] || '';
+            if (!rawCode) continue;
+
+            const cleanCode = rawCode.replace(/\.[^.]+$/, '').toLowerCase();
+            const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
+            const dataVal = rowObj['data'] || '';
+
+            fotos.push({
+              src: `/static/images/fotos/${withPrefix}.png`,
+              veiculo: rowObj['veiculo'] || '-',
+              linha: rowObj['linha'] || '-',
+              bandeira: rowObj['bandeira'] || '-',
+              local: rowObj['local'] || '-',
+              data: dataVal || '-',
+              observacoes: formatObs(rowObj['observacoes']),
+              paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
+              dataCaptura: dataVal || '-',
+              dataAdicao: rowObj['publicacaosite'] || '-',
+            });
+          }
+
+          if (fotos.length > 0) {
+            if (emptyEl) emptyEl.style.display = 'none';
+            if (viewerEl) viewerEl.style.display = '';
+            if (counterEl) counterEl.style.display = '';
+            showPhoto(0);
+            if (btnPrev) btnPrev.disabled = fotos.length <= 1;
+            if (btnNext) btnNext.disabled = fotos.length <= 1;
+          } else if (emptyEl) {
+            emptyEl.innerHTML = '<p>Nenhuma fotografia encontrada em <code>/static/images/fotos/Fotografias AdB.csv</code>.</p>';
+          }
+        } catch (err) {
+          console.error('Erro ao carregar Fotografias AdB.csv:', err);
+          if (emptyEl) {
+            emptyEl.innerHTML = '<p>Não foi possível carregar o ficheiro <code>Fotografias AdB.csv</code>.</p>';
+          }
+        }
+      }
+
       btnPrev?.addEventListener('click', () => showPhoto(currentIndex - 1));
       btnNext?.addEventListener('click', () => showPhoto(currentIndex + 1));
-
-      if (fotos.length <= 1) {
-        if (btnPrev) btnPrev.disabled = true;
-        if (btnNext) btnNext.disabled = true;
-      }
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -1050,6 +1025,8 @@ try {
           showPhoto(currentIndex + 1);
         }
       });
+
+      loadFotos();
     </script>
   </body>
 </html>
