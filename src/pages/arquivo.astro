@@ -381,6 +381,7 @@ const currentYear = new Date().getFullYear();
         height: 100%;
         object-fit: cover;
         object-position: center;
+        cursor: zoom-in;
       }
 
       .nav-arrow {
@@ -452,7 +453,6 @@ const currentYear = new Date().getFullYear();
         word-break: break-word;
       }
 
-      /* Linha final compacta para Paragens e Datas */
       .meta-row-bottom {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -468,6 +468,111 @@ const currentYear = new Date().getFullYear();
         text-align: center;
         color: var(--text-muted);
       }
+
+      /* ── JANELA FLUTUANTE (LIGHTBOX) ─────────────────────────────── */
+      .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        background: rgba(5, 10, 16, 0.94);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 16px 24px;
+        touch-action: pan-y;
+      }
+      .lightbox.open {
+        display: flex;
+        animation: lbFadeIn 0.16s ease-out;
+      }
+      @keyframes lbFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      .lightbox-topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 20;
+      }
+
+      .lightbox-counter {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+        background: rgba(13, 25, 36, 0.78);
+        border: 1px solid var(--adb-blue-border);
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+
+      .lightbox-close {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .lightbox-close:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+      }
+
+      .lightbox-img-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 1200px;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      .lightbox-img-wrap img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100vh - 140px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      .lightbox-caption {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.82);
+        max-width: 900px;
+        line-height: 1.4;
+      }
+      .lightbox-caption strong {
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+
+      .lightbox .nav-arrow.prev { left: 14px; }
+      .lightbox .nav-arrow.next { right: 14px; }
 
       /* ── RODAPÉ ──────────────────────────────────────────────────── */
       .site-footer {
@@ -598,6 +703,11 @@ const currentYear = new Date().getFullYear();
         }
         .nav-arrow.prev { left: 8px; }
         .nav-arrow.next { right: 8px; }
+        .lightbox {
+          padding: 56px 8px 16px;
+        }
+        .lightbox .nav-arrow.prev { left: 8px; }
+        .lightbox .nav-arrow.next { right: 8px; }
         .footer-inner {
           grid-template-columns: 1fr;
           gap: 24px;
@@ -766,6 +876,7 @@ const currentYear = new Date().getFullYear();
             alt="Fotografia do arquivo"
             decoding="async"
             fetchpriority="high"
+            title="Clica para ampliar"
           />
 
           <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
@@ -820,6 +931,37 @@ const currentYear = new Date().getFullYear();
         </div>
       </article>
     </main>
+
+    <!-- ── JANELA FLUTUANTE (LIGHTBOX) ───────────────────────────── -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotografia ampliada">
+      <div class="lightbox-topbar">
+        <span class="lightbox-counter" id="lb-counter">1 / 1</span>
+        <button type="button" class="lightbox-close" id="lb-close" aria-label="Fechar janela">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="nav-arrow prev" id="lb-prev" aria-label="Fotografia anterior">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="lightbox-img-wrap" id="lb-wrap">
+        <img id="lb-img" src="" alt="Fotografia ampliada" />
+      </div>
+
+      <button type="button" class="nav-arrow next" id="lb-next" aria-label="Fotografia seguinte">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="lightbox-caption" id="lb-caption"></div>
+    </div>
 
     <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
     <footer class="site-footer">
@@ -956,6 +1098,16 @@ const currentYear = new Date().getFullYear();
       const emptyEl = document.getElementById('empty-state');
       const viewerEl = document.getElementById('viewer-card');
 
+      // Elementos da janela flutuante (lightbox)
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lb-img');
+      const lbCounter = document.getElementById('lb-counter');
+      const lbCaption = document.getElementById('lb-caption');
+      const lbClose = document.getElementById('lb-close');
+      const lbPrev = document.getElementById('lb-prev');
+      const lbNext = document.getElementById('lb-next');
+      const lbWrap = document.getElementById('lb-wrap');
+
       const fields = {
         veiculo: document.getElementById('meta-veiculo'),
         linha: document.getElementById('meta-linha'),
@@ -978,6 +1130,34 @@ const currentYear = new Date().getFullYear();
         });
       }
 
+      function updateLightbox() {
+        if (!fotos.length) return;
+        const item = fotos[currentIndex];
+        if (lbImg) {
+          lbImg.src = item.src;
+          lbImg.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
+        }
+        if (lbCounter) lbCounter.textContent = `${currentIndex + 1} / ${fotos.length}`;
+        if (lbCaption) {
+          lbCaption.innerHTML = `<strong>#${item.veiculo}</strong> · Linha <strong>${item.linha}</strong> · ${item.bandeira} · ${item.local}`;
+        }
+        if (lbPrev) lbPrev.disabled = fotos.length <= 1;
+        if (lbNext) lbNext.disabled = fotos.length <= 1;
+      }
+
+      function openLightbox() {
+        if (!fotos.length || !lightbox) return;
+        updateLightbox();
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
       function showPhoto(index) {
         if (!fotos.length) return;
         currentIndex = (index + fotos.length) % fotos.length;
@@ -991,6 +1171,10 @@ const currentYear = new Date().getFullYear();
 
         for (const [key, el] of Object.entries(fields)) {
           if (el) el.textContent = item[key] || '-';
+        }
+
+        if (lightbox?.classList.contains('open')) {
+          updateLightbox();
         }
 
         preloadAdjacent(currentIndex);
@@ -1053,13 +1237,55 @@ const currentYear = new Date().getFullYear();
         }
       }
 
-      btnPrev?.addEventListener('click', () => showPhoto(currentIndex - 1));
-      btnNext?.addEventListener('click', () => showPhoto(currentIndex + 1));
+      // Eventos de navegação e lightbox
+      imgEl?.addEventListener('click', openLightbox);
+      btnPrev?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex - 1);
+      });
+      btnNext?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex + 1);
+      });
+
+      lbClose?.addEventListener('click', closeLightbox);
+      lbPrev?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex - 1);
+      });
+      lbNext?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex + 1);
+      });
+
+      // Fechar ao clicar fora da imagem
+      lightbox?.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lbWrap) {
+          closeLightbox();
+        }
+      });
+
+      // Swipe (deslizar com o dedo) na janela flutuante em mobile
+      let touchStartX = 0;
+      lightbox?.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      lightbox?.addEventListener('touchend', (e) => {
+        if (fotos.length <= 1) return;
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 45) {
+          showPhoto(diff < 0 ? currentIndex + 1 : currentIndex - 1);
+        }
+      }, { passive: true });
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          setMegaOpen(false);
-          setMobileOpen(false);
+          if (lightbox?.classList.contains('open')) {
+            closeLightbox();
+          } else {
+            setMegaOpen(false);
+            setMobileOpen(false);
+          }
         } else if (e.key === 'ArrowLeft' && fotos.length > 1) {
           showPhoto(currentIndex - 1);
         } else if (e.key === 'ArrowRight' && fotos.length > 1) {
