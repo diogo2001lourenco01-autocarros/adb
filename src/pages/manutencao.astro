@@ -325,10 +325,29 @@ const currentYear = new Date().getFullYear();
         position: relative;
         overflow: hidden;
         background-color: var(--bg-deep);
+        background-image: url('/static/images/banner.jpg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
         border-bottom: 1px solid var(--border-subtle);
       }
 
+      /* Camada 1: Véu escuro com a cor atual (#0d1924) em transparência */
       .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(13, 25, 36, 0.72) 0%,
+          rgba(13, 25, 36, 0.88) 100%
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Camada 2: Mapa de Braga por cima da foto + véu */
+      .hero::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -340,25 +359,13 @@ const currentYear = new Date().getFullYear();
         filter: invert(1) grayscale(1) brightness(1.15) contrast(1.15);
         mix-blend-mode: screen;
         pointer-events: none;
-        z-index: 1;
+        z-index: 2;
       }
 
-      .hero::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          180deg,
-          rgba(13, 25, 36, 0.35) 0%,
-          rgba(13, 25, 36, 0.78) 100%
-        );
-        pointer-events: none;
-        z-index: 1;
-      }
-
+      /* Camada 3: Conteúdo por cima de tudo */
       .hero-inner {
         position: relative;
-        z-index: 2;
+        z-index: 3;
         max-width: 1200px;
         margin: 0 auto;
         padding: 78px 24px 86px;
