@@ -579,10 +579,9 @@ function formatPtDate(iso) {
         background: rgba(9, 18, 26, 0.32);
         border-bottom: 1px solid var(--border-subtle);
         display: flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 10px 18px;
+        gap: 8px;
         font-size: 12px;
         color: var(--text-muted);
       }
@@ -592,6 +591,13 @@ function formatPtDate(iso) {
         text-transform: uppercase;
         letter-spacing: 0.8px;
         color: var(--text-dim);
+      }
+      .fuel-legend-items {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px 18px;
       }
       .fuel-legend-item {
         display: inline-flex;
@@ -1005,6 +1011,21 @@ function formatPtDate(iso) {
         }
         .date-nav {
           max-width: 100%;
+          align-items: stretch;
+        }
+        .date-btn,
+        #date-picker {
+          height: 36px;
+          line-height: 1;
+          margin: 0;
+        }
+        #date-picker {
+          padding: 0 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          -webkit-appearance: none;
+          appearance: none;
         }
         .stats-toggle {
           padding: 11px 14px;
@@ -1018,6 +1039,9 @@ function formatPtDate(iso) {
         }
         .fuel-legend {
           padding: 10px 14px;
+          gap: 6px;
+        }
+        .fuel-legend-items {
           gap: 8px 14px;
         }
         .network-header {
@@ -1235,9 +1259,11 @@ function formatPtDate(iso) {
         <!-- Legenda dos veículos -->
         <div class="fuel-legend" aria-label="Legenda dos veículos">
           <span class="fuel-legend-title">Legenda dos veículos:</span>
-          <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
-          <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
-          <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
+          <div class="fuel-legend-items">
+            <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
+            <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
+            <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
+          </div>
         </div>
 
         <!-- Aba dropdown do Dashboard (Estatísticas do Dia) -->
@@ -1422,6 +1448,60 @@ function formatPtDate(iso) {
         const type = getFuelType(busId);
         if (!type) return '';
         return `fuel-${type}`;
+      }
+
+      // ── FERIADOS (NACIONAIS + SÃO JOÃO DE BRAGA) ───────────────────
+      function getEasterDate(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(Date.UTC(year, month - 1, day));
+      }
+
+      function getHolidayName(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const mmdd = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+        const fixedHolidays = {
+          '01-01': 'Ano Novo',
+          '04-25': 'Dia da Liberdade',
+          '05-01': 'Dia do Trabalhador',
+          '06-10': 'Dia de Portugal',
+          '06-24': 'São João (Braga)',
+          '08-15': 'Assunção de Nossa Senhora',
+          '10-05': 'Implantação da República',
+          '11-01': 'Todos os Santos',
+          '12-01': 'Restauração da Independência',
+          '12-08': 'Imaculada Conceição',
+          '12-25': 'Natal',
+        };
+        if (fixedHolidays[mmdd]) return fixedHolidays[mmdd];
+
+        const easter = getEasterDate(y);
+        const toIso = (dt) => dt.toISOString().slice(0, 10);
+
+        const goodFriday = new Date(easter);
+        goodFriday.setUTCDate(easter.getUTCDate() - 2);
+        if (dateStr === toIso(goodFriday)) return 'Sexta-Feira Santa';
+
+        if (dateStr === toIso(easter)) return 'Páscoa';
+
+        const corpusChristi = new Date(easter);
+        corpusChristi.setUTCDate(easter.getUTCDate() + 60);
+        if (dateStr === toIso(corpusChristi)) return 'Corpo de Deus';
+
+        return null;
       }
 
       function isWeekendDate(dateStr) {
@@ -1681,21 +1761,32 @@ function formatPtDate(iso) {
 
       function renderAlloc() {
         const body = document.getElementById('alloc-body');
+        const holidayName = getHolidayName(picker.value);
         const weekend = isWeekendDate(picker.value);
+        const useWeekendSchedule = Boolean(holidayName) || weekend;
 
         if (dayTypeBadge) {
-          dayTypeBadge.textContent = weekend ? 'Fim de Semana' : 'Dias Úteis';
+          if (holidayName) {
+            dayTypeBadge.textContent = 'Feriado';
+            dayTypeBadge.title = holidayName;
+          } else {
+            dayTypeBadge.textContent = weekend ? 'Fim de Semana' : 'Dias Úteis';
+            dayTypeBadge.removeAttribute('title');
+          }
         }
 
-        const diurnasGroups = weekend ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
+        const diurnasGroups = useWeekendSchedule ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
         renderStats(diurnasGroups);
 
         const renderer = viewMode === 'order' ? renderSectionOrdered : renderSectionZones;
 
-        const diurnasRes = renderer(
-          weekend ? 'Rede Diurna — Fim de Semana' : 'Rede Diurna — Dias Úteis',
-          diurnasGroups
-        );
+        const sectionLabel = holidayName
+          ? `Rede Diurna — Feriado (${holidayName})`
+          : weekend
+            ? 'Rede Diurna — Fim de Semana'
+            : 'Rede Diurna — Dias Úteis';
+
+        const diurnasRes = renderer(sectionLabel, diurnasGroups);
         const noturnasRes = renderer('Rede Noturna', NOTURNAS);
 
         const totalShown = diurnasRes.count + noturnasRes.count;

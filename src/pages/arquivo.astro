@@ -2,64 +2,6 @@
 import '@/styles/globals.css';
 
 const currentYear = new Date().getFullYear();
-
-const env = Astro.locals.runtime?.env;
-const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Lisbon" }));
-if (d.getHours() < 3) d.setDate(d.getDate() - 1);
-const year = d.getFullYear();
-const month = String(d.getMonth() + 1).padStart(2, '0');
-const day = String(d.getDate()).padStart(2, '0');
-const today = `${year}-${month}-${day}`;
-
-const queryDate = Astro.url.searchParams.get('date') || today;
-
-let initialAllocations = {};
-let minDate = null;
-let maxDate = today;
-
-if (env?.DB) {
-  try {
-    const rangeRow = await env.DB.prepare(`
-      SELECT MIN(date) AS min_date, MAX(date) AS max_date
-      FROM vehicle_daily_alloc
-    `).first();
-
-    if (rangeRow?.min_date) minDate = rangeRow.min_date;
-    if (rangeRow?.max_date) maxDate = rangeRow.max_date;
-
-    const rows = await env.DB.prepare(`
-      SELECT bus_id, line_id, first_seen, last_seen
-      FROM vehicle_daily_alloc
-      WHERE date = ?
-      ORDER BY line_id NULLS LAST, bus_id
-    `).bind(queryDate).all();
-
-    const busHasLine = new Set();
-    for (const row of rows.results) {
-      if (row.line_id !== null) busHasLine.add(row.bus_id);
-    }
-
-    for (const row of rows.results) {
-      if (row.line_id === null && busHasLine.has(row.bus_id)) continue;
-      if (row.line_id === null) continue;
-      const key = String(row.line_id);
-      if (!initialAllocations[key]) initialAllocations[key] = [];
-      initialAllocations[key].push({
-        busId: row.bus_id,
-        firstSeen: row.first_seen,
-        lastSeen: row.last_seen,
-      });
-    }
-  } catch (err) {
-    console.error("SSR Allocation fetch error:", err);
-  }
-}
-
-function formatPtDate(iso) {
-  if (!iso || typeof iso !== 'string' || !iso.includes('-')) return iso || '—';
-  const [y, m, dd] = iso.split('-');
-  return `${dd}/${m}/${y}`;
-}
 ---
 
 <!doctype html>
@@ -68,7 +10,7 @@ function formatPtDate(iso) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Lista do Dia — Autocarros de Braga</title>
+    <title>Arquivo Fotográfico — Autocarros de Braga</title>
 
     <style is:global>
       @font-face {
@@ -391,419 +333,150 @@ function formatPtDate(iso) {
         border-color: var(--adb-blue-border);
       }
 
-      /* ── LISTA DO DIA ────────────────────────────────────────────── */
-      .lista-main {
+      /* ── ARQUIVO FOTOGRÁFICO ─────────────────────────────────────── */
+      .archive-main {
         max-width: 960px;
         width: 100%;
         margin: 0 auto;
-        padding: 36px 20px 64px;
+        padding: 32px 20px 56px;
         flex: 1;
       }
 
-      .lista-head {
+      .archive-head {
+        margin-bottom: 18px;
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
+        gap: 14px;
         flex-wrap: wrap;
-        gap: 16px;
-        margin-bottom: 22px;
       }
-
-      /* Título com listadodia.svg */
-      .lista-title-group {
-        display: flex;
-        align-items: center;
-        margin-bottom: 6px;
+      .archive-head h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: clamp(24px, 4vw, 32px);
+        margin-bottom: 2px;
       }
-      .lista-title-svg {
-        height: 30px;
-        width: auto;
-        display: block;
-        max-width: 100%;
+      .archive-head h1 span {
+        color: var(--adb-blue);
       }
-      .lista-head p {
+      .archive-head p {
         font-size: 14.5px;
         color: var(--text-muted);
       }
 
-      .head-badges {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-
-      .day-type-badge {
+      .photo-counter {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        background: rgba(255, 255, 255, 0.06);
-        color: rgba(255, 255, 255, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
+        font-size: 12.5px;
+        color: var(--adb-blue-light);
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
         padding: 5px 12px;
+        border-radius: 999px;
       }
 
-      .lista-card {
+      .viewer-card {
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 16px;
+        border-radius: 14px;
         overflow: hidden;
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
 
-      /* Barra de controlos (Navegação por Data + Modo de vista + Aviso) */
-      .lista-toolbar {
-        padding: 16px 22px;
-        background: rgba(9, 18, 26, 0.55);
-        border-bottom: 1px solid var(--border-subtle);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .toolbar-controls {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 10px;
+      /* Moldura fixa em 3:2 (4608x3072) sem margens pretas */
+      .photo-stage {
+        position: relative;
         width: 100%;
-      }
-
-      .date-nav {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        max-width: 300px;
-        justify-content: center;
-      }
-
-      .date-btn {
-        width: 36px;
-        height: 36px;
-        flex-shrink: 0;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
-      }
-      .date-btn:hover:not(:disabled) {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-      }
-      .date-btn:disabled {
-        opacity: 0.3;
-        cursor: default;
-      }
-
-      #date-picker {
-        flex: 1;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        padding: 6px 10px;
-        color: #fff;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
-        text-align: center;
-        cursor: pointer;
-        outline: none;
-        height: 36px;
-      }
-      #date-picker::-webkit-calendar-picker-indicator {
-        filter: invert(1);
-        opacity: 0.65;
-        cursor: pointer;
-      }
-      #date-picker:focus {
-        border-color: var(--adb-blue);
-      }
-
-      /* Alternador de vista: Ver por zonas / Ver por ordem */
-      .view-toggle {
-        display: inline-flex;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 3px;
-        gap: 3px;
-      }
-      .view-btn {
-        background: transparent;
-        border: none;
-        color: var(--text-muted);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        padding: 6px 12px;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: background 0.15s, color 0.15s;
-        white-space: nowrap;
-      }
-      .view-btn:hover {
-        color: #fff;
-      }
-      .view-btn.active {
-        background: var(--adb-blue);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-      }
-
-      .data-range-notice {
-        font-size: 12px;
-        color: var(--text-muted);
-        text-align: center;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        padding: 5px 12px;
-        border-radius: 999px;
-      }
-      .data-range-notice strong {
-        color: var(--adb-blue-light);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-      }
-
-      /* ── LEGENDA DOS VEÍCULOS ────────────────────────────────────── */
-      .fuel-legend {
-        padding: 10px 22px;
-        background: rgba(9, 18, 26, 0.32);
-        border-bottom: 1px solid var(--border-subtle);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .fuel-legend-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: var(--text-dim);
-      }
-      .fuel-legend-items {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px 18px;
-      }
-      .fuel-legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .fuel-swatch {
-        width: 14px;
-        height: 10px;
-        border-radius: 3px;
-        border: 2px solid transparent;
-        background: transparent;
-        display: inline-block;
-      }
-      .fuel-swatch.diesel { border-color: var(--fuel-diesel); }
-      .fuel-swatch.electric { border-color: var(--fuel-electric); }
-      .fuel-swatch.gnv { border-color: var(--fuel-gnv); }
-
-      /* ── DROPDOWN DO DASHBOARD ───────────────────────────────────── */
-      .stats-dropdown {
-        border-bottom: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.25);
-      }
-      .stats-toggle {
-        list-style: none;
-        cursor: pointer;
-        padding: 11px 22px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: var(--adb-blue-light);
-        user-select: none;
-        transition: background 0.15s;
-      }
-      .stats-toggle::-webkit-details-marker {
-        display: none;
-      }
-      .stats-toggle:hover {
-        background: rgba(255, 255, 255, 0.03);
-      }
-      .stats-chevron {
-        transition: transform 0.2s ease;
-      }
-      .stats-dropdown[open] .stats-chevron {
-        transform: rotate(180deg);
-      }
-
-      /* ── ESTATÍSTICAS DO DIA ─────────────────────────────────────── */
-      .stats-section {
-        padding: 4px 22px 16px;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-      }
-      .stat-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 10px;
-        padding: 12px 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .stat-card.wide {
-        grid-column: span 2;
-      }
-      .stat-divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.08);
-        margin: 6px 0 4px;
-      }
-      .stat-label {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: var(--adb-blue-light);
-      }
-      .stat-main-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .stat-value {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 18px;
-        color: #fff;
-      }
-      .stat-sub {
-        font-size: 12.5px;
-        color: var(--text-muted);
-      }
-
-      .fuel-bars {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 2px;
-      }
-      .fuel-bar-row {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-      }
-      .fuel-bar-meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 12px;
-      }
-      .fuel-bar-name {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: rgba(255, 255, 255, 0.88);
-      }
-      .fuel-bar-nums {
-        color: var(--text-muted);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-      }
-      .fuel-bar-nums strong {
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-      }
-      .fuel-bar-track {
-        width: 100%;
-        height: 6px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
+        aspect-ratio: 3 / 2;
+        background: var(--bg-surface);
         overflow: hidden;
       }
-      .fuel-bar-fill {
+
+      .photo-stage img {
+        display: block;
+        width: 100%;
         height: 100%;
-        border-radius: 999px;
-        transition: width 0.3s ease;
-      }
-      .fuel-bar-fill.diesel { background: var(--fuel-diesel); }
-      .fuel-bar-fill.electric { background: var(--fuel-electric); }
-      .fuel-bar-fill.gnv { background: var(--fuel-gnv); }
-
-      /* Corpo da lista */
-      .alloc-body {
-        padding: 12px 0 22px;
-        min-height: 220px;
+        object-fit: cover;
+        object-position: center;
+        cursor: zoom-in;
       }
 
-      .network-header {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
+      .nav-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: rgba(13, 25, 36, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.24);
         color: #fff;
-        text-transform: uppercase;
-        letter-spacing: 1.2px;
-        padding: 18px 22px 6px;
-        margin-top: 8px;
         display: flex;
         align-items: center;
-        gap: 10px;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        z-index: 10;
       }
-      .network-header:first-child {
-        margin-top: 0;
-        padding-top: 10px;
+      .nav-arrow:hover:not(:disabled) {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+        transform: translateY(-50%) scale(1.06);
       }
-      .network-header::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: rgba(255, 255, 255, 0.1);
+      .nav-arrow:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .nav-arrow.prev { left: 12px; }
+      .nav-arrow.next { right: 12px; }
+
+      /* Descrição / Ficha Técnica (compacta) */
+      .meta-panel {
+        padding: 16px 18px 18px;
+        border-top: 1px solid var(--border-subtle);
       }
 
-      .terminal-header {
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px 10px;
+      }
+
+      .meta-item {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 8px;
+        padding: 8px 11px;
+        min-width: 0;
+      }
+      .meta-item.span-2 {
+        grid-column: span 2;
+      }
+      .meta-item.inline-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .meta-item.inline-badge .meta-label {
+        margin-bottom: 0;
+      }
+
+      .meta-label {
+        display: block;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 10px;
         text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: rgba(255, 255, 255, 0.85);
-        padding: 12px 22px 6px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
+        letter-spacing: 0.7px;
+        color: var(--adb-blue-light);
+        margin-bottom: 2px;
       }
-      .terminal-dot {
-        width: 14px;
-        height: 7px;
-        border-radius: 4px;
-        flex-shrink: 0;
-        border: 1px solid rgba(255, 255, 255, 0.18);
+      .meta-value {
+        display: block;
+        font-size: 13.5px;
+        line-height: 1.3;
+        color: #fff;
+        word-break: break-word;
       }
 
-      .line-row {
-        padding: 5px 22px;
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        transition: background 0.15s;
-      }
-      .line-row:hover {
-        background: rgba(255, 255, 255, 0.025);
-      }
-
-      /* Distintivo da linha */
+      /* ── BADGES UNIFORMIZADOS COM A LISTA DO DIA ─────────────────── */
       .lr-badge {
         flex-shrink: 0;
         display: inline-flex;
@@ -825,24 +498,15 @@ function formatPtDate(iso) {
         border-color: rgba(0, 0, 0, 0.15);
       }
 
-      /* Separador "|" entre a linha e os veículos */
-      .row-divider {
-        flex-shrink: 0;
-        color: rgba(255, 255, 255, 0.35);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        line-height: 1;
-        user-select: none;
-      }
+      .term-central { background-color: var(--term-central); }
+      .term-agrolongo { background-color: var(--term-agrolongo); }
+      .term-raio { background-color: var(--term-raio); }
+      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .term-norton { background-color: var(--term-norton); }
+      .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .term-atravessam { background-color: var(--term-atravessam); border-color: rgba(255, 255, 255, 0.25); }
+      .term-circulares { background-color: var(--term-circulares); }
 
-      .lr-buses {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        align-items: center;
-      }
-
-      /* Número do veículo — mesmo tamanho do .lr-badge, com contorno (outline) */
       .bus-badge {
         display: inline-flex;
         align-items: center;
@@ -858,42 +522,131 @@ function formatPtDate(iso) {
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         white-space: nowrap;
       }
-
-      /* Cores do contorno por tipo de propulsão */
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
-      /* Classes das cores dos terminais */
-      .term-central { background-color: var(--term-central); }
-      .term-agrolongo { background-color: var(--term-agrolongo); }
-      .term-raio { background-color: var(--term-raio); }
-      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
-      .term-norton { background-color: var(--term-norton); }
-      .term-25abril { background-color: var(--term-25abril); color: #000000; }
-      .term-atravessam { background-color: var(--term-atravessam); border-color: rgba(255, 255, 255, 0.25); }
-      .term-circulares { background-color: var(--term-circulares); }
-
-      .alloc-empty {
-        padding: 48px 24px;
-        font-size: 14px;
-        color: var(--text-dim);
-        text-align: center;
-        line-height: 1.6;
+      .meta-row-bottom {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        margin-top: 8px;
       }
 
-      .alloc-footer {
-        padding: 12px 22px;
-        border-top: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.4);
-        font-size: 12px;
-        color: var(--text-dim);
-        display: flex;
-        justify-content: space-between;
+      .empty-state {
+        background: var(--bg-surface);
+        border: 1px dashed var(--adb-blue-border);
+        border-radius: 14px;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--text-muted);
+      }
+
+      /* ── JANELA FLUTUANTE (LIGHTBOX) ─────────────────────────────── */
+      .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        background: rgba(5, 10, 16, 0.94);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        flex-direction: column;
         align-items: center;
+        justify-content: center;
+        padding: 56px 16px 24px;
+        touch-action: pan-y;
+      }
+      .lightbox.open {
+        display: flex;
+        animation: lbFadeIn 0.16s ease-out;
+      }
+      @keyframes lbFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      .lightbox-topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 20;
+      }
+
+      .lightbox-counter {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+        background: rgba(13, 25, 36, 0.78);
+        border: 1px solid var(--adb-blue-border);
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+
+      .lightbox-close {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .lightbox-close:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+      }
+
+      .lightbox-img-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 1200px;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      .lightbox-img-wrap img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100vh - 140px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      .lightbox-caption {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.82);
+        max-width: 900px;
+        line-height: 1.4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         flex-wrap: wrap;
         gap: 8px;
       }
+
+      .lightbox .nav-arrow.prev { left: 14px; }
+      .lightbox .nav-arrow.next { right: 14px; }
 
       /* ── RODAPÉ ──────────────────────────────────────────────────── */
       .site-footer {
@@ -1000,69 +753,35 @@ function formatPtDate(iso) {
         .mobile-menu-btn {
           display: flex;
         }
-        .lista-main {
-          padding: 24px 12px 48px;
+        .archive-main {
+          padding: 20px 12px 44px;
         }
-        .lista-title-svg {
-          height: 24px;
+        .meta-panel {
+          padding: 12px;
         }
-        .lista-toolbar {
-          padding: 14px;
+        .meta-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 7px;
         }
-        .date-nav {
-          max-width: 100%;
-          align-items: stretch;
+        .meta-item.span-2 {
+          grid-column: span 2;
         }
-        .date-btn,
-        #date-picker {
+        .meta-row-bottom {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 7px;
+          margin-top: 7px;
+        }
+        .nav-arrow {
+          width: 36px;
           height: 36px;
-          line-height: 1;
-          margin: 0;
         }
-        #date-picker {
-          padding: 0 10px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          -webkit-appearance: none;
-          appearance: none;
+        .nav-arrow.prev { left: 8px; }
+        .nav-arrow.next { right: 8px; }
+        .lightbox {
+          padding: 56px 8px 16px;
         }
-        .stats-toggle {
-          padding: 11px 14px;
-        }
-        .stats-section {
-          grid-template-columns: 1fr;
-          padding: 4px 14px 14px;
-        }
-        .stat-card.wide {
-          grid-column: auto;
-        }
-        .fuel-legend {
-          padding: 10px 14px;
-          gap: 6px;
-        }
-        .fuel-legend-items {
-          gap: 8px 14px;
-        }
-        .network-header {
-          padding: 16px 14px 6px;
-        }
-        .terminal-header {
-          padding: 10px 14px 5px;
-        }
-        .line-row {
-          padding: 5px 14px;
-          gap: 6px;
-        }
-        .lr-badge {
-          min-width: 32px;
-          font-size: 12px;
-          padding: 2px 4px;
-        }
-        .bus-badge {
-          font-size: 12px;
-          padding: 2px 5px;
-        }
+        .lightbox .nav-arrow.prev { left: 8px; }
+        .lightbox .nav-arrow.next { right: 8px; }
         .footer-inner {
           grid-template-columns: 1fr;
           gap: 24px;
@@ -1099,7 +818,7 @@ function formatPtDate(iso) {
           </div>
           <a href="/mapa" class="nav-link">Mapa</a>
           <a href="/linhas" class="nav-link">Linhas</a>
-          <a href="/arquivo" class="nav-link">Arquivo</a>
+          <a href="/arquivo" class="nav-link active">Arquivo</a>
         </nav>
 
         <a href="/lista" class="header-cta">
@@ -1203,109 +922,120 @@ function formatPtDate(iso) {
       </div>
     </div>
 
-    <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
-    <main class="lista-main">
-      <div class="lista-head">
+    <!-- ── CONTEÚDO DO ARQUIVO ───────────────────────────────────── -->
+    <main class="archive-main">
+      <div class="archive-head">
         <div>
-          <h1 class="lista-title-group">
-            <img src="/static/images/listadodia.svg" alt="Lista do Dia" class="lista-title-svg" />
-          </h1>
-          <p>Registo diário dos veículos observados em cada linha.</p>
+          <h1>Arquivo <span>Fotográfico</span></h1>
+          <p>Registos da frota e da rede dos Autocarros de Braga.</p>
         </div>
-        <div class="head-badges">
-          <span class="day-type-badge" id="day-type-badge"></span>
-        </div>
+        <div class="photo-counter" id="photo-counter" style="display:none">1 / 1</div>
       </div>
 
-      <section class="lista-card">
-        <div class="lista-toolbar">
-          <div class="toolbar-controls">
-            <div class="date-nav">
-              <button type="button" class="date-btn" id="prev-day" aria-label="Dia anterior">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-              </button>
-              <input type="date" id="date-picker" aria-label="Selecionar ou inserir data" />
-              <button type="button" class="date-btn" id="next-day" aria-label="Dia seguinte">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </button>
-            </div>
+      <div class="empty-state" id="empty-state">
+        <p>A carregar arquivo fotográfico...</p>
+      </div>
 
-            <div class="view-toggle" role="group" aria-label="Modo de visualização">
-              <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
-              <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
-            </div>
-          </div>
-
-          <div class="data-range-notice">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.75;flex-shrink:0">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      <article class="viewer-card" id="viewer-card" style="display:none">
+        <div class="photo-stage">
+          <button type="button" class="nav-arrow prev" id="btn-prev" aria-label="Fotografia anterior">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
-            <span>
-              {minDate ? (
-                <>Dados disponíveis de <strong>{formatPtDate(minDate)}</strong> até <strong>{formatPtDate(maxDate)}</strong></>
-              ) : (
-                <>Dados disponíveis até <strong>{formatPtDate(maxDate)}</strong></>
-              )}
-            </span>
-          </div>
-        </div>
+          </button>
 
-        <!-- Legenda dos veículos -->
-        <div class="fuel-legend" aria-label="Legenda dos veículos">
-          <span class="fuel-legend-title">Legenda dos veículos:</span>
-          <div class="fuel-legend-items">
-            <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
-            <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
-            <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
-          </div>
-        </div>
+          <img
+            id="current-photo"
+            src=""
+            alt="Fotografia do arquivo"
+            decoding="async"
+            fetchpriority="high"
+            title="Clica para ampliar"
+          />
 
-        <!-- Aba dropdown do Dashboard (Estatísticas do Dia) -->
-        <details class="stats-dropdown" id="stats-dropdown" style="display:none">
-          <summary class="stats-toggle">
-            <span>Ver estatísticas do dia</span>
-            <svg class="stats-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
+          <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
-          </summary>
+          </button>
+        </div>
 
-          <div class="stats-section" id="stats-section">
-            <div class="stat-card">
-              <span class="stat-label">Veículos em serviço</span>
-              <span class="stat-value" id="alloc-count">0 veículos</span>
-
-              <div class="stat-divider"></div>
-
-              <span class="stat-label" id="stat-top-line-label">Linha com mais carros</span>
-              <div class="stat-main-row" id="stat-top-line">
-                <span class="stat-value">—</span>
-              </div>
-              <span class="stat-sub" id="stat-top-line-sub"></span>
+        <div class="meta-panel">
+          <div class="meta-grid">
+            <div class="meta-item inline-badge">
+              <span class="meta-label">Veículo</span>
+              <span class="bus-badge" id="meta-veiculo">-</span>
             </div>
-
-            <div class="stat-card wide">
-              <span class="stat-label">Distribuição por combustível</span>
-              <div class="fuel-bars" id="stat-fuel-bars"></div>
+            <div class="meta-item inline-badge">
+              <span class="meta-label">Linha</span>
+              <span class="lr-badge" id="meta-linha">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Bandeira</span>
+              <span class="meta-value" id="meta-bandeira">-</span>
+            </div>
+            <div class="meta-item span-2">
+              <span class="meta-label">Local</span>
+              <span class="meta-value" id="meta-local">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Data</span>
+              <span class="meta-value" id="meta-data">-</span>
             </div>
           </div>
-        </details>
 
-        <div class="alloc-body" id="alloc-body">
-          <div class="alloc-empty">A carregar...</div>
+          <div class="meta-row-bottom">
+            <div class="meta-item">
+              <span class="meta-label">Observações</span>
+              <span class="meta-value" id="meta-observacoes">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Paragens visíveis</span>
+              <span class="meta-value" id="meta-paragens">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Data de captura</span>
+              <span class="meta-value" id="meta-captura">-</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Data de adição</span>
+              <span class="meta-value" id="meta-adicao">-</span>
+            </div>
+          </div>
         </div>
-
-        <div class="alloc-footer">
-          <span id="alloc-footer-text">—</span>
-          <span>Fonte: GTFS TUB</span>
-        </div>
-      </section>
+      </article>
     </main>
+
+    <!-- ── JANELA FLUTUANTE (LIGHTBOX) ───────────────────────────── -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotografia ampliada">
+      <div class="lightbox-topbar">
+        <span class="lightbox-counter" id="lb-counter">1 / 1</span>
+        <button type="button" class="lightbox-close" id="lb-close" aria-label="Fechar janela">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="nav-arrow prev" id="lb-prev" aria-label="Fotografia anterior">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="lightbox-img-wrap" id="lb-wrap">
+        <img id="lb-img" src="" alt="Fotografia ampliada" />
+      </div>
+
+      <button type="button" class="nav-arrow next" id="lb-next" aria-label="Fotografia seguinte">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="lightbox-caption" id="lb-caption"></div>
+    </div>
 
     <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
     <footer class="site-footer">
@@ -1352,14 +1082,6 @@ function formatPtDate(iso) {
       </div>
     </footer>
 
-    <script is:inline define:vars={{ initialAllocations, queryDate, today, minDate, maxDate }}>
-      window.INITIAL_ALLOCATIONS = initialAllocations;
-      window.QUERY_DATE = queryDate;
-      window.TODAY_DATE = today;
-      window.MIN_DATE = minDate;
-      window.MAX_DATE = maxDate || today;
-    </script>
-
     <script is:inline>
       // Super Menu (Desktop)
       const megaTrigger = document.getElementById('mega-trigger');
@@ -1399,436 +1121,318 @@ function formatPtDate(iso) {
         setMobileOpen(!mobileDrawer.classList.contains('open'));
       });
 
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          setMegaOpen(false);
-          setMobileOpen(false);
-        }
-      });
+      // ── REGRAS DE CORES (UNIFORMIZADAS COM LISTA DO DIA) ───────────
+      const LINE_STYLE_MAP = {
+        // Avenida Central (vermelho)
+        3: 'term-central', 33: 'term-central', 72: 'term-central', 73: 'term-central',
+        81: 'term-central', 92: 'term-central', 93: 'term-central', 99: 'term-central',
+        315: 'term-central', 501: 'term-central',
+        900: 'term-central', 911: 'term-central', 914: 'term-central', 920: 'term-central',
+        928: 'term-central', 933: 'term-central', 935: 'term-central', 937: 'term-central',
+        942: 'term-central', 945: 'term-central', 949: 'term-central',
+        // Praça Conde de Agrolongo (azul)
+        14: 'term-agrolongo', 21: 'term-agrolongo', 32: 'term-agrolongo', 35: 'term-agrolongo',
+        46: 'term-agrolongo', 50: 'term-agrolongo', 54: 'term-agrolongo', 84: 'term-agrolongo',
+        // Rua do Raio (verde)
+        18: 'term-raio', 38: 'term-raio', 39: 'term-raio', 57: 'term-raio',
+        58: 'term-raio', 70: 'term-raio', 88: 'term-raio', 97: 'term-raio',
+        // Avenida da Liberdade (laranja, texto preto)
+        12: 'term-liberdade text-dark', 20: 'term-liberdade text-dark', 34: 'term-liberdade text-dark',
+        59: 'term-liberdade text-dark', 60: 'term-liberdade text-dark', 76: 'term-liberdade text-dark',
+        83: 'term-liberdade text-dark',
+        // Avenida General Norton de Matos (roxo)
+        6: 'term-norton', 13: 'term-norton', 23: 'term-norton', 36: 'term-norton',
+        37: 'term-norton', 53: 'term-norton',
+        // Rua 25 de Abril (amarelo, texto preto)
+        8: 'term-25abril text-dark', 31: 'term-25abril text-dark', 63: 'term-25abril text-dark',
+        // Atravessam a cidade (preto/escuro)
+        2: 'term-atravessam', 5: 'term-atravessam', 7: 'term-atravessam', 9: 'term-atravessam',
+        19: 'term-atravessam', 24: 'term-atravessam', 45: 'term-atravessam', 66: 'term-atravessam',
+        80: 'term-atravessam', 89: 'term-atravessam', 90: 'term-atravessam', 91: 'term-atravessam',
+        95: 'term-atravessam', 96: 'term-atravessam', 907: 'term-atravessam', 995: 'term-atravessam',
+        // Urbanas e Circulares (turquesa)
+        40: 'term-circulares', 41: 'term-circulares', 42: 'term-circulares', 43: 'term-circulares',
+        52: 'term-circulares', 74: 'term-circulares', 85: 'term-circulares', 87: 'term-circulares',
+        94: 'term-circulares', 98: 'term-circulares', 943: 'term-circulares',
+      };
 
-      // ── DEFINIÇÃO DE TERMINAIS, CORES E LINHAS ─────────────────────
-      const WEEKDAY_DIURNAS = [
-        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [33, 72, 73, 81, 99, 315, 501] },
-        { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [14, 21, 32, 35, 46, 50, 54, 84] },
-        { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 38, 39, 57, 58, 70, 88, 97] },
-        { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [12, 20, 34, 59, 60, 76] },
-        { name: 'Avenida General Norton de Matos', className: 'term-norton', darkText: false, lines: [6, 13, 36, 37, 53] },
-        { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [31, 63] },
-        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 9, 19, 24, 45, 80, 90, 95, 96] },
-        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98] },
-      ];
-
-      const WEEKEND_DIURNAS = [
-        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [3, 72, 73, 81, 92, 93, 315] },
-        { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [32, 35, 50] },
-        { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 58] },
-        { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [20, 59, 83] },
-        { name: 'Avenida General Norton de Matos', className: 'term-norton', darkText: false, lines: [23, 36] },
-        { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [8, 31] },
-        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 45, 66, 89, 90, 91, 95, 96] },
-        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 74, 87] },
-      ];
-
-      const NOTURNAS = [
-        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
-        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [907, 995] },
-        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [943] },
-      ];
-
-      // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────
-      function getFuelType(busId) {
-        const num = Number(busId);
-        if (Number.isNaN(num)) return null;
-        if (num >= 1000) return 'electric';
-        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'gnv';
-        return 'diesel';
+      function getLineBadgeClass(lineVal) {
+        const num = Number(String(lineVal).trim());
+        if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
+        return 'term-atravessam';
       }
 
       function getFuelClass(busId) {
-        const type = getFuelType(busId);
-        if (!type) return '';
-        return `fuel-${type}`;
+        const num = Number(String(busId).trim());
+        if (Number.isNaN(num)) return '';
+        if (num >= 1000) return 'fuel-electric';
+        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
+        return 'fuel-diesel';
       }
 
-      // ── FERIADOS (NACIONAIS + SÃO JOÃO DE BRAGA) ───────────────────
-      function getEasterDate(year) {
-        const a = year % 19;
-        const b = Math.floor(year / 100);
-        const c = year % 100;
-        const d = Math.floor(b / 4);
-        const e = b % 4;
-        const f = Math.floor((b + 8) / 25);
-        const g = Math.floor((b - f + 1) / 3);
-        const h = (19 * a + b - d - g + 15) % 30;
-        const i = Math.floor(c / 4);
-        const k = c % 4;
-        const l = (32 + 2 * e + 2 * i - h - k) % 7;
-        const m = Math.floor((a + 11 * h + 22 * l) / 451);
-        const month = Math.floor((h + l - 7 * m + 114) / 31);
-        const day = ((h + l - 7 * m + 114) % 31) + 1;
-        return new Date(Date.UTC(year, month - 1, day));
+      // ── CARREGAR CSV POR FETCH ─────────────────────────────────────
+      function normalizeKey(str = '') {
+        return str
+          .replace(/^\uFEFF/, '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '');
       }
 
-      function getHolidayName(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const mmdd = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-
-        const fixedHolidays = {
-          '01-01': 'Ano Novo',
-          '04-25': 'Dia da Liberdade',
-          '05-01': 'Dia do Trabalhador',
-          '06-10': 'Dia de Portugal',
-          '06-24': 'São João (Braga)',
-          '08-15': 'Assunção de Nossa Senhora',
-          '10-05': 'Implantação da República',
-          '11-01': 'Todos os Santos',
-          '12-01': 'Restauração da Independência',
-          '12-08': 'Imaculada Conceição',
-          '12-25': 'Natal',
-        };
-        if (fixedHolidays[mmdd]) return fixedHolidays[mmdd];
-
-        const easter = getEasterDate(y);
-        const toIso = (dt) => dt.toISOString().slice(0, 10);
-
-        const goodFriday = new Date(easter);
-        goodFriday.setUTCDate(easter.getUTCDate() - 2);
-        if (dateStr === toIso(goodFriday)) return 'Sexta-Feira Santa';
-
-        if (dateStr === toIso(easter)) return 'Páscoa';
-
-        const corpusChristi = new Date(easter);
-        corpusChristi.setUTCDate(easter.getUTCDate() + 60);
-        if (dateStr === toIso(corpusChristi)) return 'Corpo de Deus';
-
-        return null;
+      function parseCSVLine(line, delimiter) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delimiter && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
       }
 
-      function isWeekendDate(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-        return dow === 0 || dow === 6;
+      function formatObs(val) {
+        const clean = (val ?? '').trim();
+        const lower = clean.toLowerCase();
+        if (!clean || lower === 'nenhum' || lower === 'nenhuma') return '-';
+        return clean;
       }
 
-      // ── LISTA DO DIA ───────────────────────────────────────────────
-      let allocations = window.INITIAL_ALLOCATIONS || {};
-      let viewMode = 'zones'; // 'zones' (predefinido) ou 'order'
+      let fotos = [];
+      let currentIndex = 0;
 
-      const btnViewZones = document.getElementById('btn-view-zones');
-      const btnViewOrder = document.getElementById('btn-view-order');
+      const imgEl = document.getElementById('current-photo');
+      const counterEl = document.getElementById('photo-counter');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const emptyEl = document.getElementById('empty-state');
+      const viewerEl = document.getElementById('viewer-card');
 
-      function setViewMode(mode) {
-        viewMode = mode;
-        btnViewZones.classList.toggle('active', mode === 'zones');
-        btnViewOrder.classList.toggle('active', mode === 'order');
-        renderAlloc();
-      }
+      // Elementos da janela flutuante (lightbox)
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lb-img');
+      const lbCounter = document.getElementById('lb-counter');
+      const lbCaption = document.getElementById('lb-caption');
+      const lbClose = document.getElementById('lb-close');
+      const lbPrev = document.getElementById('lb-prev');
+      const lbNext = document.getElementById('lb-next');
+      const lbWrap = document.getElementById('lb-wrap');
 
-      btnViewZones.addEventListener('click', () => setViewMode('zones'));
-      btnViewOrder.addEventListener('click', () => setViewMode('order'));
+      const fields = {
+        veiculo: document.getElementById('meta-veiculo'),
+        linha: document.getElementById('meta-linha'),
+        bandeira: document.getElementById('meta-bandeira'),
+        local: document.getElementById('meta-local'),
+        data: document.getElementById('meta-data'),
+        observacoes: document.getElementById('meta-observacoes'),
+        paragensVisiveis: document.getElementById('meta-paragens'),
+        dataCaptura: document.getElementById('meta-captura'),
+        dataAdicao: document.getElementById('meta-adicao'),
+      };
 
-      function sortBusesNumeric(buses) {
-        return [...buses].sort((a, b) => {
-          const na = Number(a.busId);
-          const nb = Number(b.busId);
-          const aNaN = Number.isNaN(na);
-          const bNaN = Number.isNaN(nb);
-          if (aNaN && bNaN) return 0;
-          if (aNaN) return 1;
-          if (bNaN) return -1;
-          return na - nb;
+      function preloadAdjacent(idx) {
+        if (fotos.length <= 1) return;
+        const nextIdx = (idx + 1) % fotos.length;
+        const prevIdx = (idx - 1 + fotos.length) % fotos.length;
+        [nextIdx, prevIdx].forEach((i) => {
+          const im = new Image();
+          im.src = fotos[i].src;
         });
       }
 
-      function addDays(dateStr, delta) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(Date.UTC(y, m - 1, d + delta));
-        return dt.toISOString().slice(0, 10);
-      }
+      function updateLightbox() {
+        if (!fotos.length) return;
+        const item = fotos[currentIndex];
+        const fuelCls = getFuelClass(item.veiculo);
+        const lineCls = getLineBadgeClass(item.linha);
 
-      const picker = document.getElementById('date-picker');
-      const prevDayBtn = document.getElementById('prev-day');
-      const nextDayBtn = document.getElementById('next-day');
-      const dayTypeBadge = document.getElementById('day-type-badge');
-
-      if (window.MIN_DATE) picker.min = window.MIN_DATE;
-      picker.max = window.MAX_DATE;
-      picker.value = window.QUERY_DATE;
-
-      function updateDayButtons() {
-        prevDayBtn.disabled = Boolean(window.MIN_DATE && picker.value <= window.MIN_DATE);
-        nextDayBtn.disabled = picker.value >= window.MAX_DATE;
-      }
-
-      function selectDate(newDate) {
-        if (!newDate) return;
-        if (newDate > window.MAX_DATE) newDate = window.MAX_DATE;
-        if (window.MIN_DATE && newDate < window.MIN_DATE) newDate = window.MIN_DATE;
-
-        picker.value = newDate;
-        updateDayButtons();
-        window.history.pushState({}, '', '?date=' + newDate);
-        fetchAlloc(newDate);
-
-        clearTimeout(pollTimer);
-        if (newDate === window.TODAY_DATE) {
-          schedulePoll();
+        if (lbImg) {
+          lbImg.src = item.src;
+          lbImg.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
         }
+        if (lbCounter) lbCounter.textContent = `${currentIndex + 1} / ${fotos.length}`;
+        if (lbCaption) {
+          lbCaption.innerHTML =
+            `<span>Veículo <span class="bus-badge ${fuelCls}">${item.veiculo}</span></span>` +
+            `<span>·</span>` +
+            `<span>Linha <span class="lr-badge ${lineCls}">${item.linha}</span></span>` +
+            `<span>· ${item.bandeira} · ${item.local}</span>`;
+        }
+        if (lbPrev) lbPrev.disabled = fotos.length <= 1;
+        if (lbNext) lbNext.disabled = fotos.length <= 1;
       }
 
-      picker.addEventListener('change', () => selectDate(picker.value));
-      prevDayBtn.addEventListener('click', () => selectDate(addDays(picker.value, -1)));
-      nextDayBtn.addEventListener('click', () => selectDate(addDays(picker.value, 1)));
-      updateDayButtons();
+      function openLightbox() {
+        if (!fotos.length || !lightbox) return;
+        updateLightbox();
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
 
-      async function fetchAlloc(date) {
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      function showPhoto(index) {
+        if (!fotos.length) return;
+        currentIndex = (index + fotos.length) % fotos.length;
+        const item = fotos[currentIndex];
+
+        if (imgEl) {
+          imgEl.src = item.src;
+          imgEl.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
+        }
+        if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${fotos.length}`;
+
+        if (fields.veiculo) {
+          fields.veiculo.textContent = item.veiculo || '-';
+          fields.veiculo.className = `bus-badge ${getFuelClass(item.veiculo)}`.trim();
+        }
+        if (fields.linha) {
+          fields.linha.textContent = item.linha || '-';
+          fields.linha.className = `lr-badge ${getLineBadgeClass(item.linha)}`.trim();
+        }
+
+        ['bandeira', 'local', 'data', 'observacoes', 'paragensVisiveis', 'dataCaptura', 'dataAdicao'].forEach((key) => {
+          if (fields[key]) fields[key].textContent = item[key] || '-';
+        });
+
+        if (lightbox?.classList.contains('open')) {
+          updateLightbox();
+        }
+
+        preloadAdjacent(currentIndex);
+      }
+
+      async function loadFotos() {
         try {
-          const r = await fetch('/api/alocacao?date=' + (date || window.TODAY_DATE));
-          const data = await r.json();
-          allocations = data.allocations || {};
-          renderAlloc();
-          document.getElementById('alloc-footer-text').textContent =
-            (date === window.TODAY_DATE ? 'Hoje' : date) + ' · atualizado ' + new Date().toLocaleTimeString('pt-PT');
-        } catch {
-          document.getElementById('alloc-footer-text').textContent = 'Erro ao carregar';
-        }
-      }
+          const res = await fetch('/static/images/fotos/Fotografias%20AdB.csv');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const raw = (await res.text()).replace(/^\uFEFF/, '');
+          const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          if (lines.length < 2) throw new Error('CSV vazio');
 
-      function buildBusBadgesHTML(buses) {
-        return sortBusesNumeric(buses).map((b) => {
-          const fuelClass = getFuelClass(b.busId);
-          return `<span class="bus-badge ${fuelClass}">${b.busId}</span>`;
-        }).join('');
-      }
+          const delimiter = lines[0].includes(';') ? ';' : ',';
+          const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
 
-      function renderStats(diurnasGroups) {
-        const statsDropdown = document.getElementById('stats-dropdown');
-        const topLineLabel = document.getElementById('stat-top-line-label');
-        const topLineEl = document.getElementById('stat-top-line');
-        const topLineSub = document.getElementById('stat-top-line-sub');
-        const fuelBarsEl = document.getElementById('stat-fuel-bars');
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i], delimiter);
+            const rowObj = {};
+            headers.forEach((h, idx) => {
+              rowObj[h] = (cols[idx] ?? '').trim();
+            });
 
-        const allGroups = [...diurnasGroups, ...NOTURNAS];
-        const uniqueBuses = new Set();
-        const fuelCounts = { diesel: 0, electric: 0, gnv: 0 };
+            const rawCode = rowObj['ref'] || '';
+            if (!rawCode) continue;
 
-        let topLines = [];
-        let maxCount = 0;
+            const cleanCode = rawCode.replace(/\.[^.]+$/, '').toLowerCase();
+            const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
+            const dataVal = rowObj['data'] || '';
 
-        for (const group of allGroups) {
-          for (const lineNum of group.lines) {
-            const buses = allocations[String(lineNum)];
-            if (!buses || buses.length === 0) continue;
-
-            if (buses.length > maxCount) {
-              maxCount = buses.length;
-              topLines = [{ lineNum, className: group.className, darkText: group.darkText }];
-            } else if (buses.length === maxCount) {
-              topLines.push({ lineNum, className: group.className, darkText: group.darkText });
-            }
-
-            for (const b of buses) {
-              const id = String(b.busId);
-              if (!uniqueBuses.has(id)) {
-                uniqueBuses.add(id);
-                const fuel = getFuelType(b.busId);
-                if (fuel && fuelCounts[fuel] !== undefined) fuelCounts[fuel]++;
-              }
-            }
-          }
-        }
-
-        const totalUnique = uniqueBuses.size;
-        if (totalUnique === 0) {
-          if (statsDropdown) statsDropdown.style.display = 'none';
-          return;
-        }
-
-        if (statsDropdown) statsDropdown.style.display = '';
-
-        // Título no singular ou plural consoante haja empate
-        if (topLineLabel) {
-          topLineLabel.textContent = topLines.length > 1
-            ? 'Linhas com mais carros'
-            : 'Linha com mais carros';
-        }
-
-        // Linha(s) com mais carros
-        topLineEl.innerHTML = topLines
-          .map((l) => `<span class="lr-badge ${l.className}${l.darkText ? ' text-dark' : ''}">${l.lineNum}</span>`)
-          .join('');
-        topLineSub.textContent = `${maxCount} ${maxCount === 1 ? 'veículo' : 'veículos'}`;
-
-        // Barras de combustíveis
-        const fuelItems = [
-          { key: 'diesel', label: 'Diesel', count: fuelCounts.diesel },
-          { key: 'electric', label: 'Elétrico', count: fuelCounts.electric },
-          { key: 'gnv', label: 'Gás natural', count: fuelCounts.gnv },
-        ];
-
-        fuelBarsEl.innerHTML = fuelItems.map((item) => {
-          const pct = totalUnique > 0 ? ((item.count / totalUnique) * 100) : 0;
-          const pctLabel = pct.toFixed(1).replace('.', ',');
-          return `
-            <div class="fuel-bar-row">
-              <div class="fuel-bar-meta">
-                <span class="fuel-bar-name">
-                  <span class="fuel-swatch ${item.key}"></span>
-                  ${item.label}
-                </span>
-                <span class="fuel-bar-nums"><strong>${pctLabel}%</strong> (${item.count} ${item.count === 1 ? 'carro' : 'carros'})</span>
-              </div>
-              <div class="fuel-bar-track">
-                <div class="fuel-bar-fill ${item.key}" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      function renderSectionZones(title, groups) {
-        let sectionHtml = '';
-        let displayedVehicles = 0;
-
-        for (const group of groups) {
-          const activeRows = [];
-          for (const lineNum of group.lines) {
-            const buses = allocations[String(lineNum)];
-            if (!buses || buses.length === 0) continue;
-            displayedVehicles += buses.length;
-            activeRows.push(`
-              <div class="line-row">
-                <span class="lr-badge ${group.className}${group.darkText ? ' text-dark' : ''}">${lineNum}</span>
-                <span class="row-divider" aria-hidden="true">|</span>
-                <div class="lr-buses">${buildBusBadgesHTML(buses)}</div>
-              </div>
-            `);
-          }
-
-          if (activeRows.length > 0) {
-            sectionHtml += `
-              <div class="terminal-header">
-                <span class="terminal-dot ${group.className}"></span>
-                <span>${group.name}</span>
-              </div>
-              ${activeRows.join('')}
-            `;
-          }
-        }
-
-        if (!sectionHtml) return { html: '', count: 0 };
-        return {
-          html: `<div class="network-header">${title}</div>${sectionHtml}`,
-          count: displayedVehicles,
-        };
-      }
-
-      function renderSectionOrdered(title, groups) {
-        const items = [];
-        let displayedVehicles = 0;
-
-        for (const group of groups) {
-          for (const lineNum of group.lines) {
-            const buses = allocations[String(lineNum)];
-            if (!buses || buses.length === 0) continue;
-            displayedVehicles += buses.length;
-            items.push({
-              lineNum,
-              buses,
-              className: group.className,
-              darkText: group.darkText,
+            fotos.push({
+              src: `/static/images/fotos/${withPrefix}.jpg`,
+              veiculo: rowObj['veiculo'] || '-',
+              linha: rowObj['linha'] || '-',
+              bandeira: rowObj['bandeira'] || '-',
+              local: rowObj['local'] || '-',
+              data: dataVal || '-',
+              observacoes: formatObs(rowObj['observacoes']),
+              paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
+              dataCaptura: dataVal || '-',
+              dataAdicao: rowObj['publicacaosite'] || '-',
             });
           }
-        }
 
-        if (items.length === 0) return { html: '', count: 0 };
-
-        items.sort((a, b) => a.lineNum - b.lineNum);
-
-        const rowsHtml = items.map((item) => `
-          <div class="line-row">
-            <span class="lr-badge ${item.className}${item.darkText ? ' text-dark' : ''}">${item.lineNum}</span>
-            <span class="row-divider" aria-hidden="true">|</span>
-            <div class="lr-buses">${buildBusBadgesHTML(item.buses)}</div>
-          </div>
-        `).join('');
-
-        return {
-          html: `<div class="network-header">${title}</div>${rowsHtml}`,
-          count: displayedVehicles,
-        };
-      }
-
-      function renderAlloc() {
-        const body = document.getElementById('alloc-body');
-        const holidayName = getHolidayName(picker.value);
-        const weekend = isWeekendDate(picker.value);
-        const useWeekendSchedule = Boolean(holidayName) || weekend;
-
-        if (dayTypeBadge) {
-          if (holidayName) {
-            dayTypeBadge.textContent = 'Feriado';
-            dayTypeBadge.title = holidayName;
-          } else {
-            dayTypeBadge.textContent = weekend ? 'Fim de Semana' : 'Dias Úteis';
-            dayTypeBadge.removeAttribute('title');
+          if (fotos.length > 0) {
+            if (emptyEl) emptyEl.style.display = 'none';
+            if (viewerEl) viewerEl.style.display = '';
+            if (counterEl) counterEl.style.display = '';
+            showPhoto(0);
+            if (btnPrev) btnPrev.disabled = fotos.length <= 1;
+            if (btnNext) btnNext.disabled = fotos.length <= 1;
+          } else if (emptyEl) {
+            emptyEl.innerHTML = '<p>Nenhuma fotografia encontrada em <code>/static/images/fotos/Fotografias AdB.csv</code>.</p>';
+          }
+        } catch (err) {
+          console.error('Erro ao carregar Fotografias AdB.csv:', err);
+          if (emptyEl) {
+            emptyEl.innerHTML = '<p>Não foi possível carregar o ficheiro <code>Fotografias AdB.csv</code>.</p>';
           }
         }
-
-        const diurnasGroups = useWeekendSchedule ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
-        renderStats(diurnasGroups);
-
-        const renderer = viewMode === 'order' ? renderSectionOrdered : renderSectionZones;
-
-        const sectionLabel = holidayName
-          ? `Rede Diurna — Feriado (${holidayName})`
-          : weekend
-            ? 'Rede Diurna — Fim de Semana'
-            : 'Rede Diurna — Dias Úteis';
-
-        const diurnasRes = renderer(sectionLabel, diurnasGroups);
-        const noturnasRes = renderer('Rede Noturna', NOTURNAS);
-
-        const totalShown = diurnasRes.count + noturnasRes.count;
-        document.getElementById('alloc-count').textContent = `${totalShown} veículos`;
-
-        const fullHtml = diurnasRes.html + noturnasRes.html;
-        if (!fullHtml) {
-          body.innerHTML = '<div class="alloc-empty">Sem dados registados para este dia.</div>';
-          return;
-        }
-
-        body.innerHTML = fullHtml;
       }
 
-      // Render inicial com os dados SSR
-      document.getElementById('alloc-footer-text').textContent =
-        (window.QUERY_DATE === window.TODAY_DATE ? 'Hoje' : window.QUERY_DATE) + ' · atualizado ' + new Date().toLocaleTimeString('pt-PT');
-      renderAlloc();
+      // Eventos de navegação e lightbox
+      imgEl?.addEventListener('click', openLightbox);
+      btnPrev?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex - 1);
+      });
+      btnNext?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex + 1);
+      });
 
-      // Atualização automática de 2 em 2 min apenas para o dia de hoje
-      let pollTimer;
-      function schedulePoll() {
-        if (picker.value !== window.TODAY_DATE) return;
-        pollTimer = setTimeout(() => {
-          if (!document.hidden && picker.value === window.TODAY_DATE) {
-            fetchAlloc(picker.value);
-          }
-          schedulePoll();
-        }, 2 * 60 * 1000);
-      }
+      lbClose?.addEventListener('click', closeLightbox);
+      lbPrev?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex - 1);
+      });
+      lbNext?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showPhoto(currentIndex + 1);
+      });
 
-      if (picker.value === window.TODAY_DATE) {
-        schedulePoll();
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && picker.value === window.TODAY_DATE) {
-          fetchAlloc(picker.value);
-          clearTimeout(pollTimer);
-          schedulePoll();
+      // Fechar ao clicar fora da imagem
+      lightbox?.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lbWrap) {
+          closeLightbox();
         }
       });
+
+      // Swipe (deslizar com o dedo) na janela flutuante em mobile
+      let touchStartX = 0;
+      lightbox?.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      lightbox?.addEventListener('touchend', (e) => {
+        if (fotos.length <= 1) return;
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 45) {
+          showPhoto(diff < 0 ? currentIndex + 1 : currentIndex - 1);
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (lightbox?.classList.contains('open')) {
+            closeLightbox();
+          } else {
+            setMegaOpen(false);
+            setMobileOpen(false);
+          }
+        } else if (e.key === 'ArrowLeft' && fotos.length > 1) {
+          showPhoto(currentIndex - 1);
+        } else if (e.key === 'ArrowRight' && fotos.length > 1) {
+          showPhoto(currentIndex + 1);
+        }
+      });
+
+      loadFotos();
     </script>
   </body>
 </html>
