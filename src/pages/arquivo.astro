@@ -552,15 +552,16 @@ const currentYear = new Date().getFullYear();
       .nav-arrow.prev { left: 12px; }
       .nav-arrow.next { right: 12px; }
 
-      /* Descrição / Ficha Técnica (compacta) */
+      /* Descrição / Ficha Técnica */
       .meta-panel {
         padding: 16px 18px 18px;
         border-top: 1px solid var(--border-subtle);
       }
 
-      .meta-grid {
+      /* Linha 1: 4 retângulos (Veículo, Linha, Bandeira, Ref encostada à direita) */
+      .meta-grid-top {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: auto auto 1fr auto;
         gap: 8px 10px;
       }
 
@@ -571,8 +572,8 @@ const currentYear = new Date().getFullYear();
         padding: 8px 11px;
         min-width: 0;
       }
-      .meta-item.span-2 {
-        grid-column: span 2;
+      .meta-item.span-full {
+        grid-column: 1 / -1;
       }
       .meta-item.inline-badge {
         display: flex;
@@ -891,12 +892,9 @@ const currentYear = new Date().getFullYear();
         .meta-panel {
           padding: 12px;
         }
-        .meta-grid {
+        .meta-grid-top {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 7px;
-        }
-        .meta-item.span-2 {
-          grid-column: span 2;
         }
         .meta-row-bottom {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1113,7 +1111,8 @@ const currentYear = new Date().getFullYear();
         </div>
 
         <div class="meta-panel">
-          <div class="meta-grid">
+          <!-- Linha 1: 4 retângulos -->
+          <div class="meta-grid-top">
             <div class="meta-item inline-badge">
               <span class="meta-label">Veículo</span>
               <span class="bus-badge" id="meta-veiculo">-</span>
@@ -1126,24 +1125,25 @@ const currentYear = new Date().getFullYear();
               <span class="meta-label">Bandeira</span>
               <span class="meta-value" id="meta-bandeira">-</span>
             </div>
-            <div class="meta-item span-2">
-              <span class="meta-label">Local</span>
-              <span class="meta-value" id="meta-local">-</span>
-            </div>
             <div class="meta-item">
               <span class="meta-label">Ref</span>
               <span class="meta-value" id="meta-ref">-</span>
             </div>
           </div>
 
+          <!-- Linhas 2, 3 e 4 -->
           <div class="meta-row-bottom">
             <div class="meta-item">
-              <span class="meta-label">Observações</span>
-              <span class="meta-value" id="meta-observacoes">-</span>
+              <span class="meta-label">Local</span>
+              <span class="meta-value" id="meta-local">-</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Paragens visíveis</span>
               <span class="meta-value" id="meta-paragens">-</span>
+            </div>
+            <div class="meta-item span-full">
+              <span class="meta-label">Observações</span>
+              <span class="meta-value" id="meta-observacoes">-</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Data de captura</span>
