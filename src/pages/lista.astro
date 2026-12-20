@@ -124,6 +124,7 @@ function formatPtDate(iso) {
       }
 
       body {
+        position: relative;
         min-height: 100vh;
         background-color: var(--bg-deep);
         color: var(--text-main);
@@ -131,6 +132,27 @@ function formatPtDate(iso) {
         display: flex;
         flex-direction: column;
         overflow-x: hidden;
+      }
+
+      /* Fundo fixo com o mapa de Braga */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .site-header,
+      .lista-main,
+      .site-footer {
+        position: relative;
+        z-index: 1;
       }
 
       /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
@@ -508,19 +530,29 @@ function formatPtDate(iso) {
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 8px;
-        padding: 6px 10px;
+        padding: 0 10px;
         color: #fff;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
         font-size: 13.5px;
         text-align: center;
         cursor: pointer;
         outline: none;
         height: 36px;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      #date-picker::-webkit-date-and-time-value {
+        text-align: center;
+      }
+      #date-picker::-webkit-datetime-edit {
+        display: inline-flex;
+        justify-content: center;
+        width: 100%;
+        padding: 0;
       }
       #date-picker::-webkit-calendar-picker-indicator {
-        filter: invert(1);
-        opacity: 0.65;
-        cursor: pointer;
+        display: none;
       }
       #date-picker:focus {
         border-color: var(--adb-blue);
@@ -1011,21 +1043,29 @@ function formatPtDate(iso) {
         }
         .date-nav {
           max-width: 100%;
-          align-items: stretch;
-        }
-        .date-btn,
-        #date-picker {
-          height: 36px;
-          line-height: 1;
-          margin: 0;
-        }
-        #date-picker {
-          padding: 0 10px;
+          height: 38px;
           display: flex;
           align-items: center;
-          justify-content: center;
+        }
+        .date-btn {
+          width: 38px;
+          height: 38px;
+          min-height: 38px;
+          max-height: 38px;
+          flex-shrink: 0;
+        }
+        #date-picker {
+          height: 38px;
+          min-height: 38px;
+          max-height: 38px;
+          line-height: 38px;
+          padding: 0 8px;
+          margin: 0;
+          font-size: 13.5px;
+          box-sizing: border-box;
           -webkit-appearance: none;
           appearance: none;
+          display: block;
         }
         .stats-toggle {
           padding: 11px 14px;
@@ -1038,11 +1078,17 @@ function formatPtDate(iso) {
           grid-column: auto;
         }
         .fuel-legend {
-          padding: 10px 14px;
+          padding: 10px 10px;
           gap: 6px;
         }
         .fuel-legend-items {
-          gap: 8px 14px;
+          flex-wrap: nowrap;
+          gap: 10px;
+          font-size: 11.5px;
+        }
+        .fuel-legend-item {
+          white-space: nowrap;
+          gap: 5px;
         }
         .network-header {
           padding: 16px 14px 6px;
