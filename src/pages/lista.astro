@@ -1196,19 +1196,12 @@ function formatPtDate(iso) {
       ];
 
       // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────
-      const DIESEL_BUSES = new Set([
-        26, 217, 220, 221, 222, 223, 224, 226, 240, 250, 251, 252, 254,
-        262, 263, 264, 281, 282, 283, 284, 291, 292,
-        410, 418, 419, 421, 422,
-      ]);
-
       function getFuelClass(busId) {
         const num = Number(busId);
         if (Number.isNaN(num)) return '';
         if (num >= 1000) return 'fuel-electric';
         if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
-        if (DIESEL_BUSES.has(num) || (num >= 305 && num <= 354)) return 'fuel-diesel';
-        return '';
+        return 'fuel-diesel';
       }
 
       function isWeekendDate(dateStr) {
