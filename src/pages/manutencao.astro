@@ -332,7 +332,7 @@ const currentYear = new Date().getFullYear();
         border-bottom: 1px solid var(--border-subtle);
       }
 
-      /* Camada 1: Véu escuro com a cor atual (#0d1924) em transparência */
+      /* Véu escuro com a cor atual (#0d1924) em transparência */
       .hero::before {
         content: '';
         position: absolute;
@@ -346,26 +346,10 @@ const currentYear = new Date().getFullYear();
         z-index: 1;
       }
 
-      /* Camada 2: Mapa de Braga por cima da foto + véu */
-      .hero::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background-image: url('/static/images/Braga.svg');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        opacity: 0.28;
-        filter: invert(1) grayscale(1) brightness(1.15) contrast(1.15);
-        mix-blend-mode: screen;
-        pointer-events: none;
-        z-index: 2;
-      }
-
-      /* Camada 3: Conteúdo por cima de tudo */
+      /* Conteúdo por cima de tudo */
       .hero-inner {
         position: relative;
-        z-index: 3;
+        z-index: 2;
         max-width: 1200px;
         margin: 0 auto;
         padding: 78px 24px 86px;
