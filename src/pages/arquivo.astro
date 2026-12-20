@@ -1463,6 +1463,22 @@ const currentYear = new Date().getFullYear();
         return clean;
       }
 
+      function formatDateSlashes(val) {
+        const clean = (val ?? '').trim();
+        if (!clean || clean === '-') return '-';
+
+        // Converte dd-mm-aaaa (ou dd-mm-aa) para dd/mm/aaaa
+        const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+        if (match) {
+          let [, day, month, year] = match;
+          if (year.length === 2) year = `20${year}`;
+          return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+        }
+
+        // Fallback simples: substitui qualquer traço por barra
+        return clean.replace(/-/g, '/');
+      }
+
       function parsePtDateToMs(dateStr = '') {
         const clean = String(dateStr).trim();
         const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
@@ -1747,8 +1763,8 @@ const currentYear = new Date().getFullYear();
               local: rowObj['local'] || '-',
               observacoes: formatObs(rowObj['observacoes']),
               paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
-              dataCaptura: dataVal || '-',
-              dataAdicao: rowObj['publicacaosite'] || '-',
+              dataCaptura: formatDateSlashes(dataVal),
+              dataAdicao: formatDateSlashes(rowObj['publicacaosite']),
             });
           }
 
