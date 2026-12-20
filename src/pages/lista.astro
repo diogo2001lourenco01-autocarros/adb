@@ -111,7 +111,6 @@ function formatPtDate(iso) {
         --fuel-diesel: #D99A45;
         --fuel-electric: #39BCE0;
         --fuel-gnv: #55C58A;
-        --fuel-hybrid: #B58BE8;
       }
 
       *, *::before, *::after {
@@ -579,7 +578,7 @@ function formatPtDate(iso) {
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
       }
 
-      /* ── LEGENDA DOS BADGES DOS VEÍCULOS ─────────────────────────── */
+      /* ── LEGENDA DOS VEÍCULOS ────────────────────────────────────── */
       .fuel-legend {
         padding: 10px 22px;
         background: rgba(9, 18, 26, 0.32);
@@ -615,13 +614,43 @@ function formatPtDate(iso) {
       .fuel-swatch.diesel { border-color: var(--fuel-diesel); }
       .fuel-swatch.electric { border-color: var(--fuel-electric); }
       .fuel-swatch.gnv { border-color: var(--fuel-gnv); }
-      .fuel-swatch.hybrid { border-color: var(--fuel-hybrid); }
+
+      /* ── DROPDOWN DO DASHBOARD ───────────────────────────────────── */
+      .stats-dropdown {
+        border-bottom: 1px solid var(--border-subtle);
+        background: rgba(9, 18, 26, 0.25);
+      }
+      .stats-toggle {
+        list-style: none;
+        cursor: pointer;
+        padding: 11px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        user-select: none;
+        transition: background 0.15s;
+      }
+      .stats-toggle::-webkit-details-marker {
+        display: none;
+      }
+      .stats-toggle:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .stats-chevron {
+        transition: transform 0.2s ease;
+      }
+      .stats-dropdown[open] .stats-chevron {
+        transform: rotate(180deg);
+      }
 
       /* ── ESTATÍSTICAS DO DIA ─────────────────────────────────────── */
       .stats-section {
-        padding: 16px 22px;
-        background: rgba(9, 18, 26, 0.25);
-        border-bottom: 1px solid var(--border-subtle);
+        padding: 4px 22px 16px;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
@@ -827,7 +856,6 @@ function formatPtDate(iso) {
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
-      .fuel-hybrid { border-color: var(--fuel-hybrid); color: var(--fuel-hybrid); }
 
       /* Classes das cores dos terminais */
       .term-central { background-color: var(--term-central); }
@@ -974,9 +1002,12 @@ function formatPtDate(iso) {
         .date-nav {
           max-width: 100%;
         }
+        .stats-toggle {
+          padding: 11px 14px;
+        }
         .stats-section {
           grid-template-columns: 1fr;
-          padding: 12px 14px;
+          padding: 4px 14px 14px;
         }
         .stat-card.wide {
           grid-column: auto;
@@ -1196,30 +1227,38 @@ function formatPtDate(iso) {
           </div>
         </div>
 
-        <!-- Legenda dos badges dos veículos -->
-        <div class="fuel-legend" aria-label="Legenda dos tipos de propulsão">
-          <span class="fuel-legend-title">Contorno dos veículos:</span>
+        <!-- Legenda dos veículos -->
+        <div class="fuel-legend" aria-label="Legenda dos veículos">
+          <span class="fuel-legend-title">Legenda dos veículos:</span>
           <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
           <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
           <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
-          <span class="fuel-legend-item"><span class="fuel-swatch hybrid"></span> Híbrido (reservado)</span>
         </div>
 
-        <!-- Painel de Estatísticas do Dia -->
-        <div class="stats-section" id="stats-section" style="display:none">
-          <div class="stat-card">
-            <span class="stat-label">Linha com mais carros</span>
-            <div class="stat-main-row" id="stat-top-line">
-              <span class="stat-value">—</span>
+        <!-- Aba dropdown do Dashboard (Estatísticas do Dia) -->
+        <details class="stats-dropdown" id="stats-dropdown" style="display:none">
+          <summary class="stats-toggle">
+            <span>Ver estatísticas do dia</span>
+            <svg class="stats-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+
+          <div class="stats-section" id="stats-section">
+            <div class="stat-card">
+              <span class="stat-label">Linha com mais carros</span>
+              <div class="stat-main-row" id="stat-top-line">
+                <span class="stat-value">—</span>
+              </div>
+              <span class="stat-sub" id="stat-top-line-sub"></span>
             </div>
-            <span class="stat-sub" id="stat-top-line-sub"></span>
-          </div>
 
-          <div class="stat-card wide">
-            <span class="stat-label">Distribuição por combustível</span>
-            <div class="fuel-bars" id="stat-fuel-bars"></div>
+            <div class="stat-card wide">
+              <span class="stat-label">Distribuição por combustível</span>
+              <div class="fuel-bars" id="stat-fuel-bars"></div>
+            </div>
           </div>
-        </div>
+        </details>
 
         <div class="alloc-body" id="alloc-body">
           <div class="alloc-empty">A carregar...</div>
@@ -1473,7 +1512,7 @@ function formatPtDate(iso) {
       }
 
       function renderStats(diurnasGroups) {
-        const statsSection = document.getElementById('stats-section');
+        const statsDropdown = document.getElementById('stats-dropdown');
         const topLineEl = document.getElementById('stat-top-line');
         const topLineSub = document.getElementById('stat-top-line-sub');
         const fuelBarsEl = document.getElementById('stat-fuel-bars');
@@ -1510,18 +1549,17 @@ function formatPtDate(iso) {
 
         const totalUnique = uniqueBuses.size;
         if (totalUnique === 0) {
-          statsSection.style.display = 'none';
+          if (statsDropdown) statsDropdown.style.display = 'none';
           return;
         }
 
-        statsSection.style.display = '';
+        if (statsDropdown) statsDropdown.style.display = '';
 
-        // Linha(s) com mais carros
+        // Linha(s) com mais carros (apenas mais de uma em caso de empate)
         topLineEl.innerHTML = topLines
-          .slice(0, 4)
           .map((l) => `<span class="lr-badge ${l.className}${l.darkText ? ' text-dark' : ''}">${l.lineNum}</span>`)
           .join('');
-        topLineSub.textContent = `${maxCount} ${maxCount === 1 ? 'veículo' : 'veículos'} · ${totalUnique} únicos no dia`;
+        topLineSub.textContent = `${maxCount} ${maxCount === 1 ? 'veículo' : 'veículos'}`;
 
         // Barras de combustíveis
         const fuelItems = [
