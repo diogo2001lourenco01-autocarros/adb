@@ -31,9 +31,9 @@ const currentYear = new Date().getFullYear();
 
       body {
         margin: 0;
-        padding: 0;
+        padding: 24px 16px;
         /* Cor sólida de fundo */
-         background-color: #0d1924;
+        background-color: #0d1924;
         /* Imagem por cima da cor (caminho atualizado para /static/images/) */
         background-image: url("/static/images/mapa-brg.png");
         /* Corta as laterais e preenche de cima a baixo */
@@ -43,7 +43,7 @@ const currentYear = new Date().getFullYear();
         background-repeat: no-repeat;
         /* Garante que o fundo não mexe ao fazer scroll */
         background-attachment: fixed;
-        
+
         color: white;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         display: flex;
@@ -52,7 +52,7 @@ const currentYear = new Date().getFullYear();
         justify-content: center;
         min-height: 100vh;
         text-align: center;
-        overflow: hidden;
+        overflow-x: hidden;
       }
 
       /* NAV */
@@ -97,23 +97,24 @@ const currentYear = new Date().getFullYear();
       }
 
       /* CONTEÚDO */
-      /* Z-index para garantir que o conteúdo fica acima do mapa */
-      .logo-adb, .intro-txt, .historia-txt, .social-container, .copyright-msg {
+      .logo-adb, .intro-txt, .historia-txt, .countdown-wrap, .social-container, .copyright-msg {
         position: relative;
         z-index: 2;
       }
 
       .logo-adb {
         width: 280px;
+        max-width: 85vw;
         height: auto;
-        margin-bottom: 60px;
+        margin-bottom: 44px;
       }
 
       .intro-txt {
         font-family: 'DINMedium', sans-serif;
         font-size: 19px;
-        opacity: 0.8;
-        margin-bottom: 15px;
+        opacity: 0.85;
+        margin-bottom: 12px;
+        line-height: 1.45;
       }
 
       .historia-txt {
@@ -122,8 +123,69 @@ const currentYear = new Date().getFullYear();
         color: #027cb7;
         max-width: 850px;
         line-height: 1.3;
-        margin-bottom: 70px;
-        padding: 0 30px;
+        margin-bottom: 32px;
+        padding: 0 20px;
+      }
+
+      /* COUNTDOWN */
+      .countdown-wrap {
+        margin-bottom: 52px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .countdown-label {
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        color: rgba(255, 255, 255, 0.85);
+        letter-spacing: 0.5px;
+      }
+
+      .countdown-grid {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .countdown-box {
+        background: rgba(13, 25, 36, 0.78);
+        border: 1px solid rgba(2, 124, 183, 0.45);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border-radius: 12px;
+        padding: 14px 18px;
+        min-width: 82px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .countdown-num {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 32px;
+        line-height: 1;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .countdown-unit {
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #5ec0f5;
+      }
+
+      .countdown-sep {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 24px;
+        color: rgba(255, 255, 255, 0.35);
+        margin-top: -14px;
       }
 
       .social-container {
@@ -132,6 +194,8 @@ const currentYear = new Date().getFullYear();
         gap: 30px;
         border-top: 1px solid rgba(255,255,255,0.1);
         padding-top: 30px;
+        flex-wrap: wrap;
+        justify-content: center;
       }
 
       .siga-nos-label {
@@ -162,10 +226,34 @@ const currentYear = new Date().getFullYear();
       }
 
       .copyright-msg {
-        margin-top: 50px;
+        margin-top: 44px;
         font-family: 'DINMedium', sans-serif;
         font-size: 11px;
         color: rgba(255,255,255,0.3);
+      }
+
+      @media (max-width: 520px) {
+        .logo-adb {
+          width: 220px;
+          margin-bottom: 32px;
+        }
+        .historia-txt {
+          font-size: 28px;
+          margin-bottom: 24px;
+        }
+        .countdown-grid {
+          gap: 8px;
+        }
+        .countdown-box {
+          min-width: 68px;
+          padding: 10px 12px;
+        }
+        .countdown-num {
+          font-size: 24px;
+        }
+        .countdown-sep {
+          display: none;
+        }
       }
     </style>
   </head>
@@ -181,19 +269,43 @@ const currentYear = new Date().getFullYear();
 
     <img src="/static/images/adb.svg" alt="Autocarros de Braga" class="logo-adb">
 
-    <div class="intro-txt">Estamos a preparar algo novo.
-O nosso site estará disponível brevemente.</div>
+    <div class="intro-txt">Estamos a preparar algo novo.<br>O nosso site estará disponível brevemente.</div>
     <div class="historia-txt">Site em construção</div>
+
+    <div class="countdown-wrap" aria-live="polite">
+      <div class="countdown-label" id="countdown-label">Já falta pouco!</div>
+      <div class="countdown-grid" id="countdown-grid">
+        <div class="countdown-box">
+          <span class="countdown-num" id="cd-days">00</span>
+          <span class="countdown-unit">Dias</span>
+        </div>
+        <span class="countdown-sep">:</span>
+        <div class="countdown-box">
+          <span class="countdown-num" id="cd-hours">00</span>
+          <span class="countdown-unit">Horas</span>
+        </div>
+        <span class="countdown-sep">:</span>
+        <div class="countdown-box">
+          <span class="countdown-num" id="cd-minutes">00</span>
+          <span class="countdown-unit">Min</span>
+        </div>
+        <span class="countdown-sep">:</span>
+        <div class="countdown-box">
+          <span class="countdown-num" id="cd-seconds">00</span>
+          <span class="countdown-unit">Seg</span>
+        </div>
+      </div>
+    </div>
 
     <div class="social-container">
       <span class="siga-nos-label">Siga-nos</span>
 
-      <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" class="social-link">
+      <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener" class="social-link">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"></path></svg>
         Facebook
       </a>
 
-      <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" class="social-link">
+      <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener" class="social-link">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.266.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
         Instagram
       </a>
@@ -202,6 +314,46 @@ O nosso site estará disponível brevemente.</div>
     <div class="copyright-msg">
       &copy; {currentYear} Autocarros de Braga. Todos os direitos reservados.
     </div>
+
+    <script is:inline>
+      // 00:00 de 01/01/2027 (WET - Portugal Continental)
+      const targetTime = new Date('2027-01-01T00:00:00+00:00').getTime();
+
+      const elDays = document.getElementById('cd-days');
+      const elHours = document.getElementById('cd-hours');
+      const elMinutes = document.getElementById('cd-minutes');
+      const elSeconds = document.getElementById('cd-seconds');
+      const elLabel = document.getElementById('countdown-label');
+      const elGrid = document.getElementById('countdown-grid');
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function updateCountdown() {
+        const now = Date.now();
+        const diff = targetTime - now;
+
+        if (diff <= 0) {
+          if (elLabel) elLabel.textContent = 'Chegou o momento!';
+          if (elGrid) elGrid.style.display = 'none';
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        if (elDays) elDays.textContent = pad(days);
+        if (elHours) elHours.textContent = pad(hours);
+        if (elMinutes) elMinutes.textContent = pad(minutes);
+        if (elSeconds) elSeconds.textContent = pad(seconds);
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    </script>
 
   </body>
 </html>
