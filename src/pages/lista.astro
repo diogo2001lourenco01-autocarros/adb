@@ -19,7 +19,6 @@ let maxDate = today;
 
 if (env?.DB) {
   try {
-    // Obter o intervalo de datas com dados disponíveis
     const rangeRow = await env.DB.prepare(`
       SELECT MIN(date) AS min_date, MAX(date) AS max_date
       FROM vehicle_daily_alloc
@@ -42,7 +41,8 @@ if (env?.DB) {
 
     for (const row of rows.results) {
       if (row.line_id === null && busHasLine.has(row.bus_id)) continue;
-      const key = row.line_id !== null ? String(row.line_id) : 'unallocated';
+      if (row.line_id === null) continue;
+      const key = String(row.line_id);
       if (!initialAllocations[key]) initialAllocations[key] = [];
       initialAllocations[key].push({
         busId: row.bus_id,
@@ -96,6 +96,16 @@ function formatPtDate(iso) {
         --text-muted: rgba(255, 255, 255, 0.68);
         --text-dim: rgba(255, 255, 255, 0.42);
         --border-subtle: rgba(255, 255, 255, 0.09);
+
+        /* Cores dos terminais no centro */
+        --term-central: #d62828;
+        --term-agrolongo: #0067b8;
+        --term-raio: #1f9d3a;
+        --term-liberdade: #f28500;
+        --term-norton: #7e42b2;
+        --term-25abril: #f5cb00;
+        --term-atravessam: #1b242c;
+        --term-circulares: #00a3ad;
       }
 
       *, *::before, *::after {
@@ -406,6 +416,23 @@ function formatPtDate(iso) {
         color: var(--text-muted);
       }
 
+      .head-badges {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .day-type-badge {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        background: rgba(255, 255, 255, 0.06);
+        color: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        padding: 5px 12px;
+      }
+
       .alloc-badge-count {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
@@ -509,30 +536,56 @@ function formatPtDate(iso) {
 
       /* Corpo da lista */
       .alloc-body {
-        padding: 12px 0 20px;
+        padding: 12px 0 22px;
         min-height: 220px;
       }
 
-      .category-header {
+      .network-header {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        color: var(--adb-blue-light);
+        font-size: 13px;
+        color: #fff;
         text-transform: uppercase;
-        letter-spacing: 1px;
-        padding: 18px 22px 8px;
-        margin-top: 4px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        margin-bottom: 6px;
+        letter-spacing: 1.2px;
+        padding: 18px 22px 6px;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
       }
-      .category-header:first-child {
+      .network-header:first-child {
         margin-top: 0;
-        padding-top: 8px;
+        padding-top: 10px;
+      }
+      .network-header::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .terminal-header {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: rgba(255, 255, 255, 0.85);
+        padding: 12px 22px 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .terminal-dot {
+        width: 14px;
+        height: 7px;
+        border-radius: 4px;
+        flex-shrink: 0;
+        border: 1px solid rgba(255, 255, 255, 0.18);
       }
 
       .line-row {
-        padding: 8px 22px;
+        padding: 6px 22px;
         display: flex;
-        gap: 14px;
+        gap: 12px;
         align-items: flex-start;
         transition: background 0.15s;
       }
@@ -540,29 +593,35 @@ function formatPtDate(iso) {
         background: rgba(255, 255, 255, 0.025);
       }
 
+      /* Distintivo da linha com a cor do terminal */
       .lr-badge {
         flex-shrink: 0;
-        margin-top: 2px;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 16px;
+        font-size: 13.5px;
+        min-width: 44px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        text-align: center;
         color: #fff;
-        min-width: 48px;
-        text-align: right;
         white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.14);
       }
-      .lr-badge.unallocated {
-        color: rgba(255, 255, 255, 0.45);
+      .lr-badge.text-dark {
+        color: #000000;
+        border-color: rgba(0, 0, 0, 0.15);
       }
 
       .lr-buses {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
+        align-items: center;
       }
 
+      /* Número do veículo (com a cor da série da frota) */
       .bus-badge {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 900;
         color: #fff;
         border-radius: 6px;
@@ -575,6 +634,16 @@ function formatPtDate(iso) {
       .bg-gray { background-color: #6b7280; }
       .bg-blue { background-color: #027cb7; }
       .bg-yellow { background-color: #ffc900; color: #000; }
+
+      /* Classes das cores dos terminais */
+      .term-central { background-color: var(--term-central); }
+      .term-agrolongo { background-color: var(--term-agrolongo); }
+      .term-raio { background-color: var(--term-raio); }
+      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .term-norton { background-color: var(--term-norton); }
+      .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .term-atravessam { background-color: var(--term-atravessam); border-color: rgba(255, 255, 255, 0.25); }
+      .term-circulares { background-color: var(--term-circulares); }
 
       .alloc-empty {
         padding: 48px 24px;
@@ -711,16 +780,20 @@ function formatPtDate(iso) {
         .date-nav {
           max-width: 100%;
         }
+        .network-header {
+          padding: 16px 14px 6px;
+        }
+        .terminal-header {
+          padding: 10px 14px 5px;
+        }
         .line-row {
-          padding: 8px 14px;
+          padding: 6px 14px;
           gap: 10px;
         }
         .lr-badge {
           min-width: 40px;
-          font-size: 14.5px;
-        }
-        .category-header {
-          padding: 16px 14px 6px;
+          font-size: 12.5px;
+          padding: 3px 6px;
         }
         .footer-inner {
           grid-template-columns: 1fr;
@@ -869,7 +942,10 @@ function formatPtDate(iso) {
           <h1>Lista do <span>Dia</span></h1>
           <p>Registo diário dos veículos observados em cada linha.</p>
         </div>
-        <span class="alloc-badge-count" id="alloc-count"></span>
+        <div class="head-badges">
+          <span class="day-type-badge" id="day-type-badge"></span>
+          <span class="alloc-badge-count" id="alloc-count"></span>
+        </div>
       </div>
 
       <section class="lista-card">
@@ -1014,7 +1090,42 @@ function formatPtDate(iso) {
         }
       });
 
-      // ── LISTA DO DIA (SEM MAPA / SEM TEMPO REAL / SEM COPIAR FB) ───
+      // ── DEFINIÇÃO DE TERMINAIS, CORES E LINHAS ─────────────────────
+      const WEEKDAY_DIURNAS = [
+        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [33, 72, 73, 81, 99, 315, 501] },
+        { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [14, 21, 32, 35, 46, 50, 54, 84] },
+        { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 38, 39, 57, 58, 70, 88, 97] },
+        { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [12, 20, 34, 59, 60, 76] },
+        { name: 'Av. General Norton de Matos', className: 'term-norton', darkText: false, lines: [6, 13, 36, 37, 53] },
+        { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [31, 63] },
+        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 9, 19, 24, 45, 80, 90, 95, 96] },
+        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98] },
+      ];
+
+      const WEEKEND_DIURNAS = [
+        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [3, 72, 73, 81, 92, 93, 315] },
+        { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [32, 35, 50] },
+        { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 58] },
+        { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [20, 59, 83] },
+        { name: 'Av. General Norton de Matos', className: 'term-norton', darkText: false, lines: [23, 36] },
+        { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [8, 31] },
+        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 45, 66, 89, 90, 91, 95, 96] },
+        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 74, 87] },
+      ];
+
+      const NOTURNAS = [
+        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
+        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [907, 995] },
+        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [943] },
+      ];
+
+      function isWeekendDate(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        return dow === 0 || dow === 6;
+      }
+
+      // ── LISTA DO DIA ───────────────────────────────────────────────
       let allocations = window.INITIAL_ALLOCATIONS || {};
 
       function sortBusesNumeric(buses) {
@@ -1039,6 +1150,7 @@ function formatPtDate(iso) {
       const picker = document.getElementById('date-picker');
       const prevDayBtn = document.getElementById('prev-day');
       const nextDayBtn = document.getElementById('next-day');
+      const dayTypeBadge = document.getElementById('day-type-badge');
 
       if (window.MIN_DATE) picker.min = window.MIN_DATE;
       picker.max = window.MAX_DATE;
@@ -1083,82 +1195,82 @@ function formatPtDate(iso) {
         }
       }
 
+      function buildBusBadgesHTML(buses) {
+        return sortBusesNumeric(buses).map((b) => {
+          const busNum = Number(b.busId);
+          let bgClass = 'bg-blue';
+          if (!isNaN(busNum)) {
+            if (busNum === 1079 || busNum === 1080 || busNum === 1081) bgClass = 'bg-yellow';
+            else if (busNum >= 423 && busNum <= 429) bgClass = 'bg-gray';
+            else if (busNum <= 899) bgClass = 'bg-red';
+            else if (busNum >= 900 && busNum <= 999) bgClass = 'bg-gray';
+            else if (busNum >= 1000) bgClass = 'bg-blue';
+          }
+          return `<span class="bus-badge ${bgClass}">${b.busId}</span>`;
+        }).join('');
+      }
+
+      function renderSection(title, groups) {
+        let sectionHtml = '';
+        let displayedVehicles = 0;
+
+        for (const group of groups) {
+          const activeRows = [];
+          for (const lineNum of group.lines) {
+            const buses = allocations[String(lineNum)];
+            if (!buses || buses.length === 0) continue; // Omite linhas sem dados
+            displayedVehicles += buses.length;
+            activeRows.push(`
+              <div class="line-row">
+                <span class="lr-badge ${group.className}${group.darkText ? ' text-dark' : ''}">${lineNum}</span>
+                <div class="lr-buses">${buildBusBadgesHTML(buses)}</div>
+              </div>
+            `);
+          }
+
+          if (activeRows.length > 0) {
+            sectionHtml += `
+              <div class="terminal-header">
+                <span class="terminal-dot ${group.className}"></span>
+                <span>${group.name}</span>
+              </div>
+              ${activeRows.join('')}
+            `;
+          }
+        }
+
+        if (!sectionHtml) return { html: '', count: 0 };
+        return {
+          html: `<div class="network-header">${title}</div>${sectionHtml}`,
+          count: displayedVehicles,
+        };
+      }
+
       function renderAlloc() {
         const body = document.getElementById('alloc-body');
-        const keys = Object.keys(allocations);
+        const weekend = isWeekendDate(picker.value);
 
-        if (!keys.length) {
+        if (dayTypeBadge) {
+          dayTypeBadge.textContent = weekend ? 'Fim de Semana' : 'Dias Úteis';
+        }
+
+        const diurnasGroups = weekend ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
+        const diurnasRes = renderSection(
+          weekend ? 'Rede Diurna — Fim de Semana' : 'Rede Diurna — Dias Úteis',
+          diurnasGroups
+        );
+        const noturnasRes = renderSection('Rede Noturna', NOTURNAS);
+
+        const totalShown = diurnasRes.count + noturnasRes.count;
+        document.getElementById('alloc-count').textContent = `${totalShown} veículos`;
+
+        const fullHtml = diurnasRes.html + noturnasRes.html;
+        if (!fullHtml) {
           body.innerHTML = '<div class="alloc-empty">Sem dados registados para este dia.</div>';
-          document.getElementById('alloc-count').textContent = '0 veículos';
           return;
         }
 
-        keys.sort((a, b) => {
-          if (a === 'unallocated') return 1;
-          if (b === 'unallocated') return -1;
-          return Number(a) - Number(b);
-        });
-
-        const totalBuses = keys.reduce((acc, k) => acc + allocations[k].length, 0);
-        document.getElementById('alloc-count').textContent = totalBuses + ' veículos';
-
-        const buildLineRowHTML = (line) => {
-          const buses = sortBusesNumeric(allocations[line]);
-          const isUnalloc = line === 'unallocated';
-          const badgeClass = isUnalloc ? ' unallocated' : '';
-          const lineText = isUnalloc ? '—' : `${line} -`;
-
-          const busHTML = buses.map((b) => {
-            const busNum = Number(b.busId);
-            let bgClass = 'bg-blue';
-            if (!isNaN(busNum)) {
-              if (busNum === 1079 || busNum === 1080 || busNum === 1081) bgClass = 'bg-yellow';
-              else if (busNum >= 423 && busNum <= 429) bgClass = 'bg-gray';
-              else if (busNum <= 899) bgClass = 'bg-red';
-              else if (busNum >= 900 && busNum <= 999) bgClass = 'bg-gray';
-              else if (busNum >= 1000) bgClass = 'bg-blue';
-            }
-            return `<span class="bus-badge ${bgClass}">${b.busId}</span>`;
-          }).join('');
-
-          return `<div class="line-row">
-            <span class="lr-badge${badgeClass}">${lineText}</span>
-            <div class="lr-buses">${busHTML}</div>
-          </div>`;
-        };
-
-        const diurnas = [];
-        const noturnas = [];
-        const outras = [];
-
-        keys.forEach((line) => {
-          const num = Number(line);
-          if (line === 'unallocated') {
-            outras.push(line);
-          } else if (!isNaN(num)) {
-            if (num >= 1 && num <= 501) diurnas.push(line);
-            else if (num >= 900 && num <= 999) noturnas.push(line);
-            else outras.push(line);
-          } else {
-            outras.push(line);
-          }
-        });
-
-        let html = '';
-        if (diurnas.length > 0) {
-          html += `<div class="category-header">Linhas Diurnas</div>`;
-          html += diurnas.map(buildLineRowHTML).join('');
-        }
-        if (noturnas.length > 0) {
-          html += `<div class="category-header">Linhas Noturnas</div>`;
-          html += noturnas.map(buildLineRowHTML).join('');
-        }
-        if (outras.length > 0) {
-          html += `<div class="category-header">Outras</div>`;
-          html += outras.map(buildLineRowHTML).join('');
-        }
-
-        body.innerHTML = html;
+        body.innerHTML = fullHtml;
       }
 
       // Render inicial com os dados SSR
