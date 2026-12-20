@@ -552,53 +552,49 @@ const currentYear = new Date().getFullYear();
       .nav-arrow.prev { left: 12px; }
       .nav-arrow.next { right: 12px; }
 
-      /* Descrição / Ficha Técnica */
+      /* ── FICHA TÉCNICA MINIMALISTA (1 ITEM POR LINHA) ────────────── */
       .meta-panel {
-        padding: 16px 18px 18px;
+        padding: 6px 20px 14px;
         border-top: 1px solid var(--border-subtle);
       }
 
-      /* Linha 1: 5 retângulos (Veículo, Matrícula, Linha, Bandeira, Ref encostada à direita) */
-      .meta-grid-top {
-        display: grid;
-        grid-template-columns: auto auto auto 1fr auto;
-        gap: 8px 10px;
+      .meta-list {
+        display: flex;
+        flex-direction: column;
       }
 
-      .meta-item {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 8px;
-        padding: 8px 11px;
-        min-width: 0;
-      }
-      .meta-item.span-full {
-        grid-column: 1 / -1;
-      }
-      .meta-item.inline-badge {
-        display: flex;
+      .meta-row {
+        display: grid;
+        grid-template-columns: 160px 1fr;
         align-items: center;
-        gap: 8px;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
-      .meta-item.inline-badge .meta-label {
-        margin-bottom: 0;
+      .meta-row:last-child {
+        border-bottom: none;
       }
 
       .meta-label {
-        display: block;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.7px;
+        letter-spacing: 0.8px;
         color: var(--adb-blue-light);
-        margin-bottom: 2px;
+        flex-shrink: 0;
       }
-      .meta-value {
-        display: block;
-        font-size: 13.5px;
-        line-height: 1.3;
+
+      .meta-val {
+        font-size: 14px;
+        line-height: 1.35;
         color: #fff;
+        text-align: left;
         word-break: break-word;
+      }
+
+      .meta-ref {
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
       }
 
       /* ── CHAPA DE MATRÍCULA PORTUGUESA (LARGURA FIXA) ───────────── */
@@ -642,12 +638,12 @@ const currentYear = new Date().getFullYear();
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 0 4px;
+        padding: 0 2px;
         color: #0b0b0b;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
+        font-size: 15px;
         line-height: 1;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
         text-transform: uppercase;
@@ -657,7 +653,7 @@ const currentYear = new Date().getFullYear();
       }
       .pt-plate-fallback {
         display: none;
-        font-size: 13.5px;
+        font-size: 14px;
         color: #fff;
       }
       .pt-plate-fallback.visible {
@@ -718,13 +714,6 @@ const currentYear = new Date().getFullYear();
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
-
-      .meta-row-bottom {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px 10px;
-        margin-top: 8px;
-      }
 
       .empty-state {
         background: var(--bg-surface);
@@ -933,9 +922,6 @@ const currentYear = new Date().getFullYear();
         .mega-highlight {
           grid-column: 1 / -1;
         }
-        .meta-grid-top {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
         .footer-inner {
           grid-template-columns: 1fr 1fr;
         }
@@ -956,16 +942,12 @@ const currentYear = new Date().getFullYear();
           height: 24px;
         }
         .meta-panel {
-          padding: 12px;
+          padding: 4px 14px 10px;
         }
-        .meta-grid-top {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 7px;
-        }
-        .meta-row-bottom {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 7px;
-          margin-top: 7px;
+        .meta-row {
+          grid-template-columns: 128px 1fr;
+          gap: 10px;
+          padding: 8px 0;
         }
         .nav-arrow {
           width: 36px;
@@ -1177,77 +1159,79 @@ const currentYear = new Date().getFullYear();
         </div>
 
         <div class="meta-panel">
-          <!-- Linha 1: 5 retângulos -->
-          <div class="meta-grid-top">
-            <div class="meta-item inline-badge">
-              <span class="meta-label">Veículo</span>
-              <span class="bus-badge" id="meta-veiculo">-</span>
+          <dl class="meta-list">
+            <div class="meta-row">
+              <dt class="meta-label">Veículo</dt>
+              <dd class="meta-val"><span class="bus-badge" id="meta-veiculo">-</span></dd>
             </div>
 
-            <div class="meta-item inline-badge">
-              <span class="meta-label">Matrícula</span>
-              <span class="pt-plate is-empty" id="meta-matricula-plate" aria-label="Matrícula portuguesa">
-                <span class="pt-plate-band" aria-hidden="true">
-                  <svg class="pt-plate-stars" viewBox="0 0 24 24" fill="#FFCC00">
-                    <circle cx="12" cy="3.5" r="1.25" />
-                    <circle cx="16.25" cy="4.64" r="1.25" />
-                    <circle cx="19.36" cy="7.75" r="1.25" />
-                    <circle cx="20.5" cy="12" r="1.25" />
-                    <circle cx="19.36" cy="16.25" r="1.25" />
-                    <circle cx="16.25" cy="19.36" r="1.25" />
-                    <circle cx="12" cy="20.5" r="1.25" />
-                    <circle cx="7.75" cy="19.36" r="1.25" />
-                    <circle cx="4.64" cy="16.25" r="1.25" />
-                    <circle cx="3.5" cy="12" r="1.25" />
-                    <circle cx="4.64" cy="7.75" r="1.25" />
-                    <circle cx="7.75" cy="4.64" r="1.25" />
-                  </svg>
-                  <span class="pt-plate-p">P</span>
+            <div class="meta-row">
+              <dt class="meta-label">Matrícula</dt>
+              <dd class="meta-val">
+                <span class="pt-plate is-empty" id="meta-matricula-plate" aria-label="Matrícula portuguesa">
+                  <span class="pt-plate-band" aria-hidden="true">
+                    <svg class="pt-plate-stars" viewBox="0 0 24 24" fill="#FFCC00">
+                      <circle cx="12" cy="3.5" r="1.25" />
+                      <circle cx="16.25" cy="4.64" r="1.25" />
+                      <circle cx="19.36" cy="7.75" r="1.25" />
+                      <circle cx="20.5" cy="12" r="1.25" />
+                      <circle cx="19.36" cy="16.25" r="1.25" />
+                      <circle cx="16.25" cy="19.36" r="1.25" />
+                      <circle cx="12" cy="20.5" r="1.25" />
+                      <circle cx="7.75" cy="19.36" r="1.25" />
+                      <circle cx="4.64" cy="16.25" r="1.25" />
+                      <circle cx="3.5" cy="12" r="1.25" />
+                      <circle cx="4.64" cy="7.75" r="1.25" />
+                      <circle cx="7.75" cy="4.64" r="1.25" />
+                    </svg>
+                    <span class="pt-plate-p">P</span>
+                  </span>
+                  <span class="pt-plate-text" id="meta-matricula">-</span>
                 </span>
-                <span class="pt-plate-text" id="meta-matricula">-</span>
-              </span>
-              <span class="pt-plate-fallback visible" id="meta-matricula-fallback">-</span>
+                <span class="pt-plate-fallback visible" id="meta-matricula-fallback">-</span>
+              </dd>
             </div>
 
-            <div class="meta-item inline-badge">
-              <span class="meta-label">Linha</span>
-              <span class="lr-badge" id="meta-linha">-</span>
+            <div class="meta-row">
+              <dt class="meta-label">Linha</dt>
+              <dd class="meta-val"><span class="lr-badge" id="meta-linha">-</span></dd>
             </div>
 
-            <div class="meta-item">
-              <span class="meta-label">Bandeira</span>
-              <span class="meta-value" id="meta-bandeira">-</span>
+            <div class="meta-row">
+              <dt class="meta-label">Bandeira</dt>
+              <dd class="meta-val" id="meta-bandeira">-</dd>
             </div>
 
-            <div class="meta-item">
-              <span class="meta-label">Ref</span>
-              <span class="meta-value" id="meta-ref">-</span>
+            <div class="meta-row">
+              <dt class="meta-label">Local</dt>
+              <dd class="meta-val" id="meta-local">-</dd>
             </div>
-          </div>
 
-          <!-- Linhas 2, 3 e 4 -->
-          <div class="meta-row-bottom">
-            <div class="meta-item">
-              <span class="meta-label">Local</span>
-              <span class="meta-value" id="meta-local">-</span>
+            <div class="meta-row">
+              <dt class="meta-label">Paragens visíveis</dt>
+              <dd class="meta-val" id="meta-paragens">-</dd>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">Paragens visíveis</span>
-              <span class="meta-value" id="meta-paragens">-</span>
+
+            <div class="meta-row">
+              <dt class="meta-label">Observações</dt>
+              <dd class="meta-val" id="meta-observacoes">-</dd>
             </div>
-            <div class="meta-item span-full">
-              <span class="meta-label">Observações</span>
-              <span class="meta-value" id="meta-observacoes">-</span>
+
+            <div class="meta-row">
+              <dt class="meta-label">Data de captura</dt>
+              <dd class="meta-val" id="meta-captura">-</dd>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">Data de captura</span>
-              <span class="meta-value" id="meta-captura">-</span>
+
+            <div class="meta-row">
+              <dt class="meta-label">Data de entrada</dt>
+              <dd class="meta-val" id="meta-adicao">-</dd>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">Data de entrada</span>
-              <span class="meta-value" id="meta-adicao">-</span>
+
+            <div class="meta-row">
+              <dt class="meta-label">Ref</dt>
+              <dd class="meta-val meta-ref" id="meta-ref">-</dd>
             </div>
-          </div>
+          </dl>
         </div>
       </article>
     </main>
