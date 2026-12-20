@@ -601,10 +601,11 @@ const currentYear = new Date().getFullYear();
         word-break: break-word;
       }
 
-      /* ── CHAPA DE MATRÍCULA PORTUGUESA ──────────────────────────── */
+      /* ── CHAPA DE MATRÍCULA PORTUGUESA (LARGURA FIXA) ───────────── */
       .pt-plate {
         display: inline-flex;
         align-items: stretch;
+        width: 104px;
         height: 24px;
         background: #ffffff;
         border: 1.5px solid #0a0a0a;
@@ -637,15 +638,17 @@ const currentYear = new Date().getFullYear();
         letter-spacing: 0;
       }
       .pt-plate-text {
+        flex: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 0 7px;
+        padding: 0 4px;
         color: #0b0b0b;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         line-height: 1;
-        letter-spacing: 0.7px;
+        letter-spacing: 0.5px;
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
         text-transform: uppercase;
       }
