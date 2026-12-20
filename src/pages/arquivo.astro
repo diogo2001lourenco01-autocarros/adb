@@ -558,10 +558,10 @@ const currentYear = new Date().getFullYear();
         border-top: 1px solid var(--border-subtle);
       }
 
-      /* Linha 1: 4 retângulos (Veículo, Linha, Bandeira, Ref encostada à direita) */
+      /* Linha 1: 5 retângulos (Veículo, Matrícula, Linha, Bandeira, Ref encostada à direita) */
       .meta-grid-top {
         display: grid;
-        grid-template-columns: auto auto 1fr auto;
+        grid-template-columns: auto auto auto 1fr auto;
         gap: 8px 10px;
       }
 
@@ -599,6 +599,66 @@ const currentYear = new Date().getFullYear();
         line-height: 1.3;
         color: #fff;
         word-break: break-word;
+      }
+
+      /* ── CHAPA DE MATRÍCULA PORTUGUESA ──────────────────────────── */
+      .pt-plate {
+        display: inline-flex;
+        align-items: stretch;
+        height: 24px;
+        background: #ffffff;
+        border: 1.5px solid #0a0a0a;
+        border-radius: 4px;
+        overflow: hidden;
+        flex-shrink: 0;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        user-select: text;
+      }
+      .pt-plate-band {
+        width: 14px;
+        background: #003399;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 1px 1.5px;
+        flex-shrink: 0;
+      }
+      .pt-plate-stars {
+        width: 11px;
+        height: 11px;
+        display: block;
+      }
+      .pt-plate-p {
+        color: #ffffff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 8px;
+        line-height: 1;
+        letter-spacing: 0;
+      }
+      .pt-plate-text {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 7px;
+        color: #0b0b0b;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        letter-spacing: 0.7px;
+        white-space: nowrap;
+        text-transform: uppercase;
+      }
+      .pt-plate.is-empty {
+        display: none;
+      }
+      .pt-plate-fallback {
+        display: none;
+        font-size: 13.5px;
+        color: #fff;
+      }
+      .pt-plate-fallback.visible {
+        display: inline-block;
       }
 
       /* ── BADGES UNIFORMIZADOS COM A LISTA DO DIA ─────────────────── */
@@ -870,6 +930,9 @@ const currentYear = new Date().getFullYear();
         .mega-highlight {
           grid-column: 1 / -1;
         }
+        .meta-grid-top {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
         .footer-inner {
           grid-template-columns: 1fr 1fr;
         }
@@ -1074,7 +1137,7 @@ const currentYear = new Date().getFullYear();
           <input
             type="search"
             id="archive-search"
-            placeholder="Pesquisar por veículo, linha, local, ref, observações..."
+            placeholder="Pesquisar por veículo, matrícula, linha, local, ref, observações..."
             autocomplete="off"
             aria-label="Pesquisar no arquivo fotográfico"
           />
@@ -1111,20 +1174,48 @@ const currentYear = new Date().getFullYear();
         </div>
 
         <div class="meta-panel">
-          <!-- Linha 1: 4 retângulos -->
+          <!-- Linha 1: 5 retângulos -->
           <div class="meta-grid-top">
             <div class="meta-item inline-badge">
               <span class="meta-label">Veículo</span>
               <span class="bus-badge" id="meta-veiculo">-</span>
             </div>
+
+            <div class="meta-item inline-badge">
+              <span class="meta-label">Matrícula</span>
+              <span class="pt-plate is-empty" id="meta-matricula-plate" aria-label="Matrícula portuguesa">
+                <span class="pt-plate-band" aria-hidden="true">
+                  <svg class="pt-plate-stars" viewBox="0 0 24 24" fill="#FFCC00">
+                    <circle cx="12" cy="3.5" r="1.25" />
+                    <circle cx="16.25" cy="4.64" r="1.25" />
+                    <circle cx="19.36" cy="7.75" r="1.25" />
+                    <circle cx="20.5" cy="12" r="1.25" />
+                    <circle cx="19.36" cy="16.25" r="1.25" />
+                    <circle cx="16.25" cy="19.36" r="1.25" />
+                    <circle cx="12" cy="20.5" r="1.25" />
+                    <circle cx="7.75" cy="19.36" r="1.25" />
+                    <circle cx="4.64" cy="16.25" r="1.25" />
+                    <circle cx="3.5" cy="12" r="1.25" />
+                    <circle cx="4.64" cy="7.75" r="1.25" />
+                    <circle cx="7.75" cy="4.64" r="1.25" />
+                  </svg>
+                  <span class="pt-plate-p">P</span>
+                </span>
+                <span class="pt-plate-text" id="meta-matricula">-</span>
+              </span>
+              <span class="pt-plate-fallback visible" id="meta-matricula-fallback">-</span>
+            </div>
+
             <div class="meta-item inline-badge">
               <span class="meta-label">Linha</span>
               <span class="lr-badge" id="meta-linha">-</span>
             </div>
+
             <div class="meta-item">
               <span class="meta-label">Bandeira</span>
               <span class="meta-value" id="meta-bandeira">-</span>
             </div>
+
             <div class="meta-item">
               <span class="meta-label">Ref</span>
               <span class="meta-value" id="meta-ref">-</span>
@@ -1397,8 +1488,12 @@ const currentYear = new Date().getFullYear();
       const lbNext = document.getElementById('lb-next');
       const lbWrap = document.getElementById('lb-wrap');
 
+      const plateWrap = document.getElementById('meta-matricula-plate');
+      const plateFallback = document.getElementById('meta-matricula-fallback');
+
       const fields = {
         veiculo: document.getElementById('meta-veiculo'),
+        matricula: document.getElementById('meta-matricula'),
         linha: document.getElementById('meta-linha'),
         bandeira: document.getElementById('meta-bandeira'),
         local: document.getElementById('meta-local'),
@@ -1408,6 +1503,33 @@ const currentYear = new Date().getFullYear();
         dataCaptura: document.getElementById('meta-captura'),
         dataAdicao: document.getElementById('meta-adicao'),
       };
+
+      function buildPlateHTML(matricula) {
+        const clean = (matricula ?? '').trim();
+        if (!clean || clean === '-') return '';
+        return `
+          <span class="pt-plate" aria-label="Matrícula ${clean}">
+            <span class="pt-plate-band" aria-hidden="true">
+              <svg class="pt-plate-stars" viewBox="0 0 24 24" fill="#FFCC00">
+                <circle cx="12" cy="3.5" r="1.25" />
+                <circle cx="16.25" cy="4.64" r="1.25" />
+                <circle cx="19.36" cy="7.75" r="1.25" />
+                <circle cx="20.5" cy="12" r="1.25" />
+                <circle cx="19.36" cy="16.25" r="1.25" />
+                <circle cx="16.25" cy="19.36" r="1.25" />
+                <circle cx="12" cy="20.5" r="1.25" />
+                <circle cx="7.75" cy="19.36" r="1.25" />
+                <circle cx="4.64" cy="16.25" r="1.25" />
+                <circle cx="3.5" cy="12" r="1.25" />
+                <circle cx="4.64" cy="7.75" r="1.25" />
+                <circle cx="7.75" cy="4.64" r="1.25" />
+              </svg>
+              <span class="pt-plate-p">P</span>
+            </span>
+            <span class="pt-plate-text">${clean}</span>
+          </span>
+        `;
+      }
 
       function renderSearchResults() {
         if (!searchInput || !searchResults) return;
@@ -1427,6 +1549,7 @@ const currentYear = new Date().getFullYear();
             const haystack = normalizeSearch([
               item.ref,
               item.veiculo,
+              item.matricula,
               item.linha,
               item.bandeira,
               item.local,
@@ -1444,12 +1567,14 @@ const currentYear = new Date().getFullYear();
           searchResults.innerHTML = matches.slice(0, 20).map(({ item, idx }) => {
             const fuelCls = getFuelClass(item.veiculo);
             const lineCls = getLineBadgeClass(item.linha);
+            const plateHtml = buildPlateHTML(item.matricula);
             return `
               <button type="button" class="search-result-item" data-index="${idx}">
                 <img src="${item.src}" alt="Ref ${item.ref}" class="search-thumb" loading="lazy" />
                 <div class="search-meta">
                   <div class="search-meta-top">
                     <span class="bus-badge ${fuelCls}">${item.veiculo}</span>
+                    ${plateHtml}
                     <span class="lr-badge ${lineCls}">${item.linha}</span>
                     <span class="search-ref">${item.ref}</span>
                   </div>
@@ -1498,6 +1623,7 @@ const currentYear = new Date().getFullYear();
         const item = fotos[currentIndex];
         const fuelCls = getFuelClass(item.veiculo);
         const lineCls = getLineBadgeClass(item.linha);
+        const plateHtml = buildPlateHTML(item.matricula);
 
         if (lbImg) {
           lbImg.src = item.src;
@@ -1507,6 +1633,7 @@ const currentYear = new Date().getFullYear();
         if (lbCaption) {
           lbCaption.innerHTML =
             `<span>Veículo <span class="bus-badge ${fuelCls}">${item.veiculo}</span></span>` +
+            (plateHtml ? plateHtml : '') +
             `<span>·</span>` +
             `<span>Linha <span class="lr-badge ${lineCls}">${item.linha}</span></span>` +
             `<span>· ${item.bandeira} · ${item.local}</span>`;
@@ -1543,6 +1670,17 @@ const currentYear = new Date().getFullYear();
           fields.veiculo.textContent = item.veiculo || '-';
           fields.veiculo.className = `bus-badge ${getFuelClass(item.veiculo)}`.trim();
         }
+
+        const matVal = (item.matricula || '').trim();
+        if (matVal && matVal !== '-') {
+          if (fields.matricula) fields.matricula.textContent = matVal;
+          plateWrap?.classList.remove('is-empty');
+          plateFallback?.classList.remove('visible');
+        } else {
+          plateWrap?.classList.add('is-empty');
+          plateFallback?.classList.add('visible');
+        }
+
         if (fields.linha) {
           fields.linha.textContent = item.linha || '-';
           fields.linha.className = `lr-badge ${getLineBadgeClass(item.linha)}`.trim();
@@ -1588,6 +1726,7 @@ const currentYear = new Date().getFullYear();
               src: `/static/images/fotos/${withPrefix}.jpg`,
               ref: rawCode || '-',
               veiculo: rowObj['veiculo'] || '-',
+              matricula: rowObj['matricula'] || '-',
               linha: rowObj['linha'] || '-',
               bandeira: rowObj['bandeira'] || '-',
               local: rowObj['local'] || '-',
