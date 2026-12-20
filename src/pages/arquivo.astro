@@ -1,0 +1,1058 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import '@/styles/globals.css';
+
+const currentYear = new Date().getFullYear();
+
+// Caminhos para a pasta de fotos e CSV
+const fotosDir = path.join(process.cwd(), 'public', 'static', 'images', 'fotos');
+const csvPath = path.join(fotosDir, 'Fotografias AdB.csv');
+
+function normalizeKey(str = '') {
+  return str
+    .replace(/^\uFEFF/, '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function parseCSVLine(line, delimiter) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function formatObs(val) {
+  const clean = (val ?? '').trim();
+  const lower = clean.toLowerCase();
+  if (!clean || lower === 'nenhum' || lower === 'nenhuma') return '-';
+  return clean;
+}
+
+let fotos = [];
+
+try {
+  // Ler ficheiros de imagem existentes na pasta
+  const imageFiles = fs.existsSync(fotosDir)
+    ? fs
+        .readdirSync(fotosDir)
+        .filter((f) => /\.(png|jpe?g|webp|gif)$/i.test(f))
+        .sort()
+    : [];
+
+  const fileMap = new Map();
+  for (const file of imageFiles) {
+    fileMap.set(file.toLowerCase(), file);
+    fileMap.set(path.parse(file).name.toLowerCase(), file);
+  }
+
+  if (fs.existsSync(csvPath)) {
+    const raw = fs.readFileSync(csvPath, 'utf-8').replace(/^\uFEFF/, '');
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+
+    if (lines.length >= 2) {
+      // Deteta automaticamente se o Excel exportou com ';' ou ','
+      const delimiter = lines[0].includes(';') ? ';' : ',';
+      const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
+
+      const getField = (rowObj, candidates) => {
+        for (const c of candidates) {
+          const val = rowObj[normalizeKey(c)];
+          if (val !== undefined && val !== '') return val;
+        }
+        return '';
+      };
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i], delimiter);
+        const rowObj = {};
+        headers.forEach((h, idx) => {
+          rowObj[h] = (cols[idx] ?? '').trim();
+        });
+
+        const ficheiroRaw = getField(rowObj, ['ficheiro', 'arquivo', 'imagem', 'nome do ficheiro', 'foto', 'file']);
+        if (!ficheiroRaw) continue;
+
+        const baseName = path.basename(ficheiroRaw).toLowerCase();
+        const stemName = path.parse(baseName).name.toLowerCase();
+        const matchedFile = fileMap.get(baseName) || fileMap.get(stemName) || ficheiroRaw;
+
+        const dataVal = getField(rowObj, ['data', 'data de captura', 'data captura']);
+
+        fotos.push({
+          src: `/static/images/fotos/${matchedFile}`,
+          ficheiro: matchedFile,
+          veiculo: getField(rowObj, ['veiculo', 'autocarro', 'carro', 'numero']) || '-',
+          linha: getField(rowObj, ['linha', 'carreira']) || '-',
+          bandeira: getField(rowObj, ['bandeira', 'destino', 'indicador']) || '-',
+          local: getField(rowObj, ['local', 'localizacao', 'sitio']) || '-',
+          data: dataVal || '-',
+          observacoes: formatObs(getField(rowObj, ['observacoes', 'observacao', 'obs', 'notas'])),
+          paragensVisiveis: getField(rowObj, ['paragens visiveis', 'paragensvisiveis', 'paragens']) || '-',
+          dataCaptura: getField(rowObj, ['data de captura', 'data captura', 'captura']) || dataVal || '-',
+          dataAdicao: getField(rowObj, ['data de adicao', 'data adicao', 'publicacao', 'data de publicacao', 'adicao']) || '-',
+        });
+      }
+    }
+  }
+} catch (err) {
+  console.error('Erro ao ler Fotografias AdB.csv:', err);
+}
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Arquivo Fotográfico — Autocarros de Braga</title>
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.42);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.68);
+        --text-dim: rgba(255, 255, 255, 0.42);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 200;
+        background: rgba(13, 25, 36, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .header-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        flex-shrink: 0;
+      }
+      .brand img {
+        height: 38px;
+        width: auto;
+        display: block;
+      }
+
+      .desktop-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .nav-item {
+        position: relative;
+      }
+
+      .nav-link,
+      .nav-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: none;
+        border: 1px solid transparent;
+        color: rgba(255, 255, 255, 0.88);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+      }
+      .nav-link:hover,
+      .nav-link.active,
+      .nav-trigger:hover,
+      .nav-trigger[aria-expanded='true'] {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+
+      .chevron {
+        transition: transform 0.2s ease;
+      }
+      .nav-trigger[aria-expanded='true'] .chevron {
+        transform: rotate(180deg);
+      }
+
+      .header-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--adb-blue);
+        color: #fff;
+        text-decoration: none;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        transition: filter 0.15s, transform 0.15s;
+      }
+      .header-cta:hover {
+        filter: brightness(1.12);
+        transform: translateY(-1px);
+      }
+
+      .mobile-menu-btn {
+        display: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .mobile-menu-btn:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+      }
+
+      /* ── SUPER MENU (DESKTOP) ────────────────────────────────────── */
+      .mega-menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        background: #0f1e2c;
+        border-bottom: 1px solid var(--border-subtle);
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      }
+      .mega-menu.open {
+        display: block;
+        animation: slideDown 0.18s ease-out;
+      }
+      @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .mega-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 28px 24px 32px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr) 260px;
+        gap: 28px;
+      }
+
+      .mega-col h4 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: var(--adb-blue-light);
+        margin-bottom: 12px;
+      }
+
+      .mega-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .mega-list a {
+        display: block;
+        padding: 8px 10px;
+        margin: 0 -10px;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: background 0.15s;
+      }
+      .mega-list a:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .mega-link-title {
+        display: block;
+        font-size: 14px;
+        color: #fff;
+        margin-bottom: 2px;
+      }
+      .mega-link-desc {
+        display: block;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+
+      .mega-highlight {
+        background: linear-gradient(145deg, rgba(2, 124, 183, 0.22), rgba(13, 25, 36, 0.9));
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .mega-highlight span {
+        font-family: 'DINBlack';
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--adb-blue-light);
+      }
+      .mega-highlight p {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .mega-highlight a {
+        color: #fff;
+        font-family: 'DINBlack';
+        font-size: 13px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mega-highlight a:hover {
+        color: var(--adb-blue-light);
+      }
+
+      /* ── DRAWER MOBILE ───────────────────────────────────────────── */
+      .mobile-drawer {
+        display: none;
+        position: fixed;
+        inset: 68px 0 0 0;
+        background: rgba(9, 17, 25, 0.98);
+        backdrop-filter: blur(12px);
+        z-index: 190;
+        overflow-y: auto;
+        padding: 20px 20px 40px;
+      }
+      .mobile-drawer.open {
+        display: block;
+      }
+      .mobile-section {
+        margin-bottom: 22px;
+      }
+      .mobile-section-title {
+        font-family: 'DINBlack';
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.1px;
+        color: var(--adb-blue-light);
+        margin-bottom: 10px;
+        padding-left: 8px;
+      }
+      .mobile-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 12px;
+        border-radius: 10px;
+        color: #fff;
+        text-decoration: none;
+        font-size: 15px;
+        border: 1px solid transparent;
+        margin-bottom: 4px;
+      }
+      .mobile-link:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+      }
+
+      /* ── ARQUIVO FOTOGRÁFICO ─────────────────────────────────────── */
+      .archive-main {
+        max-width: 1060px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 40px 24px 64px;
+        flex: 1;
+      }
+
+      .archive-head {
+        margin-bottom: 24px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .archive-head h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: clamp(26px, 4vw, 34px);
+        margin-bottom: 4px;
+      }
+      .archive-head h1 span {
+        color: var(--adb-blue);
+      }
+      .archive-head p {
+        font-size: 15px;
+        color: var(--text-muted);
+      }
+
+      .photo-counter {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        padding: 6px 14px;
+        border-radius: 999px;
+      }
+
+      .viewer-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+
+      .photo-stage {
+        position: relative;
+        background: #09121a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 280px;
+        max-height: 70vh;
+        overflow: hidden;
+      }
+
+      .photo-stage img {
+        display: block;
+        max-width: 100%;
+        max-height: 70vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+      }
+
+      .nav-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: rgba(13, 25, 36, 0.78);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        z-index: 10;
+      }
+      .nav-arrow:hover:not(:disabled) {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+        transform: translateY(-50%) scale(1.06);
+      }
+      .nav-arrow:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .nav-arrow.prev { left: 16px; }
+      .nav-arrow.next { right: 16px; }
+
+      /* Descrição / Ficha Técnica */
+      .meta-panel {
+        padding: 24px 26px 28px;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px 20px;
+      }
+
+      .meta-item {
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .meta-item.full {
+        grid-column: 1 / -1;
+      }
+
+      .meta-label {
+        display: block;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        margin-bottom: 4px;
+      }
+      .meta-value {
+        display: block;
+        font-size: 15px;
+        line-height: 1.45;
+        color: #fff;
+        word-break: break-word;
+      }
+
+      .empty-state {
+        background: var(--bg-surface);
+        border: 1px dashed var(--adb-blue-border);
+        border-radius: 16px;
+        padding: 48px 24px;
+        text-align: center;
+        color: var(--text-muted);
+      }
+
+      /* ── RODAPÉ ──────────────────────────────────────────────────── */
+      .site-footer {
+        background: #09121a;
+        border-top: 1px solid var(--border-subtle);
+        margin-top: auto;
+      }
+
+      .footer-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 24px 28px;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        gap: 32px;
+      }
+
+      .footer-brand img {
+        height: 28px;
+        width: auto;
+        margin-bottom: 12px;
+      }
+      .footer-slogan {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        color: var(--adb-blue);
+        margin-bottom: 8px;
+      }
+      .footer-desc {
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--text-dim);
+        max-width: 340px;
+      }
+
+      .footer-col h4 {
+        font-family: 'DINBlack';
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.72);
+        margin-bottom: 12px;
+      }
+      .footer-col ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .footer-col a {
+        color: var(--text-dim);
+        text-decoration: none;
+        font-size: 13.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: color 0.15s;
+      }
+      .footer-col a:hover {
+        color: #fff;
+      }
+      .footer-col svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .footer-bottom {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 18px 24px 24px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+      .credits strong {
+        color: rgba(255, 255, 255, 0.72);
+        font-family: 'DINMedium';
+      }
+
+      /* ── RESPONSIVO ──────────────────────────────────────────────── */
+      @media (max-width: 960px) {
+        .mega-inner {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .mega-highlight {
+          grid-column: 1 / -1;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .desktop-nav,
+        .header-cta {
+          display: none;
+        }
+        .mobile-menu-btn {
+          display: flex;
+        }
+        .meta-grid {
+          grid-template-columns: 1fr;
+        }
+        .nav-arrow {
+          width: 40px;
+          height: 40px;
+        }
+        .nav-arrow.prev { left: 10px; }
+        .nav-arrow.next { right: 10px; }
+        .footer-inner {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .footer-bottom {
+          flex-direction: column;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+        </a>
+
+        <nav class="desktop-nav" aria-label="Navegação principal">
+          <div class="nav-item">
+            <button
+              type="button"
+              class="nav-trigger"
+              id="mega-trigger"
+              aria-expanded="false"
+              aria-controls="mega-menu"
+            >
+              Explorar
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </div>
+          <a href="/mapa" class="nav-link">Mapa</a>
+          <a href="/linhas" class="nav-link">Linhas</a>
+          <a href="/arquivo" class="nav-link active">Arquivo</a>
+        </nav>
+
+        <a href="/mapa" class="header-cta">
+          Lista do Dia
+        </a>
+
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
+          <svg id="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg id="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- SUPER MENU (DESKTOP) -->
+      <div class="mega-menu" id="mega-menu" role="region" aria-label="Super menu">
+        <div class="mega-inner">
+          <div class="mega-col">
+            <h4>Operação & Frota</h4>
+            <ul class="mega-list">
+              <li>
+                <a href="/mapa">
+                  <span class="mega-link-title">Consultar Lista do Dia</span>
+                  <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
+                </a>
+              </li>
+              <li>
+                <a href="/linhas">
+                  <span class="mega-link-title">Consultar Linhas</span>
+                  <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mega-col">
+            <h4>Comunidade & Memória</h4>
+            <ul class="mega-list">
+              <li>
+                <a href="/arquivo">
+                  <span class="mega-link-title">Ver Arquivo Fotográfico</span>
+                  <span class="mega-link-desc">Registos históricos e frota atual</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Facebook Oficial</span>
+                  <span class="mega-link-desc">Novidades e partilhas da página</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mega-col">
+            <h4>Redes & Recursos</h4>
+            <ul class="mega-list">
+              <li>
+                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Instagram</span>
+                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
+                </a>
+              </li>
+              <li>
+                <a href="/adp">
+                  <span class="mega-link-title">Tempo Real Porto (Teste)</span>
+                  <span class="mega-link-desc">Acesso ao módulo independente STCP</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mega-highlight">
+            <div>
+              <span>Em destaque</span>
+              <p>Explora a rede de Braga com dados organizados por linha, veículo e registos fotográficos da cidade.</p>
+            </div>
+            <a href="/mapa">Aceder ao mapa →</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- DRAWER MOBILE -->
+    <div class="mobile-drawer" id="mobile-drawer">
+      <div class="mobile-section">
+        <div class="mobile-section-title">Funcionalidades</div>
+        <a href="/mapa" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
+        <a href="/linhas" class="mobile-link">Consultar Linhas <span>→</span></a>
+        <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
+      </div>
+      <div class="mobile-section">
+        <div class="mobile-section-title">Mais</div>
+        <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener" class="mobile-link">Facebook <span>↗</span></a>
+        <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener" class="mobile-link">Instagram <span>↗</span></a>
+        <a href="/adp" class="mobile-link">Tempo Real Porto (Teste) <span>→</span></a>
+      </div>
+    </div>
+
+    <!-- ── CONTEÚDO DO ARQUIVO ───────────────────────────────────── -->
+    <main class="archive-main">
+      <div class="archive-head">
+        <div>
+          <h1>Arquivo <span>Fotográfico</span></h1>
+          <p>Registos da frota e da rede dos Autocarros de Braga.</p>
+        </div>
+        {fotos.length > 0 && (
+          <div class="photo-counter" id="photo-counter">1 / {fotos.length}</div>
+        )}
+      </div>
+
+      {fotos.length === 0 ? (
+        <div class="empty-state">
+          <p>Nenhuma fotografia encontrada em <code>/static/images/fotos/Fotografias AdB.csv</code>.</p>
+        </div>
+      ) : (
+        <article class="viewer-card">
+          <div class="photo-stage">
+            <button type="button" class="nav-arrow prev" id="btn-prev" aria-label="Fotografia anterior">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <img
+              id="current-photo"
+              src={fotos[0].src}
+              alt={`Veículo ${fotos[0].veiculo} — Linha ${fotos[0].linha}`}
+            />
+
+            <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="meta-panel">
+            <div class="meta-grid">
+              <div class="meta-item">
+                <span class="meta-label">Veículo</span>
+                <span class="meta-value" id="meta-veiculo">{fotos[0].veiculo}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Linha</span>
+                <span class="meta-value" id="meta-linha">{fotos[0].linha}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Bandeira</span>
+                <span class="meta-value" id="meta-bandeira">{fotos[0].bandeira}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Local</span>
+                <span class="meta-value" id="meta-local">{fotos[0].local}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Data</span>
+                <span class="meta-value" id="meta-data">{fotos[0].data}</span>
+              </div>
+              <div class="meta-item full">
+                <span class="meta-label">Observações</span>
+                <span class="meta-value" id="meta-observacoes">{fotos[0].observacoes}</span>
+              </div>
+              <div class="meta-item full">
+                <span class="meta-label">Paragens visíveis</span>
+                <span class="meta-value" id="meta-paragens">{fotos[0].paragensVisiveis}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Data de captura</span>
+                <span class="meta-value" id="meta-captura">{fotos[0].dataCaptura}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Data de adição</span>
+                <span class="meta-value" id="meta-adicao">{fotos[0].dataAdicao}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      )}
+    </main>
+
+    <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          <div class="footer-slogan">A cidade passa por aqui.</div>
+          <p class="footer-desc">
+            Projeto independente dedicado à rede de transportes urbanos e à frota de autocarros de Braga.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Navegação</h4>
+          <ul>
+            <li><a href="/mapa">Consultar Lista do Dia</a></li>
+            <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
+            <li><a href="/linhas">Consultar Linhas</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Siga-nos</h4>
+          <ul>
+            <li>
+              <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"></path></svg>
+                Facebook
+              </a>
+            </li>
+            <li>
+              <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.266.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
+                Instagram
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; {currentYear} Autocarros de Braga. Todos os direitos reservados.</span>
+        <span class="credits">Desenvolvido por <strong>Equipa Autocarros de Braga</strong> · A cidade passa por aqui.</span>
+      </div>
+    </footer>
+
+    <script is:inline define:vars={{ fotos }}>
+      // Super Menu (Desktop)
+      const megaTrigger = document.getElementById('mega-trigger');
+      const megaMenu = document.getElementById('mega-menu');
+
+      function setMegaOpen(open) {
+        megaMenu?.classList.toggle('open', open);
+        megaTrigger?.setAttribute('aria-expanded', String(open));
+      }
+
+      megaTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMegaOpen(!megaMenu.classList.contains('open'));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (megaMenu?.classList.contains('open') && !megaMenu.contains(e.target) && e.target !== megaTrigger) {
+          setMegaOpen(false);
+        }
+      });
+
+      // Menu Expansível (Mobile)
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      const iconOpen = document.getElementById('icon-open');
+      const iconClose = document.getElementById('icon-close');
+
+      function setMobileOpen(open) {
+        mobileDrawer?.classList.toggle('open', open);
+        mobileBtn?.setAttribute('aria-expanded', String(open));
+        if (iconOpen) iconOpen.style.display = open ? 'none' : '';
+        if (iconClose) iconClose.style.display = open ? '' : 'none';
+        document.body.style.overflow = open ? 'hidden' : '';
+      }
+
+      mobileBtn?.addEventListener('click', () => {
+        setMobileOpen(!mobileDrawer.classList.contains('open'));
+      });
+
+      // Navegação entre fotografias
+      let currentIndex = 0;
+      const imgEl = document.getElementById('current-photo');
+      const counterEl = document.getElementById('photo-counter');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+
+      const fields = {
+        veiculo: document.getElementById('meta-veiculo'),
+        linha: document.getElementById('meta-linha'),
+        bandeira: document.getElementById('meta-bandeira'),
+        local: document.getElementById('meta-local'),
+        data: document.getElementById('meta-data'),
+        observacoes: document.getElementById('meta-observacoes'),
+        paragensVisiveis: document.getElementById('meta-paragens'),
+        dataCaptura: document.getElementById('meta-captura'),
+        dataAdicao: document.getElementById('meta-adicao'),
+      };
+
+      function showPhoto(index) {
+        if (!fotos.length) return;
+        currentIndex = (index + fotos.length) % fotos.length;
+        const item = fotos[currentIndex];
+
+        if (imgEl) {
+          imgEl.src = item.src;
+          imgEl.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
+        }
+        if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${fotos.length}`;
+
+        for (const [key, el] of Object.entries(fields)) {
+          if (el) el.textContent = item[key] || '-';
+        }
+      }
+
+      btnPrev?.addEventListener('click', () => showPhoto(currentIndex - 1));
+      btnNext?.addEventListener('click', () => showPhoto(currentIndex + 1));
+
+      if (fotos.length <= 1) {
+        if (btnPrev) btnPrev.disabled = true;
+        if (btnNext) btnNext.disabled = true;
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          setMegaOpen(false);
+          setMobileOpen(false);
+        } else if (e.key === 'ArrowLeft' && fotos.length > 1) {
+          showPhoto(currentIndex - 1);
+        } else if (e.key === 'ArrowRight' && fotos.length > 1) {
+          showPhoto(currentIndex + 1);
+        }
+      });
+    </script>
+  </body>
+</html>
