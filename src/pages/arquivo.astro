@@ -1463,6 +1463,21 @@ const currentYear = new Date().getFullYear();
         return clean;
       }
 
+      function parsePtDateToMs(dateStr = '') {
+        const clean = String(dateStr).trim();
+        const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+        if (!match) return 0;
+        let [, day, month, year] = match;
+        let y = Number(year);
+        if (y < 100) y += 2000;
+        return Date.UTC(y, Number(month) - 1, Number(day));
+      }
+
+      function parseNumeric(val = '') {
+        const num = parseInt(String(val).replace(/\D/g, ''), 10);
+        return Number.isNaN(num) ? Number.MAX_SAFE_INTEGER : num;
+      }
+
       let fotos = [];
       let currentIndex = 0;
 
@@ -1736,6 +1751,20 @@ const currentYear = new Date().getFullYear();
               dataAdicao: rowObj['publicacaosite'] || '-',
             });
           }
+
+          // Ordenar: 1. Número de frota -> 2. Data de captura -> 3. Linha -> 4. Ref
+          fotos.sort((a, b) => {
+            const busDiff = parseNumeric(a.veiculo) - parseNumeric(b.veiculo);
+            if (busDiff !== 0) return busDiff;
+
+            const dateDiff = parsePtDateToMs(a.dataCaptura) - parsePtDateToMs(b.dataCaptura);
+            if (dateDiff !== 0) return dateDiff;
+
+            const lineDiff = parseNumeric(a.linha) - parseNumeric(b.linha);
+            if (lineDiff !== 0) return lineDiff;
+
+            return String(a.ref).localeCompare(String(b.ref), 'pt', { numeric: true });
+          });
 
           if (fotos.length > 0) {
             if (emptyEl) emptyEl.style.display = 'none';
