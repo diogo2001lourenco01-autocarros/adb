@@ -106,6 +106,12 @@ function formatPtDate(iso) {
         --term-25abril: #f5cb00;
         --term-atravessam: #1b242c;
         --term-circulares: #00a3ad;
+
+        /* Paleta de combustíveis (outline dos veículos) */
+        --fuel-diesel: #D99A45;
+        --fuel-electric: #39BCE0;
+        --fuel-gnv: #55C58A;
+        --fuel-hybrid: #B58BE8;
       }
 
       *, *::before, *::after {
@@ -624,7 +630,7 @@ function formatPtDate(iso) {
       .line-row {
         padding: 5px 22px;
         display: flex;
-        gap: 10px;
+        gap: 8px;
         align-items: center;
         transition: background 0.15s;
       }
@@ -632,9 +638,12 @@ function formatPtDate(iso) {
         background: rgba(255, 255, 255, 0.025);
       }
 
-      /* Distintivo da linha mais compacto */
+      /* Distintivo da linha */
       .lr-badge {
         flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         line-height: 1.2;
@@ -651,6 +660,16 @@ function formatPtDate(iso) {
         border-color: rgba(0, 0, 0, 0.15);
       }
 
+      /* Separador "|" entre a linha e os veículos */
+      .row-divider {
+        flex-shrink: 0;
+        color: rgba(255, 255, 255, 0.35);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        line-height: 1;
+        user-select: none;
+      }
+
       .lr-buses {
         display: flex;
         flex-wrap: wrap;
@@ -658,22 +677,28 @@ function formatPtDate(iso) {
         align-items: center;
       }
 
-      /* Número do veículo (com a cor da série da frota) */
+      /* Número do veículo — mesmo tamanho do .lr-badge, com contorno (outline) */
       .bus-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        font-weight: 900;
-        color: #fff;
-        border-radius: 6px;
-        padding: 3px 7px;
+        font-size: 12.5px;
+        line-height: 1.2;
+        padding: 2px 6px;
+        border-radius: 5px;
         text-align: center;
-        display: inline-block;
+        background-color: transparent;
+        color: #fff;
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        white-space: nowrap;
       }
 
-      .bg-red { background-color: #e30613; }
-      .bg-gray { background-color: #6b7280; }
-      .bg-blue { background-color: #027cb7; }
-      .bg-yellow { background-color: #ffc900; color: #000; }
+      /* Cores do contorno por tipo de propulsão */
+      .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
+      .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
+      .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
+      .fuel-hybrid { border-color: var(--fuel-hybrid); color: var(--fuel-hybrid); }
 
       /* Classes das cores dos terminais */
       .term-central { background-color: var(--term-central); }
@@ -828,12 +853,16 @@ function formatPtDate(iso) {
         }
         .line-row {
           padding: 5px 14px;
-          gap: 8px;
+          gap: 6px;
         }
         .lr-badge {
           min-width: 32px;
           font-size: 12px;
           padding: 2px 4px;
+        }
+        .bus-badge {
+          font-size: 12px;
+          padding: 2px 5px;
         }
         .footer-inner {
           grid-template-columns: 1fr;
@@ -1166,6 +1195,22 @@ function formatPtDate(iso) {
         { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [943] },
       ];
 
+      // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────
+      const DIESEL_BUSES = new Set([
+        26, 217, 220, 221, 222, 223, 224, 226, 240, 250, 251, 252, 254,
+        262, 263, 264, 281, 282, 283, 284, 291, 292,
+        410, 418, 419, 421, 422,
+      ]);
+
+      function getFuelClass(busId) {
+        const num = Number(busId);
+        if (Number.isNaN(num)) return '';
+        if (num >= 1000) return 'fuel-electric';
+        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
+        if (DIESEL_BUSES.has(num) || (num >= 305 && num <= 354)) return 'fuel-diesel';
+        return '';
+      }
+
       function isWeekendDate(dateStr) {
         const [y, m, d] = dateStr.split('-').map(Number);
         const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
@@ -1258,16 +1303,8 @@ function formatPtDate(iso) {
 
       function buildBusBadgesHTML(buses) {
         return sortBusesNumeric(buses).map((b) => {
-          const busNum = Number(b.busId);
-          let bgClass = 'bg-blue';
-          if (!isNaN(busNum)) {
-            if (busNum === 1079 || busNum === 1080 || busNum === 1081) bgClass = 'bg-yellow';
-            else if (busNum >= 423 && busNum <= 429) bgClass = 'bg-gray';
-            else if (busNum <= 899) bgClass = 'bg-red';
-            else if (busNum >= 900 && busNum <= 999) bgClass = 'bg-gray';
-            else if (busNum >= 1000) bgClass = 'bg-blue';
-          }
-          return `<span class="bus-badge ${bgClass}">${b.busId}</span>`;
+          const fuelClass = getFuelClass(b.busId);
+          return `<span class="bus-badge ${fuelClass}">${b.busId}</span>`;
         }).join('');
       }
 
@@ -1284,6 +1321,7 @@ function formatPtDate(iso) {
             activeRows.push(`
               <div class="line-row">
                 <span class="lr-badge ${group.className}${group.darkText ? ' text-dark' : ''}">${lineNum}</span>
+                <span class="row-divider" aria-hidden="true">|</span>
                 <div class="lr-buses">${buildBusBadgesHTML(buses)}</div>
               </div>
             `);
@@ -1332,6 +1370,7 @@ function formatPtDate(iso) {
         const rowsHtml = items.map((item) => `
           <div class="line-row">
             <span class="lr-badge ${item.className}${item.darkText ? ' text-dark' : ''}">${item.lineNum}</span>
+            <span class="row-divider" aria-hidden="true">|</span>
             <div class="lr-buses">${buildBusBadgesHTML(item.buses)}</div>
           </div>
         `).join('');
