@@ -320,82 +320,78 @@ const currentYear = new Date().getFullYear();
 
       /* ── ARQUIVO FOTOGRÁFICO ─────────────────────────────────────── */
       .archive-main {
-        max-width: 1060px;
+        max-width: 960px;
         width: 100%;
         margin: 0 auto;
-        padding: 40px 24px 64px;
+        padding: 32px 20px 56px;
         flex: 1;
       }
 
       .archive-head {
-        margin-bottom: 24px;
+        margin-bottom: 18px;
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
-        gap: 16px;
+        gap: 14px;
         flex-wrap: wrap;
       }
       .archive-head h1 {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: clamp(26px, 4vw, 34px);
-        margin-bottom: 4px;
+        font-size: clamp(24px, 4vw, 32px);
+        margin-bottom: 2px;
       }
       .archive-head h1 span {
         color: var(--adb-blue);
       }
       .archive-head p {
-        font-size: 15px;
+        font-size: 14.5px;
         color: var(--text-muted);
       }
 
       .photo-counter {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
+        font-size: 12.5px;
         color: var(--adb-blue-light);
         background: var(--adb-blue-soft);
         border: 1px solid var(--adb-blue-border);
-        padding: 6px 14px;
+        padding: 5px 12px;
         border-radius: 999px;
       }
 
       .viewer-card {
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 16px;
+        border-radius: 14px;
         overflow: hidden;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
 
+      /* Moldura fixa em 3:2 (4608x3072) sem margens pretas */
       .photo-stage {
         position: relative;
-        background: #09121a;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 280px;
-        max-height: 70vh;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        background: var(--bg-surface);
         overflow: hidden;
       }
 
       .photo-stage img {
         display: block;
-        max-width: 100%;
-        max-height: 70vh;
-        width: auto;
-        height: auto;
-        object-fit: contain;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
       }
 
       .nav-arrow {
         position: absolute;
         top: 50%;
         transform: translateY(-50%);
-        width: 46px;
-        height: 46px;
+        width: 42px;
+        height: 42px;
         border-radius: 50%;
-        background: rgba(13, 25, 36, 0.78);
-        backdrop-filter: blur(6px);
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(13, 25, 36, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.24);
         color: #fff;
         display: flex;
         align-items: center;
@@ -413,53 +409,62 @@ const currentYear = new Date().getFullYear();
         opacity: 0.35;
         cursor: default;
       }
-      .nav-arrow.prev { left: 16px; }
-      .nav-arrow.next { right: 16px; }
+      .nav-arrow.prev { left: 12px; }
+      .nav-arrow.next { right: 12px; }
 
-      /* Descrição / Ficha Técnica */
+      /* Descrição / Ficha Técnica (compacta) */
       .meta-panel {
-        padding: 24px 26px 28px;
+        padding: 16px 18px 18px;
         border-top: 1px solid var(--border-subtle);
       }
 
       .meta-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px 20px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px 10px;
       }
 
       .meta-item {
-        background: rgba(255, 255, 255, 0.025);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 10px;
-        padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 8px;
+        padding: 8px 11px;
+        min-width: 0;
       }
-      .meta-item.full {
-        grid-column: 1 / -1;
+      .meta-item.span-2 {
+        grid-column: span 2;
       }
 
       .meta-label {
         display: block;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
+        font-size: 10px;
         text-transform: uppercase;
-        letter-spacing: 0.9px;
+        letter-spacing: 0.7px;
         color: var(--adb-blue-light);
-        margin-bottom: 4px;
+        margin-bottom: 2px;
       }
       .meta-value {
         display: block;
-        font-size: 15px;
-        line-height: 1.45;
+        font-size: 13.5px;
+        line-height: 1.3;
         color: #fff;
         word-break: break-word;
+      }
+
+      /* Linha final compacta para Paragens e Datas */
+      .meta-row-bottom {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        margin-top: 8px;
       }
 
       .empty-state {
         background: var(--bg-surface);
         border: 1px dashed var(--adb-blue-border);
-        border-radius: 16px;
-        padding: 48px 24px;
+        border-radius: 14px;
+        padding: 40px 20px;
         text-align: center;
         color: var(--text-muted);
       }
@@ -569,15 +574,30 @@ const currentYear = new Date().getFullYear();
         .mobile-menu-btn {
           display: flex;
         }
+        .archive-main {
+          padding: 20px 12px 44px;
+        }
+        .meta-panel {
+          padding: 12px;
+        }
         .meta-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 7px;
+        }
+        .meta-item.span-2 {
+          grid-column: span 2;
+        }
+        .meta-row-bottom {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 7px;
+          margin-top: 7px;
         }
         .nav-arrow {
-          width: 40px;
-          height: 40px;
+          width: 36px;
+          height: 36px;
         }
-        .nav-arrow.prev { left: 10px; }
-        .nav-arrow.next { right: 10px; }
+        .nav-arrow.prev { left: 8px; }
+        .nav-arrow.next { right: 8px; }
         .footer-inner {
           grid-template-columns: 1fr;
           gap: 24px;
@@ -735,15 +755,21 @@ const currentYear = new Date().getFullYear();
       <article class="viewer-card" id="viewer-card" style="display:none">
         <div class="photo-stage">
           <button type="button" class="nav-arrow prev" id="btn-prev" aria-label="Fotografia anterior">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
           </button>
 
-          <img id="current-photo" src="" alt="Fotografia do arquivo" />
+          <img
+            id="current-photo"
+            src=""
+            alt="Fotografia do arquivo"
+            decoding="async"
+            fetchpriority="high"
+          />
 
           <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </button>
@@ -763,7 +789,7 @@ const currentYear = new Date().getFullYear();
               <span class="meta-label">Bandeira</span>
               <span class="meta-value" id="meta-bandeira">-</span>
             </div>
-            <div class="meta-item">
+            <div class="meta-item span-2">
               <span class="meta-label">Local</span>
               <span class="meta-value" id="meta-local">-</span>
             </div>
@@ -771,11 +797,14 @@ const currentYear = new Date().getFullYear();
               <span class="meta-label">Data</span>
               <span class="meta-value" id="meta-data">-</span>
             </div>
-            <div class="meta-item full">
+          </div>
+
+          <div class="meta-row-bottom">
+            <div class="meta-item">
               <span class="meta-label">Observações</span>
               <span class="meta-value" id="meta-observacoes">-</span>
             </div>
-            <div class="meta-item full">
+            <div class="meta-item">
               <span class="meta-label">Paragens visíveis</span>
               <span class="meta-value" id="meta-paragens">-</span>
             </div>
@@ -939,6 +968,16 @@ const currentYear = new Date().getFullYear();
         dataAdicao: document.getElementById('meta-adicao'),
       };
 
+      function preloadAdjacent(idx) {
+        if (fotos.length <= 1) return;
+        const nextIdx = (idx + 1) % fotos.length;
+        const prevIdx = (idx - 1 + fotos.length) % fotos.length;
+        [nextIdx, prevIdx].forEach((i) => {
+          const im = new Image();
+          im.src = fotos[i].src;
+        });
+      }
+
       function showPhoto(index) {
         if (!fotos.length) return;
         currentIndex = (index + fotos.length) % fotos.length;
@@ -953,6 +992,8 @@ const currentYear = new Date().getFullYear();
         for (const [key, el] of Object.entries(fields)) {
           if (el) el.textContent = item[key] || '-';
         }
+
+        preloadAdjacent(currentIndex);
       }
 
       async function loadFotos() {
@@ -981,7 +1022,7 @@ const currentYear = new Date().getFullYear();
             const dataVal = rowObj['data'] || '';
 
             fotos.push({
-              src: `/static/images/fotos/${withPrefix}.png`,
+              src: `/static/images/fotos/${withPrefix}.jpg`,
               veiculo: rowObj['veiculo'] || '-',
               linha: rowObj['linha'] || '-',
               bandeira: rowObj['bandeira'] || '-',
