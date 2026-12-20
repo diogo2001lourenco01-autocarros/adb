@@ -350,13 +350,18 @@ const currentYear = new Date().getFullYear();
         gap: 14px;
         flex-wrap: wrap;
       }
-      .archive-head h1 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: clamp(24px, 4vw, 32px);
-        margin-bottom: 2px;
+
+      /* Título com arquivo.svg nas mesmas proporções da Lista do Dia */
+      .archive-title-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 6px;
       }
-      .archive-head h1 span {
-        color: var(--adb-blue);
+      .archive-title-svg {
+        height: 30px;
+        width: auto;
+        display: block;
+        max-width: 100%;
       }
       .archive-head p {
         font-size: 14.5px;
@@ -756,6 +761,9 @@ const currentYear = new Date().getFullYear();
         .archive-main {
           padding: 20px 12px 44px;
         }
+        .archive-title-svg {
+          height: 24px;
+        }
         .meta-panel {
           padding: 12px;
         }
@@ -926,7 +934,9 @@ const currentYear = new Date().getFullYear();
     <main class="archive-main">
       <div class="archive-head">
         <div>
-          <h1>Arquivo <span>Fotográfico</span></h1>
+          <h1 class="archive-title-group">
+            <img src="/static/images/arquivo.svg" alt="Arquivo Fotográfico" class="archive-title-svg" />
+          </h1>
           <p>Registos da frota e da rede dos Autocarros de Braga.</p>
         </div>
         <div class="photo-counter" id="photo-counter" style="display:none">1 / 1</div>
