@@ -1,5 +1,5 @@
 ﻿Ref;Data;Autor;Linha;Matrícula;Veículo;Modelo;Bandeira;Local;Observações;Paragens visíveis;Publicação FB;Publicação site
-11000001;23-03-2026;Diogo Lourenço;57;99-54-ZD;291;Mercedes-Benz Sprinter 416CDi;57 SANTA MARTA;Avenida da Liberdade;Nenhuma;0261 - Liberdade (Igreja S Lázaro);07-04-2026;20-12-2026
+11000001;23-03-2026;Diogo Lourenço;57;99-54-ZD;291;Mercedes-Benz Sprinter 416CDi;57 SANTA MARTA;Avenida da Liberdade;Ex-STCP 1811;0261 - Liberdade (Igreja S Lázaro);07-04-2026;20-12-2026
 21000001;23-03-2026;Diogo Lourenço;80;BF-00-TR;1032;Zhongtong LCK6126EVG;80 SETE FONTES;Avenida Central;Nenhuma;Nenhuma;12-08-2026;20-12-2026
 21000004;01-06-2026;Diogo Lourenço;98;BF-28-TR;1035;Zhongtong LCK6126EVG;98 MERELIM S. PEDRO;Praça Conselheiro Torres Almeida;Nenhuma;1829 - Cons Torres Almeida (Pópulo);05-06-2026;21-12-2026
 21000013;23-03-2026;Diogo Lourenço;99;37-AU-66;224;MAN 12.220 HOCL/NL;99 SANTA LUCRÉCIA;Avenida Central;Nenhuma;Nenhuma;02-04-2026;21-12-2026
@@ -7,6 +7,7 @@
 23190001;02-07-2026;Alexandre Bogas;44;09-FT-02;265;MAN 12.240 HOCL/R-NL;44 PRAIA FLUVIAL DA ADAÚFE;Avenida do Cávado;Serviço sazonal que funcionou entre 29/06 e 03/09/2026;Nenhuma;02-07-2026;20-12-2026
 26000001;10-04-2025;Rui Sousa;19;93-EO-57;251;MAN 12.240 HOCL/R-NL;19 BOAVISTA;Avenida da Liberdade;Nenhuma;0111 - Liberdade (Igreja S Lázaro I);14-08-2026;20-12-2026
 31000001;23-03-2026;Diogo Lourenço;36;71-VI-23;1001;Caetano CBN006e;36 S. JULIÃO de PASSOS;Largo do Santo Fradinho;Nenhuma;Nenhuma;26-04-2026;21-12-2026
+31000002;23-03-2026;Diogo Lourenço;97;09-68-MI;338;Mercedes-Benz O405N2;97 RUA DO RAIO;Avenida da Liberdade;Ex-STCP 1788;Nenhuma;28-07-2026;21-12-2026
 31000003;01-06-2026;Diogo Lourenço;59;05-VT-73;346;Setra S415NF;59 AV. CENTRAL;Avenida 31 de Janeiro;Nenhuma;Nenhuma;20-06-2026;21-12-2026
 31000004;23-03-2026;Diogo Lourenço;53;09-64-MI;334;Mercedes-Benz O405N2;53 SEMELHE V/ GONDIZALVES;Avenida Norton de Matos;Ex-STCP 1774 com nova bandeira LED;Nenhuma;27-08-2026;20-12-2026
 31000006;26-08-2026;Diogo Lourenço;6;AJ-05-VD;907;Mercedes-Benz Conecto NGT;6 AV. GENERAL NORTON MATOS;Rua de Santo André;Nenhuma;Nenhuma;22-10-2026;20-12-2026
@@ -22,6 +23,7 @@
 51000001;23-03-2026;Diogo Lourenço;2;BM-66-MX;426;Mercedes-Benz O405GN2;2 PONTE PRADO;Avenida Central;Nenhuma;0147 - Central II;02-11-2026;20-12-2026
 51000002;01-06-2026;Diogo Lourenço;7;57-JR-42;417;Mercedes-Benz O405GN2;7 CELEIROS;Rua da Estrada Nova;Nenhuma;Nenhuma;07-06-2026;21-12-2026
 51000003;26-08-2026;Diogo Lourenço;2;BM-60-MX;425;Mercedes-Benz O530G CNG;2 PONTE PRADO;Rua de Baixo;Nenhuma;Nenhuma;14-11-2026;21-12-2026
+51000004;01-06-2026;Diogo Lourenço;2;BM-85-UM;423;Mercedes-Benz O530G CNG;2 PONTE PRADO;Praça Conde de Agrolongo;Nenhuma;Nenhuma;;21-12-2026
 56000002;10-04-2025;Rui Sousa;2;57-JR-43;418;Mercedes-Benz O530G CNG;2 PONTE PRADO;Bom Jesus;Nenhuma;0001 - Bom Jesus;08-08-2026;20-12-2026
 ;;;;;;;;;;;;
 ;;;;;;;;; ;;;
