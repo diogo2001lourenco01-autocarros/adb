@@ -590,6 +590,128 @@
             .replace(/"/g, '&quot;');
         }
 
+        // ── REGRAS DE RARIDADES EMBUTIDAS (atualizado a 4 nov 2026) ───────
+        // Cada entrada indica os intervalos [min, max] considerados NORMAIS.
+        // Qualquer veículo fora dessa lista é marcado como RARIDADE.
+        const R_1101_1130 = [1101, 1130];
+        const R_1201_1220 = [1201, 1220];
+        const R_1301_1315 = [1301, 1315];
+        const R_1321_1325 = [1321, 1325];
+        const R_1331_1378 = [1331, 1378];
+        const R_1381_1430 = [1381, 1430];
+        const R_1822_1828 = [1822, 1828];
+        const R_1831_1838 = [1831, 1838];
+        const R_2951_2965 = [2951, 2965];
+        const R_3251_3280 = [3251, 3280];
+        const R_3281_3423 = [3281, 3423];
+        const R_3384_3403 = [3384, 3403];
+        const R_3384_3423 = [3384, 3423];
+        const R_3451_3469 = [3451, 3469];
+        const R_3501_3562 = [3501, 3562];
+
+        const NORMAL_MADRUGADA = [R_3451_3469, R_3501_3562];
+
+        const NORMAL_RANGES_BY_LINE = {
+          '106': [R_1822_1828],
+          '107': [R_1831_1838], // ZC mapeia para 107
+
+          '200': [R_1201_1220, R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '201': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+          '202': [R_1301_1315, R_1321_1325, R_3251_3280, R_3451_3469, R_3501_3562],
+          '203': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '204': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '205': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+          '206': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '207': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '208': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '209': [R_1831_1838],
+
+          '300': [R_1831_1838, R_3501_3562],
+          '301': [R_1831_1838, R_3501_3562],
+          '302': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '303': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '304': [R_1301_1315, R_1321_1325, R_3501_3562],
+          '305': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+
+          '400': [R_3384_3403],
+          '401': [R_3281_3423],
+          '402': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '403': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '404': [R_1331_1378, R_1381_1430, R_3281_3423],
+
+          '500': [R_2951_2965, R_3251_3280, R_3451_3469, R_3501_3562],
+          '501': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '502': [R_1301_1315, R_1321_1325, R_2951_2965, R_3251_3280, R_3451_3469, R_3501_3562],
+          '503': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '504': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '505': [R_3281_3423],
+          '506': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '507': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '508': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+
+          '600': [R_1201_1220, R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '601': [R_1331_1378, R_3384_3423],
+          '602': [R_1331_1378, R_3384_3423],
+          '603': [R_1331_1378, R_3281_3423],
+          '604': [R_1331_1378, R_3281_3423],
+          '605': [R_3281_3423],
+
+          '700': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+          '701': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '702': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+          '703': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '704': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '705': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '706': [R_1331_1378, R_3281_3423],
+          '707': [R_1331_1378, R_3281_3423],
+
+          '800': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+          '801': [R_1101_1130, R_1331_1378, R_1381_1430, R_3281_3423],
+          '803': [R_1301_1315, R_3501_3562],
+          '804': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '805': [R_3281_3423],
+          '806': [R_1331_1378, R_1381_1430, R_3281_3423],
+
+          '900': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '901': [R_1331_1378, R_3281_3423],
+          '902': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '903': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+          '904': [R_3281_3423],
+          '905': [R_1331_1378, R_1381_1430, R_3281_3423],
+          '906': [R_1331_1378, R_3281_3423],
+          '907': [R_1301_1315, R_3251_3280, R_3451_3469, R_3501_3562],
+
+          '1M': NORMAL_MADRUGADA,
+          '2M': NORMAL_MADRUGADA,
+          '3M': NORMAL_MADRUGADA,
+          '4M': NORMAL_MADRUGADA,
+          '5M': NORMAL_MADRUGADA,
+          '7M': NORMAL_MADRUGADA,
+          '8M': NORMAL_MADRUGADA,
+          '9M': NORMAL_MADRUGADA,
+          '10M': NORMAL_MADRUGADA,
+          '11M': NORMAL_MADRUGADA,
+          '12M': NORMAL_MADRUGADA,
+          '13M': NORMAL_MADRUGADA,
+        };
+
+        function isRarity(route, busId) {
+          if (!route || route === 'sem-linha') return false;
+
+          let r = String(route).trim().toUpperCase();
+          if (r === 'ZC') r = '107';
+
+          const ranges = NORMAL_RANGES_BY_LINE[r];
+          if (!ranges) return false;
+
+          const numId = parseInt(String(busId).trim(), 10);
+          if (Number.isNaN(numId)) return false;
+
+          // É normal se o número estiver dentro de algum dos intervalos da linha
+          const isNormal = ranges.some(([min, max]) => numId >= min && numId <= max);
+          return !isNormal;
+        }
+
         // ── MAP ──────────────────────────────────────────────────────────
         const map = new maplibregl.Map({
           container: 'map',
@@ -1114,37 +1236,8 @@
         let serverTime = Date.now() / 1000;
         let pollTimer = null;
 
-        let normalBusLines = null;
         let activeView = 'rarities';
         let userPickedTab = false;
-
-        // ── BUSLINES / RARIDADES ──────────────────────────────────────────
-        async function loadNormalBusLines() {
-          try {
-            const res = await fetch('/static/buslines-20261104.json');
-            if (!res.ok) return;
-            normalBusLines = await res.json();
-          } catch (err) {
-            console.error('Erro ao carregar buslines-20261104.json:', err);
-          }
-        }
-
-        function isRarity(route, busId) {
-          if (!route || route === 'sem-linha' || !normalBusLines) return false;
-
-          // Normaliza a linha e faz o mapeamento ZC -> 107
-          let r = String(route).trim().toUpperCase();
-          if (r === 'ZC') r = '107';
-
-          const id = String(busId).trim();
-
-          // Ignora a lista de abatidos e verifica se a linha existe no JSON
-          const normalList = normalBusLines[r];
-          if (!Array.isArray(normalList)) return false;
-
-          // É raridade se o carro NÃO estiver na lista normal dessa linha
-          return !normalList.map((x) => String(x).trim()).includes(id);
-        }
 
         function updateTabButtons(rarityTotal) {
           const tabRarities = document.getElementById('tab-rarities');
@@ -1485,7 +1578,7 @@
           }
         });
 
-        loadNormalBusLines().then(() => fetchAdp()).then(schedulePoll);
+        fetchAdp().then(schedulePoll);
 
         // ── MOBILE SIDEBAR TOGGLE ─────────────────────────────────────────
         const mobileToggle = document.getElementById('mobile-toggle');
