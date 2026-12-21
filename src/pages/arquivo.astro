@@ -390,6 +390,33 @@ const currentYear = new Date().getFullYear();
         color: var(--text-muted);
       }
 
+      .archive-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .info-trigger-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, transform 0.15s;
+      }
+      .info-trigger-btn:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+        color: #fff;
+        transform: translateY(-1px);
+      }
+
       /* Escondido no PC (a contagem já está em "Detalhes do Registo") */
       .photo-counter {
         display: none;
@@ -821,6 +848,134 @@ const currentYear = new Date().getFullYear();
         color: var(--text-muted);
       }
 
+      /* ── MODAL / BALÃO DE CONTEXTO DO ARQUIVO ────────────────────── */
+      .info-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 600;
+        background: rgba(5, 10, 16, 0.82);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .info-modal.open {
+        display: flex;
+        animation: lbFadeIn 0.16s ease-out;
+      }
+
+      .info-modal-box {
+        width: 100%;
+        max-width: 640px;
+        max-height: min(84vh, 760px);
+        background: var(--bg-surface);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .info-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: rgba(9, 18, 26, 0.45);
+      }
+      .info-modal-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        letter-spacing: 0.3px;
+        color: #fff;
+      }
+      .info-modal-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #fff;
+        font-size: 20px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .info-modal-close:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+      }
+
+      .info-modal-body {
+        padding: 18px 22px 22px;
+        overflow-y: auto;
+        font-size: 14px;
+        line-height: 1.55;
+        color: rgba(255, 255, 255, 0.88);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .info-modal-body::-webkit-scrollbar { width: 5px; }
+      .info-modal-body::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 4px;
+      }
+
+      .info-modal-body h3 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 14.5px;
+        color: var(--adb-blue-light);
+        margin-top: 2px;
+      }
+
+      .info-fields-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: rgba(9, 18, 26, 0.38);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .info-fields-list li {
+        font-size: 13.5px;
+        line-height: 1.45;
+        color: var(--text-muted);
+      }
+      .info-fields-list strong {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        color: #fff;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-right: 4px;
+      }
+
+      .info-legal-note {
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 12px;
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+      .info-legal-note a {
+        color: var(--adb-blue-light);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .info-legal-note a:hover {
+        color: #fff;
+      }
+
       /* ── JANELA FLUTUANTE (LIGHTBOX) ─────────────────────────────── */
       .lightbox {
         display: none;
@@ -1226,7 +1381,17 @@ const currentYear = new Date().getFullYear();
           </h1>
           <p>Registos da frota e da rede dos Autocarros de Braga.</p>
         </div>
-        <div class="photo-counter" id="photo-counter">1 / 1</div>
+        <div class="archive-head-actions">
+          <button type="button" class="info-trigger-btn" id="btn-archive-info" aria-haspopup="dialog" aria-controls="archive-info-modal">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            Sobre o Arquivo
+          </button>
+          <div class="photo-counter" id="photo-counter">1 / 1</div>
+        </div>
       </div>
 
       <!-- Barra de pesquisa -->
@@ -1387,6 +1552,50 @@ const currentYear = new Date().getFullYear();
       </button>
 
       <div class="lightbox-caption" id="lb-caption"></div>
+    </div>
+
+    <!-- ── BALÃO DE INFORMAÇÕES DO ARQUIVO ───────────────────────── -->
+    <div class="info-modal" id="archive-info-modal" role="dialog" aria-modal="true" aria-labelledby="archive-info-title">
+      <div class="info-modal-box">
+        <div class="info-modal-head">
+          <h2 class="info-modal-title" id="archive-info-title">Sobre o Arquivo Fotográfico</h2>
+          <button type="button" class="info-modal-close" id="btn-archive-info-close" aria-label="Fechar janela">×</button>
+        </div>
+
+        <div class="info-modal-body">
+          <p>
+            A secção de fotografias do arquivo reúne uma seleção de registos inéditos e outros já partilhados nas nossas páginas de Facebook e Instagram. Todos os novos registos são publicados em primeira mão neste site antes de serem divulgados nas redes sociais.
+          </p>
+
+          <h3>Como interpretar os detalhes dos registos?</h3>
+          <p>
+            Cada fotografia é acompanhada por uma ficha técnica com os principais dados de identificação e contexto:
+          </p>
+
+          <ul class="info-fields-list">
+            <li><strong>Veículo:</strong> Corresponde ao número de frota. A cor exibida identifica o tipo de combustível do veículo.</li>
+            <li><strong>Modelo:</strong> Designação técnica do modelo do veículo.</li>
+            <li><strong>Matrícula:</strong> Chapa de matrícula associada à viatura.</li>
+            <li><strong>Linha:</strong> Número da linha acompanhado da respetiva cor. Ao clicar, é redirecionado diretamente para o percurso correspondente.</li>
+            <li><strong>Bandeira:</strong> Transcrição literal do texto exibido no painel frontal. Poderá conter erros caso a própria bandeira os apresente.</li>
+            <li><strong>Local:</strong> Designação do arruamento onde a fotografia foi captada.</li>
+            <li><strong>Paragens visíveis:</strong> Indicação dos pontos de paragem visíveis na imagem, quando aplicável.</li>
+            <li><strong>Observações:</strong> Informações complementares relevantes sobre o registo, quando necessário.</li>
+            <li><strong>Data de captura:</strong> Data exata em que a fotografia foi registada.</li>
+            <li><strong>Ref:</strong> Código de referência interno utilizado para identificar rapidamente cada fotografia.</li>
+          </ul>
+
+          <p>
+            Pode ainda utilizar a barra de pesquisa para encontrar rapidamente a fotografia pretendida através de qualquer um destes dados.
+          </p>
+
+          <div class="info-legal-note">
+            <p>
+              As imagens estão protegidas ao abrigo dos direitos de autor e não podem ser reproduzidas sem o expresso consentimento dos Autocarros de Braga. Para utilizações e pedidos, consulte a página de <a href="/informacoes-legais">informações legais</a>.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
@@ -1992,9 +2201,35 @@ const currentYear = new Date().getFullYear();
         }
       }, { passive: true });
 
+      // ── MODAL "SOBRE O ARQUIVO" ────────────────────────────────────
+      const infoModal = document.getElementById('archive-info-modal');
+      const btnInfoOpen = document.getElementById('btn-archive-info');
+      const btnInfoClose = document.getElementById('btn-archive-info-close');
+
+      function openInfoModal() {
+        infoModal?.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeInfoModal() {
+        infoModal?.classList.remove('open');
+        if (!lightbox?.classList.contains('open')) {
+          document.body.style.overflow = '';
+        }
+      }
+
+      btnInfoOpen?.addEventListener('click', openInfoModal);
+      btnInfoClose?.addEventListener('click', closeInfoModal);
+
+      infoModal?.addEventListener('click', (e) => {
+        if (e.target === infoModal) closeInfoModal();
+      });
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (lightbox?.classList.contains('open')) {
+          if (infoModal?.classList.contains('open')) {
+            closeInfoModal();
+          } else if (lightbox?.classList.contains('open')) {
             closeLightbox();
           } else {
             searchResults?.classList.remove('open');
