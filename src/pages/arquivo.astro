@@ -691,9 +691,9 @@ const currentYear = new Date().getFullYear();
       .term-atravessam { background-color: var(--term-atravessam); border-color: rgba(255, 255, 255, 0.25); }
       .term-circulares { background-color: var(--term-circulares); }
       .term-especiais {
-        background-color: transparent;
-        border: 1.5px solid rgba(255, 255, 255, 0.42);
-        color: rgba(255, 255, 255, 0.9);
+        background-color: #ffffff;
+        color: #000000;
+        border: none;
       }
 
       .bus-badge {
@@ -1353,7 +1353,7 @@ const currentYear = new Date().getFullYear();
 
       // ── REGRAS DE CORES (UNIFORMIZADAS COM LISTA DO DIA) ───────────
       const LINE_STYLE_MAP = {
-        // Linhas Especiais (contorno cinzento)
+        // Linhas Especiais (fundo branco, letras pretas, sem contorno)
         44: 'term-especiais', 122: 'term-especiais', 700: 'term-especiais',
         // Avenida Central (vermelho)
         3: 'term-central', 33: 'term-central', 72: 'term-central', 73: 'term-central',
