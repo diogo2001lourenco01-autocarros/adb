@@ -597,8 +597,9 @@ const currentYear = new Date().getFullYear();
         font-variant-numeric: tabular-nums;
       }
 
-      /* ── CHAPA DE MATRÍCULA PORTUGUESA (LARGURA FIXA) ───────────── */
+      /* ── CHAPA DE MATRÍCULA PORTUGUESA (ALTURA 24PX FIXA) ────────── */
       .pt-plate {
+        box-sizing: border-box;
         display: inline-flex;
         align-items: stretch;
         width: 104px;
@@ -660,7 +661,7 @@ const currentYear = new Date().getFullYear();
         display: inline-block;
       }
 
-      /* ── BADGES UNIFORMIZADOS (LARGURA E ALTURA 100% IDÊNTICAS) ───── */
+      /* ── BADGES UNIFORMIZADOS (ALTURA 24PX FIXA EM TODOS) ────────── */
       .lr-badge {
         box-sizing: border-box;
         flex-shrink: 0;
@@ -703,19 +704,23 @@ const currentYear = new Date().getFullYear();
       }
 
       .bus-badge {
+        box-sizing: border-box;
+        flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
-        line-height: 1.2;
-        padding: 2px 6px;
+        line-height: 1;
+        height: 24px;
+        padding: 0 7px;
         border-radius: 5px;
         text-align: center;
         background-color: transparent;
         color: #fff;
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
       }
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
