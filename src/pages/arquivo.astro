@@ -1122,7 +1122,7 @@ const currentYear = new Date().getFullYear();
           <input
             type="search"
             id="archive-search"
-            placeholder="Pesquisar por veículo, matrícula, linha, local, ref, observações..."
+            placeholder="Pesquisar por veículo, modelo, matrícula, linha, local, ref, observações..."
             autocomplete="off"
             aria-label="Pesquisar no arquivo fotográfico"
           />
@@ -1163,6 +1163,11 @@ const currentYear = new Date().getFullYear();
             <div class="meta-row">
               <dt class="meta-label">Veículo</dt>
               <dd class="meta-val"><span class="bus-badge" id="meta-veiculo">-</span></dd>
+            </div>
+
+            <div class="meta-row">
+              <dt class="meta-label">Modelo</dt>
+              <dd class="meta-val" id="meta-modelo">-</dd>
             </div>
 
             <div class="meta-row">
@@ -1220,11 +1225,6 @@ const currentYear = new Date().getFullYear();
             <div class="meta-row">
               <dt class="meta-label">Data de captura</dt>
               <dd class="meta-val" id="meta-captura">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Data de entrada</dt>
-              <dd class="meta-val" id="meta-adicao">-</dd>
             </div>
 
             <div class="meta-row">
@@ -1511,6 +1511,7 @@ const currentYear = new Date().getFullYear();
 
       const fields = {
         veiculo: document.getElementById('meta-veiculo'),
+        modelo: document.getElementById('meta-modelo'),
         matricula: document.getElementById('meta-matricula'),
         linha: document.getElementById('meta-linha'),
         bandeira: document.getElementById('meta-bandeira'),
@@ -1519,7 +1520,6 @@ const currentYear = new Date().getFullYear();
         observacoes: document.getElementById('meta-observacoes'),
         paragensVisiveis: document.getElementById('meta-paragens'),
         dataCaptura: document.getElementById('meta-captura'),
-        dataAdicao: document.getElementById('meta-adicao'),
       };
 
       function buildPlateHTML(matricula) {
@@ -1567,6 +1567,7 @@ const currentYear = new Date().getFullYear();
             const haystack = normalizeSearch([
               item.ref,
               item.veiculo,
+              item.modelo,
               item.matricula,
               item.linha,
               item.bandeira,
@@ -1574,7 +1575,6 @@ const currentYear = new Date().getFullYear();
               item.observacoes,
               item.paragensVisiveis,
               item.dataCaptura,
-              item.dataAdicao,
             ].join(' '));
             return terms.every((t) => haystack.includes(t));
           });
@@ -1704,7 +1704,7 @@ const currentYear = new Date().getFullYear();
           fields.linha.className = `lr-badge ${getLineBadgeClass(item.linha)}`.trim();
         }
 
-        ['bandeira', 'local', 'ref', 'observacoes', 'paragensVisiveis', 'dataCaptura', 'dataAdicao'].forEach((key) => {
+        ['modelo', 'bandeira', 'local', 'ref', 'observacoes', 'paragensVisiveis', 'dataCaptura'].forEach((key) => {
           if (fields[key]) fields[key].textContent = item[key] || '-';
         });
 
@@ -1744,6 +1744,7 @@ const currentYear = new Date().getFullYear();
               src: `/static/images/fotos/${withPrefix}.jpg`,
               ref: rawCode || '-',
               veiculo: rowObj['veiculo'] || '-',
+              modelo: rowObj['modelo'] || '-',
               matricula: rowObj['matricula'] || '-',
               linha: rowObj['linha'] || '-',
               bandeira: rowObj['bandeira'] || '-',
@@ -1751,7 +1752,6 @@ const currentYear = new Date().getFullYear();
               observacoes: formatObs(rowObj['observacoes']),
               paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
               dataCaptura: formatDateSlashes(dataVal),
-              dataAdicao: formatDateSlashes(rowObj['publicacaosite']),
             });
           }
 
