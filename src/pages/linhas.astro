@@ -1,1171 +1,862 @@
 ---
-import rawRoutes from "../../public/api/gtfs/routes.json";
+import '@/styles/globals.css';
 
-interface RouteItem {
-  id: string;
-  short_name: string;
-  long_name: string;
-  color?: string;
-  text_color?: string;
-}
-
-const routes: RouteItem[] = [...rawRoutes].sort((a, b) => {
-  const numA = parseInt(a.short_name || a.id, 10);
-  const numB = parseInt(b.short_name || b.id, 10);
-  if (isNaN(numA) && isNaN(numB)) return (a.short_name || a.id).localeCompare(b.short_name || b.id);
-  if (isNaN(numA)) return 1;
-  if (isNaN(numB)) return -1;
-  return numA - numB;
-});
-
-const diurnas = routes.filter(r => {
-  const num = parseInt(r.short_name || r.id, 10);
-  return !isNaN(num) && num < 900;
-});
-
-const noturnas = routes.filter(r => {
-  const num = parseInt(r.short_name || r.id, 10);
-  return !isNaN(num) && num >= 900;
-});
-
-const outras = routes.filter(r => {
-  const num = parseInt(r.short_name || r.id, 10);
-  return isNaN(num);
-});
+const currentYear = new Date().getFullYear();
 ---
+
 <!doctype html>
 <html lang="pt">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>AdB – Linhas e Paragens</title>
+    <title>Linhas — Autocarros de Braga</title>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
     <style is:global>
       @font-face {
         font-family: 'DINBlack';
         src: url('/static/fonts/DINBlack.otf') format('opentype');
         font-weight: 900;
+        font-style: normal;
       }
       @font-face {
         font-family: 'DINMedium';
         src: url('/static/fonts/DINMedium.ttf') format('truetype');
         font-weight: 500;
+        font-style: normal;
       }
 
-      *, *::before, *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.42);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.68);
+        --text-dim: rgba(255, 255, 255, 0.42);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+
+        /* Cores dos terminais */
+        --term-central: #d62828;
+        --term-agrolongo: #0067b8;
+        --term-raio: #1f9d3a;
+        --term-liberdade: #f28500;
+        --term-norton: #7e42b2;
+        --term-25abril: #f5cb00;
+        --term-atravessam: #1b242c;
+        --term-circulares: #00a3ad;
       }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
       body {
         min-height: 100vh;
-        background-color: #0c0e14;
-        color: #fff;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         display: flex;
         flex-direction: column;
       }
 
-      /* ── HEADER ─────────────────────────────────────────────────── */
-      header {
+      /* ── CABEÇALHO ──────────────────────────────────────────────── */
+      .site-header {
         position: sticky;
         top: 0;
-        z-index: 100;
-        background: rgba(15, 18, 25, 0.95);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 12px 20px;
+        z-index: 200;
+        background: rgba(13, 25, 36, 0.92);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .header-inner {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 24px;
+        height: 68px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
+        gap: 20px;
       }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        text-decoration: none;
-        color: #fff;
-      }
-      .adb-logo {
-        height: 28px;
-        width: auto;
-      }
-      .brand-title {
-        font-family: 'DINBlack';
-        font-size: 18px;
-        letter-spacing: 0.5px;
-      }
-
-      .nav-links {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+      .brand img { height: 38px; width: auto; display: block; }
+      .desktop-nav { display: flex; align-items: center; gap: 6px; }
       .nav-link {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid transparent;
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 14px;
+        padding: 8px 14px;
+        border-radius: 8px;
         text-decoration: none;
-        color: rgba(255, 255, 255, 0.65);
-        font-size: 13px;
-        padding: 6px 12px;
-        border-radius: 6px;
-        transition: background 0.15s, color 0.15s;
+        transition: background 0.15s, border-color 0.15s;
       }
-      .nav-link:hover {
-        background: rgba(255, 255, 255, 0.08);
+      .nav-link:hover, .nav-link.active {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
         color: #fff;
       }
-      .nav-link.active {
-        background: rgba(2, 124, 183, 0.2);
-        color: #60b4f0;
-        border: 1px solid rgba(2, 124, 183, 0.3);
+      .header-cta {
+        display: inline-flex;
+        align-items: center;
+        background: var(--adb-blue);
+        color: #fff;
+        text-decoration: none;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        padding: 9px 16px;
+        border-radius: 9px;
       }
 
-      /* ── MAIN CONTAINER ─────────────────────────────────────────── */
-      main {
-        max-width: 900px;
+      /* ── LAYOUT PRINCIPAL (ESPINHA + MAPA AO LADO) ───────────────── */
+      .linhas-main {
+        max-width: 1400px;
         width: 100%;
         margin: 0 auto;
-        padding: 24px 16px 60px;
+        padding: 24px 20px 36px;
         flex: 1;
-      }
-
-      .page-header {
-        margin-bottom: 24px;
-      }
-      .page-title {
-        font-family: 'DINBlack';
-        font-size: 28px;
-        margin-bottom: 8px;
-      }
-      .page-desc {
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 14px;
-      }
-
-      /* ── SEARCH BAR ─────────────────────────────────────────────── */
-      .search-box {
-        position: relative;
-        margin-bottom: 28px;
-      }
-      .search-input {
-        width: 100%;
-        background: #151922;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 10px;
-        padding: 12px 16px 12px 42px;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 15px;
-        color: #fff;
-        outline: none;
-        transition: border-color 0.15s;
-      }
-      .search-input:focus {
-        border-color: #027cb7;
-      }
-      .search-icon {
-        position: absolute;
-        left: 14px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: rgba(255, 255, 255, 0.4);
-        pointer-events: none;
-      }
-
-      /* ── CATEGORY SECTION ───────────────────────────────────────── */
-      .category-section {
-        margin-bottom: 32px;
-      }
-      .category-title {
-        font-family: 'DINBlack';
-        font-size: 14px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: rgba(255, 255, 255, 0.45);
-        margin-bottom: 12px;
-        padding-left: 4px;
-      }
-
-      .routes-list {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 18px;
       }
 
-      /* ── ROUTE CARD ─────────────────────────────────────────────── */
-      .route-card {
-        background: #151922;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 10px;
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .page-head h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 26px;
+        letter-spacing: 0.3px;
+      }
+      .page-head p {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      /* Grelha de seleção rápida de linhas */
+      .lines-picker-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 14px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .picker-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .picker-label {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+      }
+      #line-search {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 7px 12px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        width: 240px;
+        outline: none;
+      }
+      #line-search:focus { border-color: var(--adb-blue); }
+
+      .lines-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      .line-chip {
+        background: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        border-radius: 5px;
+        transition: transform 0.12s, box-shadow 0.12s;
+      }
+      .line-chip:hover { transform: translateY(-1px); }
+      .line-chip.active {
+        box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--adb-blue);
+      }
+
+      /* ── BADGES UNIFORMIZADOS (38PX x 24PX) ──────────────────────── */
+      .lr-badge {
+        box-sizing: border-box;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        width: 38px;
+        height: 24px;
+        padding: 0;
+        border-radius: 5px;
+        text-align: center;
+        color: #fff;
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-variant-numeric: tabular-nums;
+      }
+      .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
+      .term-central { background-color: var(--term-central); }
+      .term-agrolongo { background-color: var(--term-agrolongo); }
+      .term-raio { background-color: var(--term-raio); }
+      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .term-norton { background-color: var(--term-norton); }
+      .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
+      .term-circulares { background-color: var(--term-circulares); }
+      .term-especiais { background-color: #ffffff; color: #000000; border: none; }
+
+      /* Split view: Detalhes/Espinha + Mapa ESRI */
+      .route-workspace {
+        display: grid;
+        grid-template-columns: 420px 1fr;
+        gap: 18px;
+        min-height: 620px;
+      }
+
+      .route-info-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
-        transition: border-color 0.15s, background 0.15s;
-      }
-      .route-card:hover {
-        border-color: rgba(255, 255, 255, 0.14);
-      }
-      .route-card.expanded {
-        border-color: rgba(2, 124, 183, 0.4);
-        background: #171c26;
+        max-height: 700px;
       }
 
       .route-header {
-        width: 100%;
-        padding: 14px 16px;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        background: none;
-        border: none;
-        color: inherit;
-        text-align: left;
-        cursor: pointer;
-        font-family: inherit;
-      }
-
-      .route-badge {
-        font-family: 'DINBlack';
-        font-size: 14px;
-        font-weight: 900;
-        color: #fff;
-        background: #027cb7;
-        padding: 4px 10px;
-        border-radius: 6px;
-        min-width: 48px;
-        text-align: center;
-        flex-shrink: 0;
-      }
-      .route-badge.yellow {
-        background: #ffc900;
-        color: #000;
-      }
-
-      .route-names {
-        flex: 1;
-        min-width: 0;
-      }
-      .route-long-name {
-        font-family: 'DINBlack';
-        font-size: 15px;
-        color: #fff;
-        line-height: 1.3;
-      }
-
-      .chevron {
-        color: rgba(255, 255, 255, 0.4);
-        transition: transform 0.2s ease;
-        flex-shrink: 0;
-      }
-      .route-card.expanded .chevron {
-        transform: rotate(180deg);
-        color: #60b4f0;
-      }
-
-      /* ── ROUTE DETAILS / STOPS ──────────────────────────────────── */
-      .route-details {
-        display: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-        padding: 16px;
-        background: rgba(12, 14, 20, 0.5);
-      }
-      .route-card.expanded .route-details {
-        display: block;
-      }
-
-      .details-loading {
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.5);
-        padding: 12px 0;
-        text-align: center;
-      }
-
-      /* ── TOOLBAR & SEGMENTED CONTROL ────────────────────────────── */
-      .toolbar-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 16px;
-      }
-      .segmented-control {
-        display: inline-flex;
-        background: #0f1219;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 8px;
-        padding: 3px;
-        gap: 3px;
-      }
-      .segment-btn {
-        background: transparent;
-        border: none;
-        border-radius: 6px;
-        padding: 7px 14px;
-        color: rgba(255, 255, 255, 0.65);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        transition: all 0.15s ease;
-      }
-      .segment-btn:hover {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.05);
-      }
-      .segment-btn.active {
-        background: #027cb7;
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        box-shadow: 0 2px 8px rgba(2, 124, 183, 0.4);
-      }
-
-      /* ── DIRECTION SELECTOR ─────────────────────────────────────── */
-      .direction-selector-wrap {
-        margin-bottom: 20px;
-        padding: 12px 14px;
-        background: rgba(15, 18, 25, 0.7);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 10px;
-      }
-      .direction-selector-label {
-        font-family: 'DINBlack', sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: rgba(255, 255, 255, 0.4);
-        margin-bottom: 8px;
-      }
-      .direction-pills {
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: rgba(9, 18, 26, 0.45);
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 10px;
       }
-      @media (min-width: 600px) {
-        .direction-pills {
-          flex-direction: row;
-        }
-      }
-      .dir-pill {
-        flex: 1;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 8px;
-        padding: 9px 12px;
-        color: rgba(255, 255, 255, 0.75);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        cursor: pointer;
+      .route-title-row {
         display: flex;
         align-items: center;
+        gap: 10px;
+      }
+      .route-long-name {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.25;
+      }
+
+      .od-box {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
         gap: 8px;
-        text-align: left;
-        transition: all 0.15s ease;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 9px;
+        padding: 9px 11px;
+        font-size: 12px;
       }
-      .dir-pill:hover {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.18);
+      .od-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .od-item.dest { text-align: right; }
+      .od-label {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 9.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: var(--adb-blue-light);
+      }
+      .od-name {
         color: #fff;
-      }
-      .dir-pill.active {
-        background: rgba(2, 124, 183, 0.18);
-        border-color: rgba(2, 124, 183, 0.55);
-        color: #fff;
-      }
-      .dir-pill-arrow {
-        color: #027cb7;
-        font-size: 13px;
-        flex-shrink: 0;
-      }
-      .dir-pill.active .dir-pill-arrow {
-        color: #60b4f0;
-      }
-      .dir-pill-title {
-        flex: 1;
-        min-width: 0;
-        font-family: 'DINBlack', sans-serif;
-        font-size: 13px;
+        font-size: 12px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .dir-pill-badge {
-        font-size: 11px;
-        background: rgba(0, 0, 0, 0.35);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 2px 7px;
-        border-radius: 12px;
-        color: rgba(255, 255, 255, 0.6);
-        flex-shrink: 0;
+      .od-arrow { color: var(--text-dim); font-size: 14px; }
+
+      /* Navegação de sentidos */
+      .dir-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
       }
-      .dir-pill.active .dir-pill-badge {
-        background: rgba(2, 124, 183, 0.45);
-        border-color: rgba(2, 124, 183, 0.4);
+      .dir-btn {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .dir-btn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.08); }
+      .dir-btn.active {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue);
         color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+      .dir-btn:disabled { opacity: 0.35; cursor: default; }
+
+      #variant-select {
+        width: 100%;
+        background: #0f1e2c;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        padding: 7px 10px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        outline: none;
       }
 
-      /* ── TRANSIT SPINE (ESPINHA DE PARAGENS) ────────────────────── */
-      .spine-container {
-        position: relative;
-        padding: 4px 0 12px;
+      /* ── ESPINHA DE PARAGENS ─────────────────────────────────────── */
+      .spine-meta {
+        padding: 8px 18px;
+        font-size: 11.5px;
+        color: var(--text-dim);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        justify-content: space-between;
       }
-
-      /* Vertical continuous line */
-      .spine-rail {
-        position: absolute;
-        left: 17px;
-        top: 20px;
-        bottom: 20px;
-        width: 3px;
-        background: linear-gradient(180deg, #027cb7 0%, #0290d4 70%, #22c55e 100%);
-        border-radius: 2px;
-        z-index: 1;
+      .spine-wrap {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px 18px;
       }
+      .spine-wrap::-webkit-scrollbar { width: 4px; }
+      .spine-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
 
-      .spine-stops-list {
+      .spine-list {
+        list-style: none;
         display: flex;
         flex-direction: column;
-        gap: 0;
+      }
+      .spine-stop {
+        display: grid;
+        grid-template-columns: 22px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: 7px;
+        cursor: pointer;
+        position: relative;
+        transition: background 0.12s;
+      }
+      .spine-stop:hover { background: rgba(255, 255, 255, 0.05); }
+      .spine-stop.active { background: var(--adb-blue-soft); }
+
+      .spine-rail {
+        position: relative;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .spine-rail::before {
+        content: '';
+        position: absolute;
+        top: -8px;
+        bottom: -8px;
+        width: 3px;
+        background: var(--line-color, #027cb7);
+        border-radius: 2px;
+      }
+      .spine-stop:first-child .spine-rail::before { top: 50%; }
+      .spine-stop:last-child .spine-rail::before { bottom: 50%; }
+
+      .spine-dot {
         position: relative;
         z-index: 2;
-      }
-
-      .spine-stop-row {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 8px 6px;
-        border-radius: 8px;
-        transition: background 0.15s ease;
-      }
-      .spine-stop-row:hover {
-        background: rgba(255, 255, 255, 0.04);
-      }
-
-      /* Node icon wrap (covers rail cleanly) */
-      .spine-node-wrap {
-        width: 26px;
-        height: 26px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        background: #171c26; /* match expanded card bg */
+        width: 11px;
+        height: 11px;
         border-radius: 50%;
+        background: #fff;
+        border: 2.5px solid var(--line-color, #027cb7);
       }
-
-      /* Terminal Partida (Origin) */
-      .spine-node-terminal-start {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        background: #027cb7;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        box-shadow: 0 0 0 3px rgba(2, 124, 183, 0.25);
-      }
-
-      /* Paragem Intermédia */
-      .spine-node-intermediate {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: #171c26;
-        border: none; /* remove dark border */
-        transition: background 0.15s ease;
-      }
-      .spine-stop-row:hover .spine-node-intermediate {
-        background: #027cb7; /* full blue on hover */
-      }
-      /* Ensure map panel displays correctly on desktop */
-      .view-panel-map {
-        width: 100%;
-        height: 420px; /* match map wrapper height */
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      }
-
-      /* Terminal Término (Destination) */
-      .spine-node-terminal-end {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        background: #22c55e;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
-      }
-
-      /* Stop information */
-      .spine-info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-
-      .spine-name-group {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        flex-wrap: wrap;
+      .spine-stop.is-endpoint .spine-dot {
+        width: 14px;
+        height: 14px;
+        background: var(--line-color, #027cb7);
+        border: 2.5px solid #fff;
       }
 
       .spine-name {
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.88);
-        letter-spacing: 0.2px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.9);
+        line-height: 1.25;
       }
-      .spine-stop-row.is-terminal .spine-name {
+      .spine-stop.is-endpoint .spine-name {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         color: #fff;
-        font-size: 14.5px;
       }
-
-      /* Badges */
-      .spine-badges {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
-      }
-
-      .stop-code-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 5px;
-        padding: 2px 7px;
-        font-family: 'DINBlack', monospace;
+      .spine-id {
         font-size: 11px;
-        color: rgba(255, 255, 255, 0.85);
-        letter-spacing: 0.4px;
-      }
-      .stop-code-badge .prefix {
-        color: rgba(255, 255, 255, 0.35);
-        font-size: 10px;
-        font-family: monospace;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
       }
 
-      .terminal-pill {
-        font-family: 'DINBlack', sans-serif;
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding: 2px 8px;
-        border-radius: 4px;
-      }
-      .terminal-pill.start {
-        background: rgba(2, 124, 183, 0.2);
-        color: #60b4f0;
-        border: 1px solid rgba(2, 124, 183, 0.35);
-      }
-      .terminal-pill.end {
-        background: rgba(34, 197, 94, 0.18);
-        color: #4ade80;
-        border: 1px solid rgba(34, 197, 94, 0.35);
-      }
-
-      .empty-state {
-        text-align: center;
-        padding: 40px 20px;
-        color: rgba(255, 255, 255, 0.4);
-        font-size: 14px;
-        display: none;
-      }
-
-      /* ── MAP CONTAINER ──────────────────────────────────────────── */
-      .route-map-wrap {
-        height: 420px;
-        width: 100%;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        overflow: hidden;
+      /* ── MAPA ESRI AO LADO ───────────────────────────────────────── */
+      .map-card {
         position: relative;
-        background: #0f1219;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        overflow: hidden;
+        min-height: 520px;
+        max-height: 700px;
       }
-      .route-map-canvas {
-        height: 100%;
-        width: 100%;
-      }
-      .map-overlay-info {
+      #route-map { width: 100%; height: 100%; min-height: 520px; }
+
+      .map-layer-toggle {
         position: absolute;
-        bottom: 12px;
-        left: 12px;
-        z-index: 5;
-        background: rgba(15, 18, 25, 0.9);
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        display: inline-flex;
+        background: rgba(13, 25, 36, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 9px;
+        padding: 3px;
+        gap: 3px;
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 6px 12px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-family: 'DINMedium', sans-serif;
+      }
+      .layer-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 12px;
-        pointer-events: none;
+        padding: 5px 11px;
+        border-radius: 6px;
+        cursor: pointer;
       }
-      .map-overlay-title {
-        font-family: 'DINBlack', sans-serif;
+      .layer-btn.active {
+        background: var(--adb-blue);
         color: #fff;
-      }
-      .map-overlay-count {
-        color: #60b4f0;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
       }
 
-      /* ── MAPLIBRE POPUPS & CONTROLS ──────────────────────────────── */
       .maplibregl-popup-content {
-        background: #1c2030 !important;
+        background: #132333 !important;
         color: #fff !important;
-        border-radius: 8px !important;
-        padding: 8px 12px !important;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 10px !important;
+        padding: 10px 14px !important;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif !important;
-        font-size: 12.5px !important;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.6) !important;
-        border: 1px solid rgba(255,255,255,0.12) !important;
       }
-      .maplibregl-popup-tip {
-        border-top-color: #1c2030 !important;
-        border-bottom-color: #1c2030 !important;
+      .maplibregl-popup-tip { border-top-color: #132333 !important; }
+      .pu-name { font-family: 'DINBlack'; font-size: 13px; margin-bottom: 2px; }
+      .pu-code { font-size: 11.5px; color: var(--text-muted); }
+
+      /* Rodapé */
+      .site-footer {
+        background: #09121a;
+        border-top: 1px solid var(--border-subtle);
+        padding: 18px 24px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--text-dim);
       }
-      .maplibregl-popup-close-button {
-        display: none !important;
+
+      @media (max-width: 960px) {
+        .route-workspace { grid-template-columns: 1fr; }
+        .route-info-card { max-height: 460px; }
+        .map-card, #route-map { min-height: 400px; }
+      }
+      @media (max-width: 760px) {
+        .desktop-nav, .header-cta { display: none; }
+        #line-search { width: 100%; }
       }
     </style>
   </head>
   <body>
-
-    <!-- ── HEADER ───────────────────────────────────────────────── -->
-    <header>
-      <a href="/" class="brand">
-        <img src="/static/images/adb.svg" alt="AdB Logo" class="adb-logo" />
-        <span class="brand-title">Linhas</span>
-      </a>
-      <nav class="nav-links">
-        <a href="/" class="nav-link">Início</a>
-        <a href="/mapa" class="nav-link">Mapa Live</a>
-        <a href="/linhas" class="nav-link active">Linhas</a>
-      </nav>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+        </a>
+        <nav class="desktop-nav">
+          <a href="/mapa" class="nav-link">Mapa</a>
+          <a href="/linhas" class="nav-link active">Linhas</a>
+          <a href="/arquivo" class="nav-link">Arquivo</a>
+        </nav>
+        <a href="/lista" class="header-cta">Lista do Dia</a>
+      </div>
     </header>
 
-    <!-- ── MAIN ─────────────────────────────────────────────────── -->
-    <main>
-      <div class="page-header">
-        <h1 class="page-title">Linhas e Paragens</h1>
-        <p class="page-desc">Consulte o percurso, sentidos e lista de paragens de todas as linhas dos TUB.</p>
+    <main class="linhas-main">
+      <div class="page-head">
+        <div>
+          <h1>Linhas e Percursos</h1>
+          <p>Seleciona uma linha para ver a espinha de paragens, sentidos e traçado no mapa.</p>
+        </div>
       </div>
 
-      <!-- ── SEARCH BAR ─────────────────────────────────────────── -->
-      <div class="search-box">
-        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="route-search" class="search-input" placeholder="Pesquisar por número de linha ou destino (ex: 2, 40, Bom Jesus)..." />
-      </div>
+      <section class="lines-picker-card">
+        <div class="picker-top">
+          <span class="picker-label">Linhas disponíveis</span>
+          <input type="search" id="line-search" placeholder="Filtrar linha (ex.: 2, 12, Prado)..." autocomplete="off" />
+        </div>
+        <div class="lines-grid" id="lines-grid"></div>
+      </section>
 
-      <div id="empty-results" class="empty-state">
-        Nenhuma linha encontrada para o termo pesquisado.
-      </div>
+      <section class="route-workspace">
+        <div class="route-info-card">
+          <div class="route-header">
+            <div class="route-title-row">
+              <span class="lr-badge term-atravessam" id="active-badge">—</span>
+              <div class="route-long-name" id="active-long-name">A carregar linha...</div>
+            </div>
 
-      <!-- ── DIURNAS ────────────────────────────────────────────── -->
-      {diurnas.length > 0 && (
-        <section class="category-section" data-section="diurnas">
-          <h2 class="category-title">Linhas Diurnas</h2>
-          <div class="routes-list">
-            {diurnas.map((route) => (
-              <div class="route-card" data-route-id={route.id} data-search={`${route.short_name} ${route.long_name}`.toLowerCase()}>
-                <button class="route-header" type="button" aria-expanded="false">
-                  <span class="route-badge">{route.short_name || route.id}</span>
-                  <div class="route-names">
-                    <div class="route-long-name">{route.long_name}</div>
-                  </div>
-                  <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-                <div class="route-details" id={`details-${route.id}`}>
-                  <div class="details-loading">A carregar paragens...</div>
-                </div>
+            <div class="od-box">
+              <div class="od-item">
+                <span class="od-label">Origem</span>
+                <span class="od-name" id="active-origin">—</span>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- ── NOTURNAS ───────────────────────────────────────────── -->
-      {noturnas.length > 0 && (
-        <section class="category-section" data-section="noturnas">
-          <h2 class="category-title">Linhas Noturnas</h2>
-          <div class="routes-list">
-            {noturnas.map((route) => (
-              <div class="route-card" data-route-id={route.id} data-search={`${route.short_name} ${route.long_name}`.toLowerCase()}>
-                <button class="route-header" type="button" aria-expanded="false">
-                  <span class="route-badge">{route.short_name || route.id}</span>
-                  <div class="route-names">
-                    <div class="route-long-name">{route.long_name}</div>
-                  </div>
-                  <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-                <div class="route-details" id={`details-${route.id}`}>
-                  <div class="details-loading">A carregar paragens...</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- ── OUTRAS ─────────────────────────────────────────────── -->
-      {outras.length > 0 && (
-        <section class="category-section" data-section="outras">
-          <h2 class="category-title">Outras Linhas</h2>
-          <div class="routes-list">
-            {outras.map((route) => (
-              <div class="route-card" data-route-id={route.id} data-search={`${route.short_name} ${route.long_name}`.toLowerCase()}>
-                <button class="route-header" type="button" aria-expanded="false">
-                  <span class="route-badge">{route.short_name || route.id}</span>
-                  <div class="route-names">
-                    <div class="route-long-name">{route.long_name}</div>
-                  </div>
-                  <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-                <div class="route-details" id={`details-${route.id}`}>
-                  <div class="details-loading">A carregar paragens...</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-    </main>
-
-    <script is:inline>
-      const loadedRouteData = new Map();
-
-      // Accordion toggle & fetch route details
-      document.addEventListener('click', async (e) => {
-        const headerBtn = e.target.closest('.route-header');
-        if (!headerBtn) return;
-
-        const card = headerBtn.closest('.route-card');
-        const routeId = card.getAttribute('data-route-id');
-        const isExpanded = card.classList.contains('expanded');
-          let html = '';
-          html += `<div class="controls-bar">`;
-          // Direction switcher tabs (if multiple directions)
-          if (directions.length > 1) {
-            html += '<div class="dir-switch">';
-            directions.forEach((d, idx) => {
-              const title = d.headsign ? d.headsign : (idx === 0 ? 'Sentido A' : 'Sentido B');
-              const count = d.stops ? d.stops.length : 0;
-              html += `
-                <button type="button" class="dir-tab-btn ${idx === activeDir ? 'active' : ''}" data-dir-index="${idx}">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                  </svg>
-                  <span>Sentido: <strong>${title}</strong></span>
-                  <span class="dir-tab-badge">${count} paragens</span>
-                </button>
-              `;
-            });
-            html += '</div>';
-          }
-
-          // View mode bar (Lista vs Mapa)
-html += `
-  <div class="view-mode-bar">
-    <button type="button" class="view-btn ${currentView === 'list' ? 'active' : ''}" data-view="list">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="8" y1="6" x2="21" y2="6"></line>
-        <line x1="8" y1="12" x2="21" y2="12"></line>
-        <line x1="8" y1="18" x2="21" y2="18"></line>
-        <line x1="3" y1="6" x2="3.01" y2="6"></line>
-        <line x1="3" y1="12" x2="3.01" y2="12"></line>
-        <line x1="3" y1="18" x2="3.01" y2="18"></line>
-      </svg>
-      <span>Lista de Paragens</span>
-    </button>
-    <button type="button" class="view-btn ${currentView === 'map' ? 'active' : ''}" data-view="map">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-        <line x1="8" y1="2" x2="8" y2="18"></line>
-        <line x1="16" y1="6" x2="16" y2="22"></line>
-      </svg>
-      <span>Ver Mapa do Percurso</span>
-    </button>
-  </div>`;
-html += `<label class="vehicle-toggle"><input type="checkbox" id="vehicle-toggle" checked> Mostrar veículos</label>`;
-          }
-
-
-
-          const currentDir = directions[activeDir] || directions[0];
-          const stops = currentDir.stops || [];
-
-          // 1. Container da Lista de Paragens
-          html += `<div class="view-panel-list" style="${currentView === 'list' ? '' : 'display:none;'}">`;
-          if (stops.length === 0) {
-            html += '<div class="details-loading">Sem paragens registadas para este sentido.</div>';
-          } else {
-            html += '<div class="spine-container">';
-            html += '<div class="spine-rail"></div>';
-            html += '<div class="spine-stops-list">';
-
-            stops.forEach((stop, index) => {
-              const isFirst = index === 0;
-              const isLast = index === stops.length - 1;
-              const isTerminal = isFirst || isLast;
-              const stopCode = stop.code || stop.id;
-
-              let nodeHtml = '';
-              let terminalTag = '';
-
-              if (isFirst) {
-                nodeHtml = `
-                  <div class="spine-node-terminal-start" title="Terminal de Partida">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-                      <circle cx="12" cy="12" r="6"></circle>
-                    </svg>
-                  </div>
-                `;
-                terminalTag = '<span class="terminal-pill start">Partida</span>';
-              } else if (isLast) {
-                nodeHtml = `
-                  <div class="spine-node-terminal-end" title="Terminal de Chegada">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-                      <line x1="4" y1="22" x2="4" y2="15"></line>
-                    </svg>
-                  </div>
-                `;
-                terminalTag = '<span class="terminal-pill end">Término</span>';
-              } else {
-                nodeHtml = '<div class="spine-node-intermediate" title="Paragem Intermédia"></div>';
-              }
-
-              html += `
-                <div class="spine-stop-row ${isTerminal ? 'is-terminal' : 'is-intermediate'}">
-                  <div class="spine-node-wrap">
-                    ${nodeHtml}
-                  </div>
-                  <div class="spine-info">
-                    <div class="spine-name-group">
-                      <span class="spine-name">${stop.name}</span>
-                      ${terminalTag}
-                    </div>
-                    <div class="spine-badges">
-                      ${stopCode ? `<span class="stop-code-badge"><span class="prefix">#</span>${stopCode}</span>` : ''}
-                    </div>
-                  </div>
-                </div>
-              `;
-            });
-
-            html += '</div></div>';
-          }
-          html += '</div>';
-
-          // 2. Container do Mapa do Percurso
-          html += `
-            <div class="view-panel-map" style="${currentView === 'map' ? '' : 'display:none;'}">
-              <div class="route-map-wrap">
-                <div class="route-map-canvas" id="map-canvas-${routeId}"></div>
+              <span class="od-arrow" aria-hidden="true">→</span>
+              <div class="od-item dest">
+                <span class="od-label">Destino</span>
+                <span class="od-name" id="active-dest">—</span>
               </div>
             </div>
-          `;
 
-          container.innerHTML = html;
-          bindEvents();
+            <div class="dir-tabs">
+              <button type="button" class="dir-btn active" id="btn-dir-0">Ascendente</button>
+              <button type="button" class="dir-btn" id="btn-dir-1">Descendente</button>
+            </div>
 
-          if (currentView === 'map') {
-            setTimeout(() => initOrUpdateRouteMap(routeId, currentDir), 60);
-          }
-        }
+            <select id="variant-select" style="display:none" aria-label="Variante do sentido"></select>
+          </div>
 
-        function bindEvents() {
-          // Tabs de sentido
-          container.querySelectorAll('.dir-tab-btn').forEach(btn => {
-            btn.addEventListener('click', (ev) => {
-              ev.stopPropagation();
-              activeDir = parseInt(btn.getAttribute('data-dir-index'), 10) || 0;
-              renderView();
-            });
-          });
+          <div class="spine-meta">
+            <span id="spine-headsign">—</span>
+            <span id="spine-count">0 paragens</span>
+          </div>
 
-          // Tabs de modo de visualização (Lista vs Mapa)
-          container.querySelectorAll('.view-btn').forEach(btn => {
-            btn.addEventListener('click', (ev) => {
-              ev.stopPropagation();
-              currentView = btn.getAttribute('data-view') || 'list';
-              renderView();
-            });
-          });
-        }
+          <div class="spine-wrap">
+            <ul class="spine-list" id="spine-list"></ul>
+          </div>
+        </div>
 
-        renderView();
+        <div class="map-card">
+          <div class="map-layer-toggle" role="group" aria-label="Tipo de mapa">
+            <button type="button" class="layer-btn active" id="btn-esri-map">Mapa</button>
+            <button type="button" class="layer-btn" id="btn-esri-sat">Satélite</button>
+          </div>
+          <div id="route-map"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      &copy; {currentYear} Autocarros de Braga · Fonte: GTFS TUB
+    </footer>
+
+    <script is:inline>
+      // Lista de linhas disponíveis em /static/gtfs/routes/{id}.json
+      // (podes adicionar aqui mais números à medida que exportares os restantes JSONs)
+      const AVAILABLE_LINES = ['2', '3', '5', '6', '7', '8', '9', '12', '13', '14'];
+
+      const LINE_META = {
+        2:  { cls: 'term-atravessam', color: '#3b82f6' },
+        3:  { cls: 'term-central',    color: '#d62828' },
+        5:  { cls: 'term-atravessam', color: '#3b82f6' },
+        6:  { cls: 'term-norton',     color: '#7e42b2' },
+        7:  { cls: 'term-atravessam', color: '#3b82f6' },
+        8:  { cls: 'term-25abril text-dark', color: '#f5cb00' },
+        9:  { cls: 'term-atravessam', color: '#3b82f6' },
+        12: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        13: { cls: 'term-norton',     color: '#7e42b2' },
+        14: { cls: 'term-agrolongo',  color: '#0067b8' },
+        44: { cls: 'term-especiais',  color: '#ffffff' },
+      };
+
+      const routeCache = new Map();
+      let currentRoute = null;
+      let currentDirId = 0;
+      let currentVariantIdx = 0;
+      let map = null;
+      let mapReady = false;
+      let popup = null;
+
+      function getMeta(lineId) {
+        return LINE_META[String(lineId)] || { cls: 'term-atravessam', color: '#027cb7' };
       }
 
-      function initOrUpdateRouteMap(routeId, dirData) {
-        const mapEl = document.getElementById(`map-canvas-${routeId}`);
-        if (!mapEl || !window.maplibregl) return;
+      // Carregar MapLibre GL
+      (function () {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+        s.onload = initMap;
+        document.head.appendChild(s);
+      })();
 
-        let map = mapsCache.get(routeId);
-        const shapeCoords = dirData.shape || [];
-        const stops = dirData.stops || [];
+      function initMap() {
+        map = new maplibregl.Map({
+          container: 'route-map',
+          center: [-8.426, 41.551],
+          zoom: 12,
+          style: {
+            version: 8,
+            sources: {
+              'esri-street': {
+                type: 'raster',
+                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+                tileSize: 256,
+                attribution: 'Tiles &copy; Esri',
+              },
+              'esri-sat': {
+                type: 'raster',
+                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                tileSize: 256,
+                attribution: 'Tiles &copy; Esri',
+              },
+            },
+            layers: [
+              { id: 'esri-street-layer', type: 'raster', source: 'esri-street', layout: { visibility: 'visible' } },
+              { id: 'esri-sat-layer',    type: 'raster', source: 'esri-sat',    layout: { visibility: 'none' } },
+            ],
+          },
+        });
 
-        const applyData = () => {
-          // 1. Atualizar ou criar camada do traçado (LineString)
-          const lineGeojson = {
-            type: 'Feature',
-            geometry: {
-              type: 'LineString',
-              coordinates: shapeCoords
-            }
-          };
+        popup = new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: '240px' });
 
-          if (map.getSource('route-line')) {
-            map.getSource('route-line').setData(lineGeojson);
-          } else {
-            map.addSource('route-line', { type: 'geojson', data: lineGeojson });
+        map.on('load', () => {
+          mapReady = true;
 
-            map.addLayer({
-              id: 'route-line-casing',
-              type: 'line',
-              source: 'route-line',
-              paint: {
-                'line-color': '#014365',
-                'line-width': 7,
-                'line-opacity': 0.7
-              }
-            });
-
-            map.addLayer({
-              id: 'route-line-core',
-              type: 'line',
-              source: 'route-line',
-              paint: {
-                'line-color': '#0290d4',
-                'line-width': 4
-              }
-            });
-          }
-
-          // 2. Atualizar ou criar camada das paragens (Points)
-          const stopsGeojson = {
-            type: 'FeatureCollection',
-            features: stops.map((s, idx) => {
-              const isStart = idx === 0;
-              const isEnd = idx === stops.length - 1;
-              return {
-                type: 'Feature',
-                geometry: {
-                  type: 'Point',
-                  coordinates: [s.lon, s.lat]
-                },
-                properties: {
-                  id: s.id,
-                  name: s.name,
-                  isTerminal: isStart || isEnd,
-                  terminalType: isStart ? 'Partida' : (isEnd ? 'Término' : ''),
-                  fillColor: isStart ? '#027cb7' : (isEnd ? '#22c55e' : '#151922'),
-                  strokeColor: isStart ? '#ffffff' : (isEnd ? '#ffffff' : '#0290d4'),
-                  radius: isStart || isEnd ? 7 : 5
-                }
-              };
-            })
-          };
-
-          if (map.getSource('route-stops')) {
-            map.getSource('route-stops').setData(stopsGeojson);
-          } else {
-            map.addSource('route-stops', { type: 'geojson', data: stopsGeojson });
-
-            map.addLayer({
-              id: 'route-stops-circles',
-              type: 'circle',
-              source: 'route-stops',
-              paint: {
-                'circle-radius': ['get', 'radius'],
-                'circle-color': ['get', 'fillColor'],
-                'circle-stroke-width': 2,
-                'circle-stroke-color': ['get', 'strokeColor']
-              }
-            });
-
-            const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
-
-            map.on('mouseenter', 'route-stops-circles', (e) => {
-              map.getCanvas().style.cursor = 'pointer';
-              const coords = e.features[0].geometry.coordinates.slice();
-              const p = e.features[0].properties;
-              const tagHtml = p.terminalType
-                ? `<span style="font-size:10px;padding:2px 6px;background:${p.terminalType === 'Partida' ? '#027cb7' : '#22c55e'};color:#fff;border-radius:3px;margin-left:6px;font-family:'DINBlack';text-transform:uppercase;">${p.terminalType}</span>`
-                : '';
-              popup.setLngLat(coords).setHTML(`
-                <div style="font-family:'DINMedium',sans-serif;line-height:1.35;">
-                  <div style="font-family:'DINBlack';font-size:13px;color:#fff;">${p.name} ${tagHtml}</div>
-                  <div style="font-size:11px;color:#94a3b8;margin-top:3px;">Paragem #${p.id}</div>
-                </div>
-              `).addTo(map);
-            });
-
-            map.on('mouseleave', 'route-stops-circles', () => {
-              map.getCanvas().style.cursor = '';
-              popup.remove();
-            });
-          }
-
-          // 3. Ajustar enquadramento (fitBounds)
-          const allCoords = shapeCoords.length > 0 ? shapeCoords : stops.map(s => [s.lon, s.lat]);
-          if (allCoords.length > 0) {
-            const bounds = allCoords.reduce((acc, coord) => {
-              return [
-                [Math.min(acc[0][0], coord[0]), Math.min(acc[0][1], coord[1])],
-                [Math.max(acc[1][0], coord[0]), Math.max(acc[1][1], coord[1])]
-              ];
-            }, [[allCoords[0][0], allCoords[0][1]], [allCoords[0][0], allCoords[0][1]]]);
-
-            map.fitBounds(bounds, { padding: 36, maxZoom: 15, duration: 600 });
-          }
-        };
-
-        if (!map) {
-          map = new maplibregl.Map({
-            container: mapEl,
-            style: '/api/maptiles/style',
-            center: [-8.426, 41.550],
-            zoom: 12,
-            attributionControl: false
+          map.addSource('route-shape', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({
+            id: 'route-casing',
+            type: 'line',
+            source: 'route-shape',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#0d1924', 'line-width': 7, 'line-opacity': 0.7 },
           });
-          map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-          mapsCache.set(routeId, map);
-
-          map.on('load', applyData);
-        } else {
-          if (map.getContainer() !== mapEl) {
-            // Clear any existing vehicle refresh interval
-            if ((map as any)._vehicleInterval) {
-              clearInterval((map as any)._vehicleInterval);
-            }
-            map.remove();
-            map = new maplibregl.Map({
-              container: mapEl,
-              style: '/api/maptiles/style',
-              center: [-8.426, 41.550],
-              zoom: 12,
-              attributionControl: false
-            });
-            map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-            mapsCache.set(routeId, map);
-            map.on('load', applyData);
-            // After map loads, set up vehicle layer and toggle
-            map.once('load', () => {
-              const toggle = document.getElementById('vehicle-toggle') as HTMLInputElement;
-              const lineId = routeId;
-              const refreshVehicles = () => {
-                fetch(`/api/vehicles?line_id=${lineId}`)
-                  .then(r => r.json())
-                  .then(data => {
-                    const geo = {
-                      type: 'FeatureCollection',
-                      features: (data.vehicles || []).map(v => ({
-                        type: 'Feature',
-                        geometry: { type: 'Point', coordinates: [v.lon, v.lat] },
-                        properties: { busId: v.busId, lastSeen: v.lastSeen }
-                      }))
-                    };
-                    if (map.getSource('route-vehicles')) {
-                      map.getSource('route-vehicles').setData(geo);
-                    } else {
-                      map.addSource('route-vehicles', { type: 'geojson', data: geo });
-                      map.addLayer({
-                        id: 'route-vehicles',
-                        type: 'circle',
-                        source: 'route-vehicles',
-                        paint: {
-                          'circle-radius': 6,
-                          'circle-color': '#f97316',
-                          'circle-stroke-width': 2,
-                          'circle-stroke-color': '#ffffff'
-                        }
-                      });
-                    }
-                    if (toggle) {
-                      map.setLayoutProperty('route-vehicles', 'visibility', toggle.checked ? 'visible' : 'none');
-                    }
-                  });
-              };
-              // Initial load
-              refreshVehicles();
-              const intervalId = setInterval(refreshVehicles, 15000);
-              (map as any)._vehicleInterval = intervalId;
-              if (toggle) {
-                toggle.addEventListener('change', () => {
-                  const visible = toggle.checked;
-                  if (map.getLayer('route-vehicles')) {
-                    map.setLayoutProperty('route-vehicles', 'visibility', visible ? 'visible' : 'none');
-                  }
-                });
-              }
-            });
-            return;
-          }
-          }
-
-          map.resize();
-          if (map.isStyleLoaded()) {
-            applyData();
-          } else {
-            map.once('load', applyData);
-          }
-        }
-      }
-
-      // Search filtering
-      const searchInput = document.getElementById('route-search');
-      const emptyState = document.getElementById('empty-results');
-
-      if (searchInput) {
-        searchInput.addEventListener('input', () => {
-          const query = searchInput.value.trim().toLowerCase();
-          const cards = document.querySelectorAll('.route-card');
-          let visibleCount = 0;
-
-          cards.forEach(card => {
-            const searchText = card.getAttribute('data-search') || '';
-            const matches = !query || searchText.includes(query);
-            card.style.display = matches ? '' : 'none';
-            if (matches) visibleCount++;
+          map.addLayer({
+            id: 'route-line',
+            type: 'line',
+            source: 'route-shape',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': ['get', 'color'], 'line-width': 4.5, 'line-opacity': 0.95 },
           });
 
-          // Toggle category headers if their children are all hidden
-          document.querySelectorAll('.category-section').forEach(sec => {
-            const hasVisible = Array.from(sec.querySelectorAll('.route-card')).some(c => c.style.display !== 'none');
-            sec.style.display = hasVisible ? '' : 'none';
+          map.addSource('route-stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({
+            id: 'route-stops-circle',
+            type: 'circle',
+            source: 'route-stops',
+            paint: {
+              'circle-radius': ['case', ['boolean', ['get', 'isEndpoint'], false], 7, 5],
+              'circle-color': ['case', ['boolean', ['get', 'isEndpoint'], false], ['get', 'color'], '#ffffff'],
+              'circle-stroke-width': 2.5,
+              'circle-stroke-color': ['case', ['boolean', ['get', 'isEndpoint'], false], '#ffffff', ['get', 'color']],
+            },
           });
 
-          emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+          map.on('click', 'route-stops-circle', (e) => {
+            const p = e.features[0].properties;
+            popup.setLngLat(e.lngLat).setHTML(`
+              <div class="pu-name">${p.name}</div>
+              <div class="pu-code">Paragem #${p.id}</div>
+            `).addTo(map);
+          });
+          map.on('mouseenter', 'route-stops-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'route-stops-circle', () => { map.getCanvas().style.cursor = ''; });
+
+          if (currentRoute) renderDirection();
         });
       }
+
+      // Alternar ESRI Mapa / Satélite
+      document.getElementById('btn-esri-map').addEventListener('click', () => {
+        if (!mapReady) return;
+        map.setLayoutProperty('esri-street-layer', 'visibility', 'visible');
+        map.setLayoutProperty('esri-sat-layer', 'visibility', 'none');
+        document.getElementById('btn-esri-map').classList.add('active');
+        document.getElementById('btn-esri-sat').classList.remove('active');
+      });
+      document.getElementById('btn-esri-sat').addEventListener('click', () => {
+        if (!mapReady) return;
+        map.setLayoutProperty('esri-street-layer', 'visibility', 'none');
+        map.setLayoutProperty('esri-sat-layer', 'visibility', 'visible');
+        document.getElementById('btn-esri-sat').classList.add('active');
+        document.getElementById('btn-esri-map').classList.remove('active');
+      });
+
+      // Renderizar grelha de linhas
+      function renderLinesGrid(filterText = '') {
+        const grid = document.getElementById('lines-grid');
+        const q = filterText.trim().toLowerCase();
+        const items = AVAILABLE_LINES.filter((id) => !q || id.includes(q));
+        grid.innerHTML = items.map((id) => {
+          const m = getMeta(id);
+          const isActive = currentRoute && String(currentRoute.short_name) === id;
+          return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${id}">
+            <span class="lr-badge ${m.cls}">${id}</span>
+          </button>`;
+        }).join('');
+
+        grid.querySelectorAll('.line-chip').forEach((btn) => {
+          btn.addEventListener('click', () => selectLine(btn.dataset.line));
+        });
+      }
+
+      document.getElementById('line-search').addEventListener('input', (e) => {
+        renderLinesGrid(e.target.value);
+      });
+
+      async function selectLine(lineId) {
+        let data = routeCache.get(lineId);
+        if (!data) {
+          const res = await fetch(`/static/gtfs/routes/${encodeURIComponent(lineId)}.json`);
+          if (!res.ok) return;
+          data = await res.json();
+          routeCache.set(lineId, data);
+        }
+        currentRoute = data;
+        currentDirId = 0;
+        currentVariantIdx = 0;
+        renderLinesGrid(document.getElementById('line-search').value);
+        renderDirection();
+      }
+
+      function renderDirection() {
+        if (!currentRoute) return;
+        const meta = getMeta(currentRoute.short_name);
+        document.documentElement.style.setProperty('--line-color', meta.color);
+
+        const badge = document.getElementById('active-badge');
+        badge.textContent = currentRoute.short_name;
+        badge.className = `lr-badge ${meta.cls}`;
+        document.getElementById('active-long-name').textContent = currentRoute.long_name;
+
+        const dir0 = currentRoute.directions.filter((d) => d.direction_id === 0);
+        const dir1 = currentRoute.directions.filter((d) => d.direction_id === 1);
+
+        document.getElementById('btn-dir-0').disabled = dir0.length === 0;
+        document.getElementById('btn-dir-1').disabled = dir1.length === 0;
+        document.getElementById('btn-dir-0').classList.toggle('active', currentDirId === 0);
+        document.getElementById('btn-dir-1').classList.toggle('active', currentDirId === 1);
+
+        const variants = currentDirId === 0 ? dir0 : dir1;
+        const variantSelect = document.getElementById('variant-select');
+        if (variants.length > 1) {
+          variantSelect.style.display = 'block';
+          variantSelect.innerHTML = variants.map((v, i) =>
+            `<option value="${i}"${i === currentVariantIdx ? ' selected' : ''}>Variante: ${v.headsign}</option>`
+          ).join('');
+        } else {
+          variantSelect.style.display = 'none';
+        }
+
+        const activeDir = variants[currentVariantIdx] || variants[0];
+        if (!activeDir) return;
+
+        const stops = activeDir.stops || [];
+        document.getElementById('active-origin').textContent = stops[0]?.name || '—';
+        document.getElementById('active-dest').textContent = stops[stops.length - 1]?.name || '—';
+        document.getElementById('spine-headsign').textContent = `Destino: ${activeDir.headsign}`;
+        document.getElementById('spine-count').textContent = `${stops.length} paragens`;
+
+        // Espinha vertical
+        const list = document.getElementById('spine-list');
+        list.innerHTML = stops.map((st, idx) => {
+          const isEnd = idx === 0 || idx === stops.length - 1;
+          return `<li class="spine-stop${isEnd ? ' is-endpoint' : ''}" data-lat="${st.lat}" data-lon="${st.lon}" data-name="${st.name}" data-id="${st.id}">
+            <div class="spine-rail"><span class="spine-dot"></span></div>
+            <span class="spine-name">${st.name}</span>
+            <span class="spine-id">#${st.id}</span>
+          </li>`;
+        }).join('');
+
+        list.querySelectorAll('.spine-stop').forEach((el) => {
+          el.addEventListener('click', () => {
+            if (!mapReady) return;
+            list.querySelectorAll('.spine-stop').forEach((s) => s.classList.remove('active'));
+            el.classList.add('active');
+            const lngLat = [Number(el.dataset.lon), Number(el.dataset.lat)];
+            map.flyTo({ center: lngLat, zoom: 16, speed: 1.4 });
+            popup.setLngLat(lngLat).setHTML(`
+              <div class="pu-name">${el.dataset.name}</div>
+              <div class="pu-code">Paragem #${el.dataset.id}</div>
+            `).addTo(map);
+          });
+        });
+
+        // Atualizar mapa
+        if (mapReady) {
+          const lineGeo = activeDir.shape?.length
+            ? {
+                type: 'FeatureCollection',
+                features: [{
+                  type: 'Feature',
+                  geometry: { type: 'LineString', coordinates: activeDir.shape },
+                  properties: { color: meta.color },
+                }],
+              }
+            : { type: 'FeatureCollection', features: [] };
+
+          const stopsGeo = {
+            type: 'FeatureCollection',
+            features: stops.map((st, idx) => ({
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
+              properties: {
+                id: st.id,
+                name: st.name,
+                color: meta.color,
+                isEndpoint: idx === 0 || idx === stops.length - 1,
+              },
+            })),
+          };
+
+          map.getSource('route-shape')?.setData(lineGeo);
+          map.getSource('route-stops')?.setData(stopsGeo);
+
+          const coords = activeDir.shape?.length ? activeDir.shape : stops.map((s) => [s.lon, s.lat]);
+          if (coords.length > 0) {
+            const bounds = new maplibregl.LngLatBounds();
+            coords.forEach((c) => bounds.extend(c));
+            map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 500 });
+          }
+        }
+      }
+
+      document.getElementById('btn-dir-0').addEventListener('click', () => {
+        currentDirId = 0; currentVariantIdx = 0; renderDirection();
+      });
+      document.getElementById('btn-dir-1').addEventListener('click', () => {
+        currentDirId = 1; currentVariantIdx = 0; renderDirection();
+      });
+      document.getElementById('variant-select').addEventListener('change', (e) => {
+        currentVariantIdx = Number(e.target.value) || 0; renderDirection();
+      });
+
+      renderLinesGrid();
+      selectLine(AVAILABLE_LINES[0]);
     </script>
   </body>
 </html>
-
