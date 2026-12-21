@@ -503,6 +503,9 @@ const currentYear = new Date().getFullYear();
         border-radius: 14px;
         overflow: hidden;
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) 390px;
+        align-items: stretch;
       }
 
       /* Moldura fixa em 3:2 (4608x3072) sem margens pretas */
@@ -510,7 +513,7 @@ const currentYear = new Date().getFullYear();
         position: relative;
         width: 100%;
         aspect-ratio: 3 / 2;
-        background: var(--bg-surface);
+        background: var(--bg-deep);
         overflow: hidden;
       }
 
@@ -552,10 +555,14 @@ const currentYear = new Date().getFullYear();
       .nav-arrow.prev { left: 12px; }
       .nav-arrow.next { right: 12px; }
 
-      /* ── FICHA TÉCNICA MINIMALISTA (1 ITEM POR LINHA) ────────────── */
+      /* ── FICHA TÉCNICA À DIREITA (DESKTOP) ───────────────────────── */
       .meta-panel {
-        padding: 6px 20px 14px;
-        border-top: 1px solid var(--border-subtle);
+        padding: 10px 20px 14px;
+        border-top: none;
+        border-left: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
       }
 
       .meta-list {
@@ -565,10 +572,10 @@ const currentYear = new Date().getFullYear();
 
       .meta-row {
         display: grid;
-        grid-template-columns: 160px 1fr;
+        grid-template-columns: 132px 1fr;
         align-items: center;
-        gap: 12px;
-        padding: 9px 0;
+        gap: 10px;
+        padding: 8px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
       .meta-row:last-child {
@@ -927,6 +934,14 @@ const currentYear = new Date().getFullYear();
 
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 960px) {
+        .viewer-card {
+          grid-template-columns: 1fr;
+        }
+        .meta-panel {
+          border-left: none;
+          border-top: 1px solid var(--border-subtle);
+          padding: 6px 16px 14px;
+        }
         .mega-inner {
           grid-template-columns: repeat(2, 1fr);
         }
