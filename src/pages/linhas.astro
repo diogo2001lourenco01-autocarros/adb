@@ -464,15 +464,18 @@ const currentYear = new Date().getFullYear();
         bottom: -8px;
         width: 3px;
         background: var(--line-color, #027cb7);
-        border-radius: 2px;
+        border-radius: 0;
       }
       .spine-stop:first-child .spine-rail::before { top: 50%; }
       .spine-stop:last-child .spine-rail::before { bottom: 50%; }
 
-      /* Ligeiro outline branco muito subtil quando a linha é preta */
+      /* Outline branco contínuo (apenas laterais) quando a linha é preta */
       .spine-list.is-dark-line .spine-rail::before {
         width: 5px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-top: none;
+        border-bottom: none;
+        border-left: 1px solid rgba(255, 255, 255, 0.35);
+        border-right: 1px solid rgba(255, 255, 255, 0.35);
       }
 
       .spine-dot {
@@ -974,7 +977,7 @@ const currentYear = new Date().getFullYear();
         document.getElementById('spine-headsign').textContent = `Destino: ${activeDir.headsign}`;
         document.getElementById('spine-count').textContent = `${stops.length} paragens`;
 
-        // Espinha vertical (aplica outline branco subtil se a cor for escura #1b242c)
+        // Espinha vertical (aplica outline branco contínuo se a cor for escura #1b242c)
         const list = document.getElementById('spine-list');
         list.classList.toggle('is-dark-line', meta.color === '#1b242c');
         list.innerHTML = stops.map((st, idx) => {
