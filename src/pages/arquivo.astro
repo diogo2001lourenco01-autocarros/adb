@@ -557,17 +557,41 @@ const currentYear = new Date().getFullYear();
 
       /* ── FICHA TÉCNICA À DIREITA (DESKTOP) ───────────────────────── */
       .meta-panel {
-        padding: 10px 20px 14px;
+        padding: 16px 22px 18px;
         border-top: none;
         border-left: 1px solid var(--border-subtle);
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: space-between;
+      }
+
+      .meta-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .meta-panel-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.1px;
+        color: var(--text-muted);
+      }
+      .meta-panel-counter {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        color: var(--adb-blue-light);
+        font-variant-numeric: tabular-nums;
       }
 
       .meta-list {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        justify-content: center;
       }
 
       .meta-row {
@@ -687,6 +711,12 @@ const currentYear = new Date().getFullYear();
         white-space: nowrap;
         border: 1px solid rgba(255, 255, 255, 0.14);
         font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        cursor: pointer;
+        transition: filter 0.15s ease;
+      }
+      .lr-badge:hover {
+        filter: brightness(1.18);
       }
       .lr-badge.text-dark {
         color: #000000;
@@ -708,6 +738,31 @@ const currentYear = new Date().getFullYear();
         background-color: #ffffff;
         color: #000000;
         border: none;
+      }
+
+      /* Aviso temporário (Toast) para linhas sem percurso no GTFS */
+      .line-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #132333;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        letter-spacing: 0.3px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .line-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
       }
 
       .bus-badge {
@@ -941,6 +996,10 @@ const currentYear = new Date().getFullYear();
           border-left: none;
           border-top: 1px solid var(--border-subtle);
           padding: 6px 16px 14px;
+          justify-content: flex-start;
+        }
+        .meta-panel-head {
+          display: none;
         }
         .mega-inner {
           grid-template-columns: repeat(2, 1fr);
@@ -1185,6 +1244,11 @@ const currentYear = new Date().getFullYear();
         </div>
 
         <div class="meta-panel">
+          <div class="meta-panel-head">
+            <span class="meta-panel-title">Detalhes do Registo</span>
+            <span class="meta-panel-counter" id="meta-counter">1 / 1</span>
+          </div>
+
           <dl class="meta-list">
             <div class="meta-row">
               <dt class="meta-label">Veículo</dt>
@@ -1225,7 +1289,7 @@ const currentYear = new Date().getFullYear();
 
             <div class="meta-row">
               <dt class="meta-label">Linha</dt>
-              <dd class="meta-val"><span class="lr-badge" id="meta-linha">-</span></dd>
+              <dd class="meta-val"><a href="/linhas" class="lr-badge" id="meta-linha" title="Ver percurso da linha">-</a></dd>
             </div>
 
             <div class="meta-row">
@@ -1414,6 +1478,26 @@ const currentYear = new Date().getFullYear();
         94: 'term-circulares', 98: 'term-circulares', 943: 'term-circulares',
       };
 
+      // Linhas sem percurso definido no GTFS estático
+      const NO_ROUTE_LINES = new Set(['44', '122', '700']);
+      let toastTimer;
+
+      function showLineToast(msg) {
+        let toast = document.getElementById('line-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'line-toast';
+          toast.className = 'line-toast';
+          document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2500);
+      }
+
       function getLineBadgeClass(lineVal) {
         const num = Number(String(lineVal).trim());
         if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
@@ -1512,6 +1596,7 @@ const currentYear = new Date().getFullYear();
 
       const imgEl = document.getElementById('current-photo');
       const counterEl = document.getElementById('photo-counter');
+      const metaCounterEl = document.getElementById('meta-counter');
       const btnPrev = document.getElementById('btn-prev');
       const btnNext = document.getElementById('btn-next');
       const emptyEl = document.getElementById('empty-state');
@@ -1547,6 +1632,15 @@ const currentYear = new Date().getFullYear();
         paragensVisiveis: document.getElementById('meta-paragens'),
         dataCaptura: document.getElementById('meta-captura'),
       };
+
+      // Intercetar clique no badge da linha se for especial (sem percurso)
+      fields.linha?.addEventListener('click', (e) => {
+        const lineVal = (fields.linha.dataset.line || '').trim();
+        if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal)) {
+          e.preventDefault();
+          showLineToast('Percurso indisponível!');
+        }
+      });
 
       function buildPlateHTML(matricula) {
         const clean = (matricula ?? '').trim();
@@ -1708,7 +1802,9 @@ const currentYear = new Date().getFullYear();
           imgEl.src = item.src;
           imgEl.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
         }
-        if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${fotos.length}`;
+        const counterText = `${currentIndex + 1} / ${fotos.length}`;
+        if (counterEl) counterEl.textContent = counterText;
+        if (metaCounterEl) metaCounterEl.textContent = counterText;
 
         if (fields.veiculo) {
           fields.veiculo.textContent = item.veiculo || '-';
@@ -1726,8 +1822,17 @@ const currentYear = new Date().getFullYear();
         }
 
         if (fields.linha) {
-          fields.linha.textContent = item.linha || '-';
-          fields.linha.className = `lr-badge ${getLineBadgeClass(item.linha)}`.trim();
+          const lineVal = (item.linha || '-').trim();
+          fields.linha.textContent = lineVal;
+          fields.linha.className = `lr-badge ${getLineBadgeClass(lineVal)}`.trim();
+          fields.linha.dataset.line = lineVal;
+          if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal)) {
+            fields.linha.href = '#';
+            fields.linha.title = 'Percurso indisponível';
+          } else {
+            fields.linha.href = `/linhas?linha=${encodeURIComponent(lineVal)}`;
+            fields.linha.title = `Ver percurso da linha ${lineVal}`;
+          }
         }
 
         ['modelo', 'bandeira', 'local', 'ref', 'observacoes', 'paragensVisiveis', 'dataCaptura'].forEach((key) => {
