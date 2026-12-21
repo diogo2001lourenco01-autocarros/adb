@@ -1289,7 +1289,7 @@ function formatPtDate(iso) {
             </button>
           </div>
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/linhas" class="nav-link">Linhas</a>
+          <a href="/percursos" class="nav-link">Percursos</a>
           <a href="/arquivo" class="nav-link">Arquivo</a>
         </nav>
 
@@ -1323,8 +1323,8 @@ function formatPtDate(iso) {
                 </a>
               </li>
               <li>
-                <a href="/linhas">
-                  <span class="mega-link-title">Consultar Linhas</span>
+                <a href="/percursos">
+                  <span class="mega-link-title">Consultar Percursos</span>
                   <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
                 </a>
               </li>
@@ -1383,7 +1383,7 @@ function formatPtDate(iso) {
       <div class="mobile-section">
         <div class="mobile-section-title">Funcionalidades</div>
         <a href="/lista" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
-        <a href="/linhas" class="mobile-link">Consultar Linhas <span>→</span></a>
+        <a href="/percursos" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
       </div>
       <div class="mobile-section">
@@ -1551,7 +1551,7 @@ function formatPtDate(iso) {
           <ul>
             <li><a href="/lista">Consultar Lista do Dia</a></li>
             <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
-            <li><a href="/linhas">Consultar Linhas</a></li>
+            <li><a href="/percursos">Consultar Percursos</a></li>
           </ul>
         </div>
 
@@ -1687,12 +1687,12 @@ function formatPtDate(iso) {
         }, 2500);
       }
 
-      // Helper para gerar o link clicável do badge para /linhas (ou toast nas especiais)
+      // Helper para gerar o link clicável do badge para /percursos (ou toast nas especiais)
       function buildLineBadgeHTML(lineNum, className, darkText) {
         if (NO_ROUTE_LINES.has(String(lineNum))) {
           return `<button type="button" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" onclick="showLineToast('Percurso indisponível!')" title="Percurso indisponível">${lineNum}</button>`;
         }
-        return `<a href="/linhas?linha=${encodeURIComponent(lineNum)}" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" title="Ver percurso da linha ${lineNum}">${lineNum}</a>`;
+        return `<a href="/percursos?linha=${encodeURIComponent(lineNum)}" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" title="Ver percurso da linha ${lineNum}">${lineNum}</a>`;
       }
 
       // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────

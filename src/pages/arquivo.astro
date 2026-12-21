@@ -66,6 +66,7 @@ const currentYear = new Date().getFullYear();
       }
 
       body {
+        position: relative;
         min-height: 100vh;
         background-color: var(--bg-deep);
         color: var(--text-main);
@@ -73,6 +74,27 @@ const currentYear = new Date().getFullYear();
         display: flex;
         flex-direction: column;
         overflow-x: hidden;
+      }
+
+      /* Fundo fixo com o mapa de Braga */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .site-header,
+      .archive-main,
+      .site-footer {
+        position: relative;
+        z-index: 1;
       }
 
       /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
@@ -368,7 +390,9 @@ const currentYear = new Date().getFullYear();
         color: var(--text-muted);
       }
 
+      /* Escondido no PC (a contagem já está em "Detalhes do Registo") */
       .photo-counter {
+        display: none;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         color: var(--adb-blue-light);
@@ -989,6 +1013,9 @@ const currentYear = new Date().getFullYear();
 
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 960px) {
+        .photo-counter.has-photos {
+          display: inline-flex;
+        }
         .viewer-card {
           grid-template-columns: 1fr;
         }
@@ -1085,7 +1112,7 @@ const currentYear = new Date().getFullYear();
             </button>
           </div>
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/linhas" class="nav-link">Linhas</a>
+          <a href="/percursos" class="nav-link">Percursos</a>
           <a href="/arquivo" class="nav-link active">Arquivo</a>
         </nav>
 
@@ -1119,8 +1146,8 @@ const currentYear = new Date().getFullYear();
                 </a>
               </li>
               <li>
-                <a href="/linhas">
-                  <span class="mega-link-title">Consultar Linhas</span>
+                <a href="/percursos">
+                  <span class="mega-link-title">Consultar Percursos</span>
                   <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
                 </a>
               </li>
@@ -1179,7 +1206,7 @@ const currentYear = new Date().getFullYear();
       <div class="mobile-section">
         <div class="mobile-section-title">Funcionalidades</div>
         <a href="/lista" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
-        <a href="/linhas" class="mobile-link">Consultar Linhas <span>→</span></a>
+        <a href="/percursos" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
       </div>
       <div class="mobile-section">
@@ -1199,7 +1226,7 @@ const currentYear = new Date().getFullYear();
           </h1>
           <p>Registos da frota e da rede dos Autocarros de Braga.</p>
         </div>
-        <div class="photo-counter" id="photo-counter" style="display:none">1 / 1</div>
+        <div class="photo-counter" id="photo-counter">1 / 1</div>
       </div>
 
       <!-- Barra de pesquisa -->
@@ -1294,7 +1321,7 @@ const currentYear = new Date().getFullYear();
 
             <div class="meta-row">
               <dt class="meta-label">Linha</dt>
-              <dd class="meta-val"><a href="/linhas" class="lr-badge" id="meta-linha" title="Ver percurso da linha">-</a></dd>
+              <dd class="meta-val"><a href="/percursos" class="lr-badge" id="meta-linha" title="Ver percurso da linha">-</a></dd>
             </div>
 
             <div class="meta-row">
@@ -1378,7 +1405,7 @@ const currentYear = new Date().getFullYear();
           <ul>
             <li><a href="/lista">Consultar Lista do Dia</a></li>
             <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
-            <li><a href="/linhas">Consultar Linhas</a></li>
+            <li><a href="/percursos">Consultar Percursos</a></li>
           </ul>
         </div>
 
@@ -1835,7 +1862,7 @@ const currentYear = new Date().getFullYear();
             fields.linha.href = '#';
             fields.linha.title = 'Percurso indisponível';
           } else {
-            fields.linha.href = `/linhas?linha=${encodeURIComponent(lineVal)}`;
+            fields.linha.href = `/percursos?linha=${encodeURIComponent(lineVal)}`;
             fields.linha.title = `Ver percurso da linha ${lineVal}`;
           }
         }
@@ -1908,7 +1935,7 @@ const currentYear = new Date().getFullYear();
           if (fotos.length > 0) {
             if (emptyEl) emptyEl.style.display = 'none';
             if (viewerEl) viewerEl.style.display = '';
-            if (counterEl) counterEl.style.display = '';
+            if (counterEl) counterEl.classList.add('has-photos');
             if (searchWrap) searchWrap.style.display = '';
             showPhoto(0);
             if (btnPrev) btnPrev.disabled = fotos.length <= 1;

@@ -10,7 +10,7 @@ const currentYear = new Date().getFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Linhas — Autocarros de Braga</title>
+    <title>Percursos — Autocarros de Braga</title>
     <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 
     <style is:global>
@@ -54,12 +54,35 @@ const currentYear = new Date().getFullYear();
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
       body {
+        position: relative;
         min-height: 100vh;
         background-color: var(--bg-deep);
         color: var(--text-main);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         display: flex;
         flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      /* Fundo fixo com o mapa de Braga (igual à Lista do Dia) */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .site-header,
+      .linhas-main,
+      .site-footer {
+        position: relative;
+        z-index: 1;
       }
 
       /* ── CABEÇALHO ──────────────────────────────────────────────── */
@@ -131,10 +154,18 @@ const currentYear = new Date().getFullYear();
         flex-wrap: wrap;
         gap: 12px;
       }
-      .page-head h1 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 26px;
-        letter-spacing: 0.3px;
+
+      /* Título com percursos.svg nas mesmas proporções da Lista do Dia e Arquivo */
+      .linhas-title-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .linhas-title-svg {
+        height: 30px;
+        width: auto;
+        display: block;
+        max-width: 100%;
       }
       .page-head p {
         font-size: 14px;
@@ -583,6 +614,7 @@ const currentYear = new Date().getFullYear();
         .desktop-nav, .header-cta { display: none; }
         .header-inner { padding: 0 12px; }
         .linhas-main { padding: 20px 12px 32px; }
+        .linhas-title-svg { height: 24px; }
         #line-search { width: 100%; }
       }
     </style>
@@ -595,7 +627,7 @@ const currentYear = new Date().getFullYear();
         </a>
         <nav class="desktop-nav">
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/linhas" class="nav-link active">Linhas</a>
+          <a href="/percursos" class="nav-link active">Percursos</a>
           <a href="/arquivo" class="nav-link">Arquivo</a>
         </nav>
         <a href="/lista" class="header-cta">Lista do Dia</a>
@@ -605,7 +637,9 @@ const currentYear = new Date().getFullYear();
     <main class="linhas-main">
       <div class="page-head">
         <div>
-          <h1>Linhas e Percursos</h1>
+          <h1 class="linhas-title-group">
+            <img src="/static/images/percursos.svg" alt="Percursos" class="linhas-title-svg" />
+          </h1>
           <p>Seleciona uma linha para ver a espinha de paragens, sentidos e traçado no mapa.</p>
         </div>
       </div>
