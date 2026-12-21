@@ -1121,39 +1121,29 @@
         // ── BUSLINES / RARIDADES ──────────────────────────────────────────
         async function loadNormalBusLines() {
           try {
-            const res = await fetch('/static/buslines.json');
+            const res = await fetch('/static/buslines-20261104.json');
             if (!res.ok) return;
             normalBusLines = await res.json();
           } catch (err) {
-            console.warn('Não foi possível carregar buslines.json:', err);
+            console.error('Erro ao carregar buslines-20261104.json:', err);
           }
         }
 
         function isRarity(route, busId) {
-          if (!route || route === 'sem-linha') return false;
-          const r = String(route).trim();
+          if (!route || route === 'sem-linha' || !normalBusLines) return false;
+
+          // Normaliza a linha e faz o mapeamento ZC -> 107
+          let r = String(route).trim().toUpperCase();
+          if (r === 'ZC') r = '107';
+
           const id = String(busId).trim();
-          const numId = parseInt(id, 10);
 
-          // Regra explícita: 1201-1210 são raros na linha 205
-          if (r === '205' && !Number.isNaN(numId) && numId >= 1201 && numId <= 1210) {
-            return true;
-          }
+          // Ignora a lista de abatidos e verifica se a linha existe no JSON
+          const normalList = normalBusLines[r];
+          if (!Array.isArray(normalList)) return false;
 
-          if (!normalBusLines) return false;
-
-          if (
-            Array.isArray(normalBusLines.abatidos) &&
-            normalBusLines.abatidos.map(String).includes(id)
-          ) {
-            return true;
-          }
-
-          if (Array.isArray(normalBusLines[r])) {
-            return !normalBusLines[r].map(String).includes(id);
-          }
-
-          return false;
+          // É raridade se o carro NÃO estiver na lista normal dessa linha
+          return !normalList.map((x) => String(x).trim()).includes(id);
         }
 
         function updateTabButtons(rarityTotal) {
