@@ -742,7 +742,7 @@ const currentYear = new Date().getFullYear();
           style: {
             version: 8,
             sources: {
-              // Base de satélite
+              // Apenas satélite limpo (sem etiquetas nem API key)
               'esri-satellite': {
                 type: 'raster',
                 tiles: [
@@ -750,22 +750,11 @@ const currentYear = new Date().getFullYear();
                 ],
                 tileSize: 256,
                 maxzoom: 17, // força overzoom se passar do limite
-                attribution: 'Tiles &copy; Esri'
-              },
-              // Etiquetas minimalistas (muito mais limpas que as da Esri)
-              'carto-labels': {
-                type: 'raster',
-                tiles: [
-                  'https://basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}@2x.png'
-                ],
-                tileSize: 256,
-                maxzoom: 18,
-                attribution: '&copy; CARTO'
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
               }
             },
             layers: [
-              { id: 'satellite-layer', type: 'raster', source: 'esri-satellite' },
-              { id: 'labels-layer', type: 'raster', source: 'carto-labels', paint: { 'raster-opacity': 0.85 } }
+              { id: 'satellite-layer', type: 'raster', source: 'esri-satellite' }
             ]
           }
         });
