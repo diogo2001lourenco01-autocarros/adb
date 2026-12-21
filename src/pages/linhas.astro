@@ -908,7 +908,12 @@ const currentYear = new Date().getFullYear();
           document.getElementById('lines-count-label').textContent = `Ver todas as linhas (${allLines.length})`;
           renderLinesGrid();
           if (allLines.length > 0) {
-            selectLine(String(allLines[0].id || allLines[0].short_name));
+            const urlLine = new URLSearchParams(window.location.search).get('linha');
+            const match = urlLine
+              ? allLines.find((l) => String(l.id || l.short_name) === urlLine || String(l.short_name) === urlLine)
+              : null;
+            const target = match || allLines[0];
+            selectLine(String(target.id || target.short_name));
           }
         } catch (err) {
           console.error('Erro ao carregar /api/gtfs/routes.json:', err);
