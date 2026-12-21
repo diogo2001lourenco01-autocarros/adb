@@ -555,35 +555,6 @@ const currentYear = new Date().getFullYear();
       }
       #route-map { width: 100%; height: 100%; min-height: 520px; }
 
-      .map-layer-toggle {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        z-index: 10;
-        display: inline-flex;
-        background: rgba(13, 25, 36, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 9px;
-        padding: 3px;
-        gap: 3px;
-        backdrop-filter: blur(8px);
-      }
-      .layer-btn {
-        background: transparent;
-        border: none;
-        color: var(--text-muted);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        padding: 5px 11px;
-        border-radius: 6px;
-        cursor: pointer;
-      }
-      .layer-btn.active {
-        background: var(--adb-blue);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-      }
-
       .maplibregl-popup-content {
         background: #132333 !important;
         color: #fff !important;
@@ -704,10 +675,6 @@ const currentYear = new Date().getFullYear();
         </div>
 
         <div class="map-card">
-          <div class="map-layer-toggle" role="group" aria-label="Tipo de mapa">
-            <button type="button" class="layer-btn active" id="btn-esri-map">Mapa</button>
-            <button type="button" class="layer-btn" id="btn-esri-sat">Satélite</button>
-          </div>
           <div id="route-map"></div>
         </div>
       </section>
@@ -767,10 +734,49 @@ const currentYear = new Date().getFullYear();
       function initMap() {
         map = new maplibregl.Map({
           container: 'route-map',
-          style: '/api/maptiles/style',
           center: [-8.426, 41.551],
           zoom: 12,
+          minZoom: 10,   // evita afastar demasiado de Braga
+          maxZoom: 17.5, // bloqueia antes do ecrã cinzento da Esri
           attributionControl: false,
+          style: {
+            version: 8,
+            sources: {
+              // Base de satélite
+              'esri-satellite': {
+                type: 'raster',
+                tiles: [
+                  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                ],
+                tileSize: 256,
+                maxzoom: 17, // força overzoom se passar do limite
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+              },
+              // Etiquetas de nomes de ruas e vias
+              'esri-transportation': {
+                type: 'raster',
+                tiles: [
+                  'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'
+                ],
+                tileSize: 256,
+                maxzoom: 17
+              },
+              // Etiquetas de localidades, freguesias e zonas
+              'esri-places': {
+                type: 'raster',
+                tiles: [
+                  'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
+                ],
+                tileSize: 256,
+                maxzoom: 17
+              }
+            },
+            layers: [
+              { id: 'satellite-layer', type: 'raster', source: 'esri-satellite' },
+              { id: 'transportation-layer', type: 'raster', source: 'esri-transportation', paint: { 'raster-opacity': 0.9 } },
+              { id: 'places-layer', type: 'raster', source: 'esri-places' }
+            ]
+          }
         });
         map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
@@ -779,30 +785,13 @@ const currentYear = new Date().getFullYear();
         map.on('load', () => {
           mapReady = true;
 
-          // Mesma camada de satélite da página mapa.astro (Esri World Imagery)
-          map.addSource('satellite', {
-            type: 'raster',
-            tiles: [
-              'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-            ],
-            tileSize: 256,
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-          });
-
-          map.addLayer({
-            id: 'satellite-layer',
-            type: 'raster',
-            source: 'satellite',
-            layout: { visibility: 'none' }
-          });
-
           map.addSource('route-shape', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({
             id: 'route-casing',
             type: 'line',
             source: 'route-shape',
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.55 },
+            paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.6 },
           });
           map.addLayer({
             id: 'route-line',
@@ -838,20 +827,6 @@ const currentYear = new Date().getFullYear();
           if (currentRoute) renderDirection();
         });
       }
-
-      // Alternar Mapa (/api/maptiles/style) / Satélite (Esri World Imagery)
-      document.getElementById('btn-esri-map').addEventListener('click', () => {
-        if (!mapReady) return;
-        map.setLayoutProperty('satellite-layer', 'visibility', 'none');
-        document.getElementById('btn-esri-map').classList.add('active');
-        document.getElementById('btn-esri-sat').classList.remove('active');
-      });
-      document.getElementById('btn-esri-sat').addEventListener('click', () => {
-        if (!mapReady) return;
-        map.setLayoutProperty('satellite-layer', 'visibility', 'visible');
-        document.getElementById('btn-esri-sat').classList.add('active');
-        document.getElementById('btn-esri-map').classList.remove('active');
-      });
 
       // Alternar Ver por zonas / Ver por ordem
       const btnViewZones = document.getElementById('btn-view-zones');
