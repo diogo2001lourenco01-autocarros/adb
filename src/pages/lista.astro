@@ -957,6 +957,31 @@ function formatPtDate(iso) {
         border: 1px solid rgba(0, 0, 0, 0.15);
       }
 
+      /* Aviso temporário (Toast) para linhas sem percurso no GTFS */
+      .line-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #132333;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        letter-spacing: 0.3px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .line-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
       /* Separador "|" entre a linha e os veículos */
       .row-divider {
         flex-shrink: 0;
@@ -1637,8 +1662,31 @@ function formatPtDate(iso) {
         { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [943] },
       ];
 
-      // Helper para gerar o link clicável do badge para /linhas
+      // Linhas sem percurso definido no GTFS estático
+      const NO_ROUTE_LINES = new Set(['44', '122', '700']);
+      let toastTimer;
+
+      function showLineToast(msg) {
+        let toast = document.getElementById('line-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'line-toast';
+          toast.className = 'line-toast';
+          document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2500);
+      }
+
+      // Helper para gerar o link clicável do badge para /linhas (ou toast nas especiais)
       function buildLineBadgeHTML(lineNum, className, darkText) {
+        if (NO_ROUTE_LINES.has(String(lineNum))) {
+          return `<button type="button" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" onclick="showLineToast('Percurso indisponível!')" title="Percurso indisponível">${lineNum}</button>`;
+        }
         return `<a href="/linhas?linha=${encodeURIComponent(lineNum)}" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" title="Ver percurso da linha ${lineNum}">${lineNum}</a>`;
       }
 

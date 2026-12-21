@@ -2,64 +2,6 @@
 import '@/styles/globals.css';
 
 const currentYear = new Date().getFullYear();
-
-const env = Astro.locals.runtime?.env;
-const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Lisbon" }));
-if (d.getHours() < 3) d.setDate(d.getDate() - 1);
-const year = d.getFullYear();
-const month = String(d.getMonth() + 1).padStart(2, '0');
-const day = String(d.getDate()).padStart(2, '0');
-const today = `${year}-${month}-${day}`;
-
-const queryDate = Astro.url.searchParams.get('date') || today;
-
-let initialAllocations = {};
-let minDate = null;
-let maxDate = today;
-
-if (env?.DB) {
-  try {
-    const rangeRow = await env.DB.prepare(`
-      SELECT MIN(date) AS min_date, MAX(date) AS max_date
-      FROM vehicle_daily_alloc
-    `).first();
-
-    if (rangeRow?.min_date) minDate = rangeRow.min_date;
-    if (rangeRow?.max_date) maxDate = rangeRow.max_date;
-
-    const rows = await env.DB.prepare(`
-      SELECT bus_id, line_id, first_seen, last_seen
-      FROM vehicle_daily_alloc
-      WHERE date = ?
-      ORDER BY line_id NULLS LAST, bus_id
-    `).bind(queryDate).all();
-
-    const busHasLine = new Set();
-    for (const row of rows.results) {
-      if (row.line_id !== null) busHasLine.add(row.bus_id);
-    }
-
-    for (const row of rows.results) {
-      if (row.line_id === null && busHasLine.has(row.bus_id)) continue;
-      if (row.line_id === null) continue;
-      const key = String(row.line_id);
-      if (!initialAllocations[key]) initialAllocations[key] = [];
-      initialAllocations[key].push({
-        busId: row.bus_id,
-        firstSeen: row.first_seen,
-        lastSeen: row.last_seen,
-      });
-    }
-  } catch (err) {
-    console.error("SSR Allocation fetch error:", err);
-  }
-}
-
-function formatPtDate(iso) {
-  if (!iso || typeof iso !== 'string' || !iso.includes('-')) return iso || '—';
-  const [y, m, dd] = iso.split('-');
-  return `${dd}/${m}/${y}`;
-}
 ---
 
 <!doctype html>
@@ -68,7 +10,8 @@ function formatPtDate(iso) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Lista do Dia — Autocarros de Braga</title>
+    <title>Linhas — Autocarros de Braga</title>
+    <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 
     <style is:global>
       @font-face {
@@ -106,66 +49,29 @@ function formatPtDate(iso) {
         --term-25abril: #f5cb00;
         --term-atravessam: #1b242c;
         --term-circulares: #00a3ad;
-
-        /* Paleta de combustíveis (outline dos veículos) */
-        --fuel-diesel: #D99A45;
-        --fuel-electric: #39BCE0;
-        --fuel-gnv: #55C58A;
       }
 
-      *, *::before, *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      html {
-        scroll-behavior: smooth;
-      }
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
       body {
-        position: relative;
         min-height: 100vh;
         background-color: var(--bg-deep);
         color: var(--text-main);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         display: flex;
         flex-direction: column;
-        overflow-x: hidden;
       }
 
-      /* Fundo fixo com o mapa de Braga */
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        background-image: url('/static/images/Braga.svg');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        opacity: 0.08;
-        pointer-events: none;
-        z-index: 0;
-      }
-
-      .site-header,
-      .lista-main,
-      .site-footer {
-        position: relative;
-        z-index: 1;
-      }
-
-      /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
+      /* ── CABEÇALHO ──────────────────────────────────────────────── */
       .site-header {
         position: sticky;
         top: 0;
         z-index: 200;
-        background: rgba(13, 25, 36, 0.9);
+        background: rgba(13, 25, 36, 0.92);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--border-subtle);
       }
-
       .header-inner {
         max-width: 1400px;
         margin: 0 auto;
@@ -176,66 +82,27 @@ function formatPtDate(iso) {
         justify-content: space-between;
         gap: 20px;
       }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-decoration: none;
-        flex-shrink: 0;
-      }
-      .brand img {
-        height: 38px;
-        width: auto;
-        display: block;
-      }
-
-      .desktop-nav {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .nav-item {
-        position: relative;
-      }
-
-      .nav-link,
-      .nav-trigger {
+      .brand img { height: 38px; width: auto; display: block; }
+      .desktop-nav { display: flex; align-items: center; gap: 6px; }
+      .nav-link {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        background: none;
         border: 1px solid transparent;
         color: rgba(255, 255, 255, 0.88);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 14px;
         padding: 8px 14px;
         border-radius: 8px;
         text-decoration: none;
-        cursor: pointer;
-        transition: background 0.15s, color 0.15s, border-color 0.15s;
+        transition: background 0.15s, border-color 0.15s;
       }
-      .nav-link:hover,
-      .nav-link.active,
-      .nav-trigger:hover,
-      .nav-trigger[aria-expanded='true'] {
+      .nav-link:hover, .nav-link.active {
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
         color: #fff;
       }
-
-      .chevron {
-        transition: transform 0.2s ease;
-      }
-      .nav-trigger[aria-expanded='true'] .chevron {
-        transform: rotate(180deg);
-      }
-
       .header-cta {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
         background: var(--adb-blue);
         color: #fff;
         text-decoration: none;
@@ -243,429 +110,69 @@ function formatPtDate(iso) {
         font-size: 13px;
         padding: 9px 16px;
         border-radius: 9px;
-        transition: filter 0.15s, transform 0.15s;
-      }
-      .header-cta:hover {
-        filter: brightness(1.12);
-        transform: translateY(-1px);
       }
 
-      .mobile-menu-btn {
-        display: none;
-        width: 40px;
-        height: 40px;
-        border-radius: 9px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        color: #fff;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        padding: 0;
-      }
-      .mobile-menu-btn:hover {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-      }
-
-      /* ── SUPER MENU (DESKTOP) ────────────────────────────────────── */
-      .mega-menu {
-        display: none;
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 100%;
-        background: #0f1e2c;
-        border-bottom: 1px solid var(--border-subtle);
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
-      }
-      .mega-menu.open {
-        display: block;
-        animation: slideDown 0.18s ease-out;
-      }
-      @keyframes slideDown {
-        from { opacity: 0; transform: translateY(-6px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      .mega-inner {
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 28px 24px 32px;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr) 260px;
-        gap: 28px;
-      }
-
-      .mega-col h4 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1.2px;
-        color: var(--adb-blue-light);
-        margin-bottom: 12px;
-      }
-
-      .mega-list {
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .mega-list a {
-        display: block;
-        padding: 8px 10px;
-        margin: 0 -10px;
-        border-radius: 8px;
-        text-decoration: none;
-        transition: background 0.15s;
-      }
-      .mega-list a:hover {
-        background: rgba(255, 255, 255, 0.05);
-      }
-      .mega-link-title {
-        display: block;
-        font-size: 14px;
-        color: #fff;
-        margin-bottom: 2px;
-      }
-      .mega-link-desc {
-        display: block;
-        font-size: 12px;
-        color: var(--text-dim);
-      }
-
-      .mega-highlight {
-        background: linear-gradient(145deg, rgba(2, 124, 183, 0.22), rgba(13, 25, 36, 0.9));
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 14px;
-        padding: 18px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      .mega-highlight span {
-        font-family: 'DINBlack';
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: var(--adb-blue-light);
-      }
-      .mega-highlight p {
-        font-size: 13.5px;
-        line-height: 1.5;
-        color: rgba(255, 255, 255, 0.85);
-      }
-      .mega-highlight a {
-        color: #fff;
-        font-family: 'DINBlack';
-        font-size: 13px;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .mega-highlight a:hover {
-        color: var(--adb-blue-light);
-      }
-
-      /* ── DRAWER MOBILE ───────────────────────────────────────────── */
-      .mobile-drawer {
-        display: none;
-        position: fixed;
-        inset: 68px 0 0 0;
-        background: rgba(9, 17, 25, 0.98);
-        backdrop-filter: blur(12px);
-        z-index: 190;
-        overflow-y: auto;
-        padding: 20px 20px 40px;
-      }
-      .mobile-drawer.open {
-        display: block;
-      }
-      .mobile-section {
-        margin-bottom: 22px;
-      }
-      .mobile-section-title {
-        font-family: 'DINBlack';
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1.1px;
-        color: var(--adb-blue-light);
-        margin-bottom: 10px;
-        padding-left: 8px;
-      }
-      .mobile-link {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 12px;
-        border-radius: 10px;
-        color: #fff;
-        text-decoration: none;
-        font-size: 15px;
-        border: 1px solid transparent;
-        margin-bottom: 4px;
-      }
-      .mobile-link:hover {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-      }
-
-      /* ── LISTA DO DIA ────────────────────────────────────────────── */
-      .lista-main {
+      /* ── LAYOUT PRINCIPAL ───────────────────────────────────────── */
+      .linhas-main {
         max-width: 1400px;
         width: 100%;
         margin: 0 auto;
-        padding: 36px 20px 64px;
+        padding: 24px 20px 36px;
         flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
       }
 
-      .lista-head {
+      .page-head {
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 16px;
-        margin-bottom: 22px;
+        gap: 12px;
       }
-
-      /* Título com listadodia.svg */
-      .lista-title-group {
-        display: flex;
-        align-items: center;
-        margin-bottom: 6px;
-      }
-      .lista-title-svg {
-        height: 30px;
-        width: auto;
-        display: block;
-        max-width: 100%;
-      }
-      .lista-head p {
-        font-size: 14.5px;
-        color: var(--text-muted);
-      }
-
-      .head-badges {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-
-      .day-type-badge {
+      .page-head h1 {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        background: rgba(255, 255, 255, 0.06);
-        color: rgba(255, 255, 255, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
-        padding: 5px 12px;
+        font-size: 26px;
+        letter-spacing: 0.3px;
+      }
+      .page-head p {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-top: 2px;
       }
 
-      .lista-card {
+      /* ── BARRA DE PESQUISA + DROPDOWN DE LINHAS ─────────────────── */
+      .lines-picker-card {
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 16px;
+        border-radius: 14px;
         overflow: hidden;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
-
-      /* Barra de controlos (Navegação por Data + Pesquisa + Aviso) */
-      .lista-toolbar {
-        padding: 16px 22px;
-        background: rgba(9, 18, 26, 0.55);
-        border-bottom: 1px solid var(--border-subtle);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .toolbar-controls {
+      .picker-top {
+        padding: 12px 18px;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
         flex-wrap: wrap;
-        gap: 10px;
-        width: 100%;
-      }
-
-      .date-nav {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        max-width: 300px;
-        justify-content: center;
-      }
-
-      .date-btn {
-        width: 36px;
-        height: 36px;
-        flex-shrink: 0;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
-      }
-      .date-btn:hover:not(:disabled) {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-      }
-      .date-btn:disabled {
-        opacity: 0.3;
-        cursor: default;
-      }
-
-      #date-picker {
-        flex: 1;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        padding: 0 10px;
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-weight: 900;
-        font-size: 13.5px;
-        text-align: center;
-        cursor: pointer;
-        outline: none;
-        height: 36px;
-        -webkit-appearance: none;
-        appearance: none;
-      }
-      #date-picker::-webkit-date-and-time-value {
-        text-align: center;
-      }
-      #date-picker::-webkit-datetime-edit {
-        display: inline-flex;
-        justify-content: center;
-        width: 100%;
-        padding: 0;
-      }
-      #date-picker::-webkit-calendar-picker-indicator {
-        display: none;
-      }
-      #date-picker:focus {
-        border-color: var(--adb-blue);
-      }
-
-      /* Campo de pesquisa visível na barra principal */
-      .search-box {
-        position: relative;
-        width: 100%;
-        max-width: 300px;
-        display: flex;
-        align-items: center;
-      }
-      .search-icon {
-        position: absolute;
-        left: 12px;
-        color: var(--text-dim);
-        pointer-events: none;
-      }
-      #lista-search {
-        width: 100%;
-        height: 36px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        padding: 0 12px 0 36px;
-        color: #fff;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
-        outline: none;
-        transition: border-color 0.15s, background 0.15s;
-      }
-      #lista-search::placeholder {
-        color: var(--text-dim);
-      }
-      #lista-search:focus {
-        border-color: var(--adb-blue);
-        background: rgba(255, 255, 255, 0.08);
-      }
-
-      .data-range-notice {
-        font-size: 12px;
-        color: var(--text-muted);
-        text-align: center;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        padding: 5px 12px;
-        border-radius: 999px;
-      }
-      .data-range-notice strong {
-        color: var(--adb-blue-light);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-      }
-
-      /* ── ABA DROPDOWN: OPÇÕES ────────────────────────────────────── */
-      .options-dropdown {
-        border-bottom: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.25);
-      }
-      .options-toggle {
-        list-style: none;
-        cursor: pointer;
-        padding: 11px 22px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: var(--adb-blue-light);
-        user-select: none;
-        transition: background 0.15s;
-      }
-      .options-toggle::-webkit-details-marker {
-        display: none;
-      }
-      .options-toggle:hover {
-        background: rgba(255, 255, 255, 0.03);
-      }
-      .options-chevron {
-        transition: transform 0.2s ease;
-      }
-      .options-dropdown[open] .options-chevron {
-        transform: rotate(180deg);
-      }
-
-      .options-panel {
-        padding: 6px 22px 16px;
-        display: flex;
-        flex-direction: column;
         gap: 12px;
-        align-items: center;
       }
-
-      .options-row {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        width: 100%;
+      #line-search {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 7px 12px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        width: 280px;
+        outline: none;
       }
+      #line-search:focus { border-color: var(--adb-blue); }
 
-      /* Alternadores (Vista e Combustível) */
+      /* Alternador de vista (igual à Lista do Dia) */
       .view-toggle {
         display: inline-flex;
-        flex-wrap: wrap;
-        justify-content: center;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 8px;
@@ -677,77 +184,29 @@ function formatPtDate(iso) {
         border: none;
         color: var(--text-muted);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        padding: 6px 12px;
+        font-size: 12px;
+        padding: 5px 11px;
         border-radius: 6px;
         cursor: pointer;
         transition: background 0.15s, color 0.15s;
         white-space: nowrap;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
       }
-      .view-btn:hover {
-        color: #fff;
-      }
+      .view-btn:hover { color: #fff; }
       .view-btn.active {
         background: var(--adb-blue);
         color: #fff;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
       }
 
-      /* ── LEGENDA DOS VEÍCULOS ────────────────────────────────────── */
-      .fuel-legend {
-        padding: 10px 22px;
-        background: rgba(9, 18, 26, 0.32);
-        border-bottom: 1px solid var(--border-subtle);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .fuel-legend-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: var(--text-dim);
-      }
-      .fuel-legend-items {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px 18px;
-      }
-      .fuel-legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .fuel-swatch {
-        width: 14px;
-        height: 10px;
-        border-radius: 3px;
-        border: 2px solid transparent;
-        background: transparent;
-        display: inline-block;
-      }
-      .fuel-swatch.diesel { border-color: var(--fuel-diesel); }
-      .fuel-swatch.electric { border-color: var(--fuel-electric); }
-      .fuel-swatch.gnv { border-color: var(--fuel-gnv); }
-
-      /* ── DROPDOWN DO DASHBOARD ───────────────────────────────────── */
-      .stats-dropdown {
-        border-bottom: 1px solid var(--border-subtle);
+      /* Dropdown de seleção de linhas */
+      .lines-dropdown {
+        border-top: 1px solid var(--border-subtle);
         background: rgba(9, 18, 26, 0.25);
       }
-      .stats-toggle {
+      .lines-dropdown-toggle {
         list-style: none;
         cursor: pointer;
-        padding: 11px 22px;
+        padding: 10px 18px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -760,173 +219,67 @@ function formatPtDate(iso) {
         user-select: none;
         transition: background 0.15s;
       }
-      .stats-toggle::-webkit-details-marker {
-        display: none;
-      }
-      .stats-toggle:hover {
-        background: rgba(255, 255, 255, 0.03);
-      }
-      .stats-chevron {
-        transition: transform 0.2s ease;
-      }
-      .stats-dropdown[open] .stats-chevron {
-        transform: rotate(180deg);
-      }
+      .lines-dropdown-toggle::-webkit-details-marker { display: none; }
+      .lines-dropdown-toggle:hover { background: rgba(255, 255, 255, 0.03); }
+      .lines-chevron { transition: transform 0.2s ease; }
+      .lines-dropdown[open] .lines-chevron { transform: rotate(180deg); }
 
-      /* ── ESTATÍSTICAS DO DIA ─────────────────────────────────────── */
-      .stats-section {
-        padding: 4px 22px 16px;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      .lines-grid-wrap {
+        padding: 10px 18px 16px;
+        display: flex;
+        flex-direction: column;
         gap: 12px;
       }
-      .stat-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 10px;
-        padding: 12px 14px;
+
+      .lines-group {
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
-      .stat-card.wide {
-        grid-column: span 2;
-      }
-      .stat-divider {
-        height: 1px;
-        background: rgba(255, 255, 255, 0.08);
-        margin: 6px 0 4px;
-      }
-      .stat-label {
+      .lines-group-header {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
+        font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.8px;
-        color: var(--adb-blue-light);
-      }
-      .stat-main-row {
+        color: rgba(255, 255, 255, 0.82);
         display: flex;
         align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .stat-value {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 18px;
-        color: #fff;
-      }
-      .stat-sub {
-        font-size: 12.5px;
-        color: var(--text-muted);
-      }
-
-      .fuel-bars {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 2px;
-      }
-      .fuel-bar-row {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-      }
-      .fuel-bar-meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 12px;
-      }
-      .fuel-bar-name {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: rgba(255, 255, 255, 0.88);
-      }
-      .fuel-bar-nums {
-        color: var(--text-muted);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-      }
-      .fuel-bar-nums strong {
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-      }
-      .fuel-bar-track {
-        width: 100%;
-        height: 6px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        overflow: hidden;
-      }
-      .fuel-bar-fill {
-        height: 100%;
-        border-radius: 999px;
-        transition: width 0.3s ease;
-      }
-      .fuel-bar-fill.diesel { background: var(--fuel-diesel); }
-      .fuel-bar-fill.electric { background: var(--fuel-electric); }
-      .fuel-bar-fill.gnv { background: var(--fuel-gnv); }
-
-      /* Corpo da lista */
-      .alloc-body {
-        padding: 12px 0 22px;
-        min-height: 220px;
-      }
-
-      .network-header {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        color: #fff;
-        text-transform: uppercase;
-        letter-spacing: 1.2px;
-        padding: 18px 22px 6px;
-        margin-top: 8px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .network-header:first-child {
-        margin-top: 0;
-        padding-top: 10px;
-      }
-      .network-header::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: rgba(255, 255, 255, 0.1);
-      }
-
-      .terminal-header {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: rgba(255, 255, 255, 0.85);
-        padding: 12px 22px 6px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
+        gap: 7px;
       }
       .terminal-dot {
-        width: 14px;
-        height: 7px;
-        border-radius: 4px;
+        width: 12px;
+        height: 6px;
+        border-radius: 3px;
         flex-shrink: 0;
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.2);
       }
 
-      .line-row {
-        padding: 5px 22px;
+      .lines-grid {
         display: flex;
-        gap: 8px;
-        align-items: center;
-        transition: background 0.15s;
+        flex-wrap: wrap;
+        gap: 7px;
       }
-      .line-row:hover {
-        background: rgba(255, 255, 255, 0.025);
+      .line-chip {
+        background: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        border-radius: 5px;
+        display: inline-flex;
+        opacity: 0.35;
+        filter: brightness(0.75);
+        transition: opacity 0.15s ease, filter 0.15s ease;
+      }
+      .line-chip:hover {
+        opacity: 0.85;
+        filter: brightness(0.95);
+      }
+      .line-chip.active {
+        opacity: 1;
+        filter: none;
       }
 
-      /* ── BADGES UNIFORMIZADOS (ALTURA 24PX FIXA EM TODOS) ────────── */
+      /* ── BADGES UNIFORMIZADOS (38PX x 24PX) ──────────────────────── */
       .lr-badge {
         box-sizing: border-box;
         flex-shrink: 0;
@@ -945,1179 +298,766 @@ function formatPtDate(iso) {
         white-space: nowrap;
         border: 1px solid rgba(255, 255, 255, 0.14);
         font-variant-numeric: tabular-nums;
-        text-decoration: none;
-        cursor: pointer;
-        transition: filter 0.15s ease;
       }
-      .lr-badge:hover {
-        filter: brightness(1.18);
-      }
-      .lr-badge.text-dark {
-        color: #000000;
-        border: 1px solid rgba(0, 0, 0, 0.15);
-      }
-
-      /* Aviso temporário (Toast) para linhas sem percurso no GTFS */
-      .line-toast {
-        position: fixed;
-        bottom: 24px;
-        left: 50%;
-        transform: translateX(-50%) translateY(16px);
-        background: #132333;
-        color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 999px;
-        padding: 10px 20px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        letter-spacing: 0.3px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 999;
-        transition: opacity 0.2s ease, transform 0.2s ease;
-      }
-      .line-toast.show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
-
-      /* Separador "|" entre a linha e os veículos */
-      .row-divider {
-        flex-shrink: 0;
-        color: rgba(255, 255, 255, 0.35);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        line-height: 1;
-        user-select: none;
-      }
-
-      .lr-buses {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        align-items: center;
-      }
-
-      /* Número do veículo — mesma altura (24px) do .lr-badge */
-      .bus-badge {
-        box-sizing: border-box;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        line-height: 1;
-        height: 24px;
-        padding: 0 7px;
-        border-radius: 5px;
-        text-align: center;
-        background-color: transparent;
-        color: #fff;
-        border: 1.5px solid rgba(255, 255, 255, 0.25);
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* Cores do contorno por tipo de propulsão */
-      .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
-      .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
-      .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
-
-      /* Classes das cores dos terminais */
+      .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
       .term-central { background-color: var(--term-central); }
       .term-agrolongo { background-color: var(--term-agrolongo); }
       .term-raio { background-color: var(--term-raio); }
       .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
       .term-norton { background-color: var(--term-norton); }
       .term-25abril { background-color: var(--term-25abril); color: #000000; }
-      .term-atravessam {
-        background-color: var(--term-atravessam);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-      }
+      .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
       .term-circulares { background-color: var(--term-circulares); }
+      .term-especiais { background-color: #ffffff; color: #000000; border: none; }
 
-      /* Linhas Especiais (fundo branco, letras pretas, sem contorno) */
-      .term-especiais {
-        background-color: #ffffff;
-        color: #000000;
-        border: none;
-      }
-
-      .alloc-empty {
-        padding: 48px 24px;
-        font-size: 14px;
-        color: var(--text-dim);
-        text-align: center;
-        line-height: 1.6;
-      }
-
-      .alloc-footer {
-        padding: 12px 22px;
-        border-top: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.4);
-        font-size: 12px;
-        color: var(--text-dim);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-
-      /* ── RODAPÉ ──────────────────────────────────────────────────── */
-      .site-footer {
-        background: #09121a;
-        border-top: 1px solid var(--border-subtle);
-        margin-top: auto;
-      }
-
-      .footer-inner {
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 40px 24px 28px;
+      /* Split view: Detalhes/Espinha + Mapa ESRI */
+      .route-workspace {
         display: grid;
-        grid-template-columns: 1.4fr 1fr 1fr;
-        gap: 32px;
+        grid-template-columns: 420px 1fr;
+        gap: 18px;
+        min-height: 620px;
       }
 
-      .footer-brand img {
-        height: 28px;
-        width: auto;
-        margin-bottom: 12px;
+      .route-info-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        max-height: 700px;
       }
-      .footer-slogan {
+
+      .route-header {
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: rgba(9, 18, 26, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .route-title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .route-long-name {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 16px;
-        color: var(--adb-blue);
-        margin-bottom: 8px;
-      }
-      .footer-desc {
-        font-size: 13px;
-        line-height: 1.55;
-        color: var(--text-dim);
-        max-width: 340px;
+        line-height: 1.25;
       }
 
-      .footer-col h4 {
-        font-family: 'DINBlack';
+      .od-box {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 9px;
+        padding: 9px 11px;
         font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: rgba(255, 255, 255, 0.72);
-        margin-bottom: 12px;
       }
-      .footer-col ul {
+      .od-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .od-item.dest { text-align: right; }
+      .od-label {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 9.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: var(--adb-blue-light);
+      }
+      .od-name {
+        color: #fff;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .od-arrow { color: var(--text-dim); font-size: 14px; }
+
+      /* Navegação de sentidos */
+      .dir-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .dir-btn {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .dir-btn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.08); }
+      .dir-btn.active {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+      .dir-btn:disabled { opacity: 0.35; cursor: default; }
+
+      #variant-select {
+        width: 100%;
+        background: #0f1e2c;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        padding: 7px 10px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        outline: none;
+      }
+
+      /* ── ESPINHA DE PARAGENS ─────────────────────────────────────── */
+      .spine-meta {
+        padding: 8px 18px;
+        font-size: 11.5px;
+        color: var(--text-dim);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        justify-content: space-between;
+      }
+      .spine-wrap {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px 18px;
+      }
+      .spine-wrap::-webkit-scrollbar { width: 4px; }
+      .spine-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
+
+      .spine-list {
         list-style: none;
         display: flex;
         flex-direction: column;
-        gap: 8px;
       }
-      .footer-col a {
-        color: var(--text-dim);
-        text-decoration: none;
-        font-size: 13.5px;
-        display: inline-flex;
+      .spine-stop {
+        display: grid;
+        grid-template-columns: 22px 1fr auto;
         align-items: center;
-        gap: 8px;
-        transition: color 0.15s;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: 7px;
+        cursor: pointer;
+        position: relative;
+        transition: background 0.12s;
       }
-      .footer-col a:hover {
-        color: #fff;
+      .spine-stop:hover { background: rgba(255, 255, 255, 0.05); }
+      .spine-stop.active { background: var(--adb-blue-soft); }
+
+      .spine-rail {
+        position: relative;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      .footer-col svg {
-        width: 16px;
-        height: 16px;
-        fill: currentColor;
+      .spine-rail::before {
+        content: '';
+        position: absolute;
+        top: -8px;
+        bottom: -8px;
+        width: 3px;
+        background: var(--line-color, #027cb7);
+        border-radius: 0;
+      }
+      .spine-stop:first-child .spine-rail::before { top: 50%; }
+      .spine-stop:last-child .spine-rail::before { bottom: 50%; }
+
+      /* Outline branco contínuo (apenas laterais) quando a linha é preta */
+      .spine-list.is-dark-line .spine-rail::before {
+        width: 5px;
+        border-top: none;
+        border-bottom: none;
+        border-left: 1px solid rgba(255, 255, 255, 0.35);
+        border-right: 1px solid rgba(255, 255, 255, 0.35);
       }
 
-      .footer-bottom {
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 18px 24px 24px;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
+      .spine-dot {
+        position: relative;
+        z-index: 2;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2.5px solid var(--line-color, #027cb7);
+      }
+      .spine-list.is-dark-line .spine-dot {
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+      }
+      .spine-stop.is-endpoint .spine-dot {
+        width: 14px;
+        height: 14px;
+        background: var(--line-color, #027cb7);
+        border: 2.5px solid #fff;
+      }
+
+      .spine-name {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.9);
+        line-height: 1.25;
+      }
+      .spine-stop.is-endpoint .spine-name {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        color: #fff;
+      }
+      .spine-id {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ── MAPA ESRI AO LADO ───────────────────────────────────────── */
+      .map-card {
+        position: relative;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        overflow: hidden;
+        min-height: 520px;
+        max-height: 700px;
+      }
+      #route-map { width: 100%; height: 100%; min-height: 520px; }
+
+      .map-layer-toggle {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        display: inline-flex;
+        background: rgba(13, 25, 36, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 9px;
+        padding: 3px;
+        gap: 3px;
+        backdrop-filter: blur(8px);
+      }
+      .layer-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        padding: 5px 11px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .layer-btn.active {
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+
+      .maplibregl-popup-content {
+        background: #132333 !important;
+        color: #fff !important;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 10px !important;
+        padding: 10px 14px !important;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif !important;
+      }
+      .maplibregl-popup-tip { border-top-color: #132333 !important; }
+      .pu-name { font-family: 'DINBlack'; font-size: 13px; margin-bottom: 2px; }
+      .pu-code { font-size: 11.5px; color: var(--text-muted); }
+
+      .site-footer {
+        background: #09121a;
+        border-top: 1px solid var(--border-subtle);
+        padding: 18px 24px;
+        text-align: center;
         font-size: 12px;
         color: var(--text-dim);
       }
-      .credits strong {
-        color: rgba(255, 255, 255, 0.72);
-        font-family: 'DINMedium';
-      }
 
-      /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 960px) {
-        .mega-inner {
-          grid-template-columns: repeat(2, 1fr);
-        }
-        .mega-highlight {
-          grid-column: 1 / -1;
-        }
-        .footer-inner {
-          grid-template-columns: 1fr 1fr;
-        }
+        .route-workspace { grid-template-columns: 1fr; }
+        .route-info-card { max-height: 460px; }
+        .map-card, #route-map { min-height: 400px; }
       }
-
       @media (max-width: 760px) {
-        .desktop-nav,
-        .header-cta {
-          display: none;
-        }
-        .mobile-menu-btn {
-          display: flex;
-        }
-        .lista-main {
-          padding: 24px 12px 48px;
-        }
-        .lista-title-svg {
-          height: 24px;
-        }
-        .lista-toolbar {
-          padding: 14px;
-        }
-        .date-nav,
-        .search-box {
-          max-width: 100%;
-        }
-        .date-nav {
-          height: 38px;
-          display: flex;
-          align-items: center;
-        }
-        .date-btn {
-          width: 38px;
-          height: 38px;
-          min-height: 38px;
-          max-height: 38px;
-          flex-shrink: 0;
-        }
-        #date-picker {
-          height: 38px;
-          min-height: 38px;
-          max-height: 38px;
-          line-height: 38px;
-          padding: 0 8px;
-          margin: 0;
-          font-size: 13.5px;
-          box-sizing: border-box;
-          -webkit-appearance: none;
-          appearance: none;
-          display: block;
-        }
-        #lista-search {
-          height: 38px;
-        }
-        .options-toggle,
-        .stats-toggle {
-          padding: 11px 14px;
-        }
-        .options-panel {
-          padding: 6px 14px 14px;
-        }
-        .stats-section {
-          grid-template-columns: 1fr;
-          padding: 4px 14px 14px;
-        }
-        .stat-card.wide {
-          grid-column: auto;
-        }
-        .fuel-legend {
-          padding: 10px 10px;
-          gap: 6px;
-        }
-        .fuel-legend-items {
-          flex-wrap: nowrap;
-          gap: 10px;
-          font-size: 11.5px;
-        }
-        .fuel-legend-item {
-          white-space: nowrap;
-          gap: 5px;
-        }
-        .network-header {
-          padding: 16px 14px 6px;
-        }
-        .terminal-header {
-          padding: 10px 14px 5px;
-        }
-        .line-row {
-          padding: 5px 14px;
-          gap: 6px;
-        }
-        .footer-inner {
-          grid-template-columns: 1fr;
-          gap: 24px;
-        }
-        .footer-bottom {
-          flex-direction: column;
-          text-align: center;
-        }
+        .desktop-nav, .header-cta { display: none; }
+        #line-search { width: 100%; }
       }
     </style>
   </head>
   <body>
-    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
     <header class="site-header">
       <div class="header-inner">
         <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
           <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
         </a>
-
-        <nav class="desktop-nav" aria-label="Navegação principal">
-          <div class="nav-item">
-            <button
-              type="button"
-              class="nav-trigger"
-              id="mega-trigger"
-              aria-expanded="false"
-              aria-controls="mega-menu"
-            >
-              Explorar
-              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </button>
-          </div>
+        <nav class="desktop-nav">
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/linhas" class="nav-link">Linhas</a>
+          <a href="/linhas" class="nav-link active">Linhas</a>
           <a href="/arquivo" class="nav-link">Arquivo</a>
         </nav>
-
-        <a href="/lista" class="header-cta">
-          Lista do Dia
-        </a>
-
-        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
-          <svg id="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-          <svg id="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
-      <!-- SUPER MENU (DESKTOP) -->
-      <div class="mega-menu" id="mega-menu" role="region" aria-label="Super menu">
-        <div class="mega-inner">
-          <div class="mega-col">
-            <h4>Operação & Frota</h4>
-            <ul class="mega-list">
-              <li>
-                <a href="/lista">
-                  <span class="mega-link-title">Consultar Lista do Dia</span>
-                  <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
-                </a>
-              </li>
-              <li>
-                <a href="/linhas">
-                  <span class="mega-link-title">Consultar Linhas</span>
-                  <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mega-col">
-            <h4>Comunidade & Memória</h4>
-            <ul class="mega-list">
-              <li>
-                <a href="/arquivo">
-                  <span class="mega-link-title">Ver Arquivo Fotográfico</span>
-                  <span class="mega-link-desc">Registos históricos e frota atual</span>
-                </a>
-              </li>
-              <li>
-                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Facebook Oficial</span>
-                  <span class="mega-link-desc">Novidades e partilhas da página</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mega-col">
-            <h4>Redes & Recursos</h4>
-            <ul class="mega-list">
-              <li>
-                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Instagram</span>
-                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
-                </a>
-              </li>
-              <li>
-                <a href="/adp">
-                  <span class="mega-link-title">Tempo Real Porto (Teste)</span>
-                  <span class="mega-link-desc">Acesso ao módulo independente STCP</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mega-highlight">
-            <div>
-              <span>Em destaque</span>
-              <p>Explora a rede de Braga com dados organizados por linha, veículo e registos fotográficos da cidade.</p>
-            </div>
-            <a href="/mapa">Aceder ao mapa →</a>
-          </div>
-        </div>
+        <a href="/lista" class="header-cta">Lista do Dia</a>
       </div>
     </header>
 
-    <!-- DRAWER MOBILE -->
-    <div class="mobile-drawer" id="mobile-drawer">
-      <div class="mobile-section">
-        <div class="mobile-section-title">Funcionalidades</div>
-        <a href="/lista" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
-        <a href="/linhas" class="mobile-link">Consultar Linhas <span>→</span></a>
-        <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
-      </div>
-      <div class="mobile-section">
-        <div class="mobile-section-title">Mais</div>
-        <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener" class="mobile-link">Facebook <span>↗</span></a>
-        <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener" class="mobile-link">Instagram <span>↗</span></a>
-        <a href="/adp" class="mobile-link">Tempo Real Porto (Teste) <span>→</span></a>
-      </div>
-    </div>
-
-    <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
-    <main class="lista-main">
-      <div class="lista-head">
+    <main class="linhas-main">
+      <div class="page-head">
         <div>
-          <h1 class="lista-title-group">
-            <img src="/static/images/listadodia.svg" alt="Lista do Dia" class="lista-title-svg" />
-          </h1>
-          <p>Registo diário dos veículos observados em cada linha.</p>
-        </div>
-        <div class="head-badges">
-          <span class="day-type-badge" id="day-type-badge"></span>
+          <h1>Linhas e Percursos</h1>
+          <p>Seleciona uma linha para ver a espinha de paragens, sentidos e traçado no mapa.</p>
         </div>
       </div>
 
-      <section class="lista-card">
-        <div class="lista-toolbar">
-          <div class="toolbar-controls">
-            <div class="date-nav">
-              <button type="button" class="date-btn" id="prev-day" aria-label="Dia anterior">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-              </button>
-              <input type="date" id="date-picker" aria-label="Selecionar ou inserir data" />
-              <button type="button" class="date-btn" id="next-day" aria-label="Dia seguinte">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </button>
-            </div>
+      <section class="lines-picker-card">
+        <div class="picker-top">
+          <input type="search" id="line-search" placeholder="Filtrar linha (ex.: 2, 12, Prado)..." autocomplete="off" />
 
-            <div class="search-box">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="search-icon">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input
-                type="search"
-                id="lista-search"
-                placeholder="Pesquisar carro ou linha..."
-                autocomplete="off"
-                aria-label="Pesquisar carro ou linha"
-              />
-            </div>
-          </div>
-
-          <div class="data-range-notice">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.75;flex-shrink:0">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
-            <span>
-              {minDate ? (
-                <>Dados disponíveis de <strong>{formatPtDate(minDate)}</strong> até <strong>{formatPtDate(maxDate)}</strong></>
-              ) : (
-                <>Dados disponíveis até <strong>{formatPtDate(maxDate)}</strong></>
-              )}
-            </span>
+          <div class="view-toggle" role="group" aria-label="Modo de visualização das linhas">
+            <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
+            <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
           </div>
         </div>
 
-        <!-- Aba dropdown: Opções (Vista e Combustível) -->
-        <details class="options-dropdown" id="options-dropdown">
-          <summary class="options-toggle">
-            <span>Opções</span>
-            <svg class="options-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <details class="lines-dropdown" id="lines-dropdown">
+          <summary class="lines-dropdown-toggle">
+            <span id="lines-count-label">Ver todas as linhas</span>
+            <svg class="lines-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </summary>
-
-          <div class="options-panel">
-            <div class="options-row">
-              <div class="view-toggle" role="group" aria-label="Modo de visualização">
-                <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
-                <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
-              </div>
-            </div>
-
-            <div class="options-row">
-              <div class="view-toggle" role="group" aria-label="Filtrar por combustível">
-                <button type="button" class="view-btn active" data-fuel="all">Todos</button>
-                <button type="button" class="view-btn" data-fuel="diesel"><span class="fuel-swatch diesel"></span>Diesel</button>
-                <button type="button" class="view-btn" data-fuel="electric"><span class="fuel-swatch electric"></span>Elétrico</button>
-                <button type="button" class="view-btn" data-fuel="gnv"><span class="fuel-swatch gnv"></span>Gás natural</button>
-              </div>
-            </div>
-          </div>
+          <div class="lines-grid-wrap" id="lines-grid-wrap"></div>
         </details>
+      </section>
 
-        <!-- Legenda dos veículos -->
-        <div class="fuel-legend" aria-label="Legenda dos veículos">
-          <span class="fuel-legend-title">Legenda dos veículos:</span>
-          <div class="fuel-legend-items">
-            <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
-            <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
-            <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
+      <section class="route-workspace">
+        <div class="route-info-card">
+          <div class="route-header">
+            <div class="route-title-row">
+              <span class="lr-badge term-atravessam" id="active-badge">—</span>
+              <div class="route-long-name" id="active-long-name">A carregar linha...</div>
+            </div>
+
+            <div class="od-box">
+              <div class="od-item">
+                <span class="od-label">Origem</span>
+                <span class="od-name" id="active-origin">—</span>
+              </div>
+              <span class="od-arrow" aria-hidden="true">→</span>
+              <div class="od-item dest">
+                <span class="od-label">Destino</span>
+                <span class="od-name" id="active-dest">—</span>
+              </div>
+            </div>
+
+            <div class="dir-tabs">
+              <button type="button" class="dir-btn active" id="btn-dir-0">Ascendente</button>
+              <button type="button" class="dir-btn" id="btn-dir-1">Descendente</button>
+            </div>
+
+            <select id="variant-select" style="display:none" aria-label="Variante do sentido"></select>
+          </div>
+
+          <div class="spine-meta">
+            <span id="spine-headsign">—</span>
+            <span id="spine-count">0 paragens</span>
+          </div>
+
+          <div class="spine-wrap">
+            <ul class="spine-list" id="spine-list"></ul>
           </div>
         </div>
 
-        <!-- Aba dropdown do Dashboard (Estatísticas do Dia) -->
-        <details class="stats-dropdown" id="stats-dropdown" style="display:none">
-          <summary class="stats-toggle">
-            <span>Ver estatísticas do dia</span>
-            <svg class="stats-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </summary>
-
-          <div class="stats-section" id="stats-section">
-            <div class="stat-card">
-              <span class="stat-label">Veículos em serviço</span>
-              <span class="stat-value" id="alloc-count">0 veículos</span>
-
-              <div class="stat-divider"></div>
-
-              <span class="stat-label" id="stat-top-line-label">Linha com mais carros</span>
-              <div class="stat-main-row" id="stat-top-line">
-                <span class="stat-value">—</span>
-              </div>
-              <span class="stat-sub" id="stat-top-line-sub"></span>
-            </div>
-
-            <div class="stat-card wide">
-              <span class="stat-label">Distribuição por combustível</span>
-              <div class="fuel-bars" id="stat-fuel-bars"></div>
-            </div>
+        <div class="map-card">
+          <div class="map-layer-toggle" role="group" aria-label="Tipo de mapa">
+            <button type="button" class="layer-btn active" id="btn-esri-map">Mapa</button>
+            <button type="button" class="layer-btn" id="btn-esri-sat">Satélite</button>
           </div>
-        </details>
-
-        <div class="alloc-body" id="alloc-body">
-          <div class="alloc-empty">A carregar...</div>
-        </div>
-
-        <div class="alloc-footer">
-          <span id="alloc-footer-text">—</span>
-          <span>Fonte: GTFS TUB</span>
+          <div id="route-map"></div>
         </div>
       </section>
     </main>
 
-    <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
     <footer class="site-footer">
-      <div class="footer-inner">
-        <div class="footer-brand">
-          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
-          <div class="footer-slogan">A cidade passa por aqui.</div>
-          <p class="footer-desc">
-            Projeto independente dedicado à rede de transportes urbanos e à frota de autocarros de Braga.
-          </p>
-        </div>
-
-        <div class="footer-col">
-          <h4>Navegação</h4>
-          <ul>
-            <li><a href="/lista">Consultar Lista do Dia</a></li>
-            <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
-            <li><a href="/linhas">Consultar Linhas</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Siga-nos</h4>
-          <ul>
-            <li>
-              <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"></path></svg>
-                Facebook
-              </a>
-            </li>
-            <li>
-              <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.266.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
-                Instagram
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <span>&copy; {currentYear} Autocarros de Braga. Todos os direitos reservados.</span>
-        <span class="credits">Desenvolvido por <strong>Equipa Autocarros de Braga</strong> · A cidade passa por aqui.</span>
-      </div>
+      &copy; {currentYear} Autocarros de Braga · Fonte: GTFS TUB
     </footer>
 
-    <script is:inline define:vars={{ initialAllocations, queryDate, today, minDate, maxDate }}>
-      window.INITIAL_ALLOCATIONS = initialAllocations;
-      window.QUERY_DATE = queryDate;
-      window.TODAY_DATE = today;
-      window.MIN_DATE = minDate;
-      window.MAX_DATE = maxDate || today;
-    </script>
-
     <script is:inline>
-      // Super Menu (Desktop)
-      const megaTrigger = document.getElementById('mega-trigger');
-      const megaMenu = document.getElementById('mega-menu');
+      const GTFS_INDEX_URL = '/api/gtfs/routes.json';
+      const GTFS_ROUTE_BASE = '/api/gtfs/routes';
 
-      function setMegaOpen(open) {
-        megaMenu?.classList.toggle('open', open);
-        megaTrigger?.setAttribute('aria-expanded', String(open));
-      }
-
-      megaTrigger?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setMegaOpen(!megaMenu.classList.contains('open'));
-      });
-
-      document.addEventListener('click', (e) => {
-        if (megaMenu?.classList.contains('open') && !megaMenu.contains(e.target) && e.target !== megaTrigger) {
-          setMegaOpen(false);
-        }
-      });
-
-      // Menu Expansível (Mobile)
-      const mobileBtn = document.getElementById('mobile-menu-btn');
-      const mobileDrawer = document.getElementById('mobile-drawer');
-      const iconOpen = document.getElementById('icon-open');
-      const iconClose = document.getElementById('icon-close');
-
-      function setMobileOpen(open) {
-        mobileDrawer?.classList.toggle('open', open);
-        mobileBtn?.setAttribute('aria-expanded', String(open));
-        if (iconOpen) iconOpen.style.display = open ? 'none' : '';
-        if (iconClose) iconClose.style.display = open ? '' : 'none';
-        document.body.style.overflow = open ? 'hidden' : '';
-      }
-
-      mobileBtn?.addEventListener('click', () => {
-        setMobileOpen(!mobileDrawer.classList.contains('open'));
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          setMegaOpen(false);
-          setMobileOpen(false);
-        }
-      });
-
-      // ── DEFINIÇÃO DE TERMINAIS, CORES E LINHAS ─────────────────────
-      const ESPECIAIS = [
-        { name: 'Linhas Especiais', className: 'term-especiais', darkText: true, lines: [44, 122, 700] },
+      // Grupos de terminais (mesma organização da Lista do Dia)
+      const TERMINAL_GROUPS = [
+        { name: 'Linhas Especiais', cls: 'term-especiais', color: '#ffffff', lines: [44, 122, 700] },
+        { name: 'Avenida Central', cls: 'term-central', color: '#d62828', lines: [3, 33, 72, 73, 81, 92, 93, 99, 315, 501, 900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
+        { name: 'Praça Conde de Agrolongo', cls: 'term-agrolongo', color: '#0067b8', lines: [14, 21, 32, 35, 46, 50, 54, 84] },
+        { name: 'Rua do Raio', cls: 'term-raio', color: '#1f9d3a', lines: [18, 38, 39, 57, 58, 70, 88, 97] },
+        { name: 'Avenida da Liberdade', cls: 'term-liberdade text-dark', color: '#f28500', lines: [12, 20, 34, 59, 60, 76, 83] },
+        { name: 'Avenida General Norton de Matos', cls: 'term-norton', color: '#7e42b2', lines: [6, 13, 23, 36, 37, 53] },
+        { name: 'Rua 25 de Abril', cls: 'term-25abril text-dark', color: '#f5cb00', lines: [8, 31, 63] },
+        { name: 'Atravessam a cidade', cls: 'term-atravessam', color: '#1b242c', lines: [2, 5, 7, 9, 19, 24, 45, 66, 80, 89, 90, 91, 95, 96, 907, 995] },
+        { name: 'Urbanas e Circulares', cls: 'term-circulares', color: '#00a3ad', lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98, 943] },
       ];
 
-      const WEEKDAY_DIURNAS = [
-        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [33, 72, 73, 81, 99, 315, 501] },
-        { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [14, 21, 32, 35, 46, 50, 54, 84] },
-        { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 38, 39, 57, 58, 70, 88, 97] },
-        { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [12, 20, 34, 59, 60, 76] },
-        { name: 'Avenida General Norton de Matos', className: 'term-norton', darkText: false, lines: [6, 13, 36, 37, 53] },
-        { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [31, 63] },
-        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 9, 19, 24, 45, 80, 90, 95, 96] },
-        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98] },
-      ];
+      // Construir mapa rápido linha -> estilo
+      const LINE_STYLE_MAP = {};
+      TERMINAL_GROUPS.forEach((g) => {
+        g.lines.forEach((num) => {
+          LINE_STYLE_MAP[String(num)] = { cls: g.cls, color: g.color };
+        });
+      });
 
-      const WEEKEND_DIURNAS = [
-        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [3, 72, 73, 81, 92, 93, 315] },
-        { name: 'Praça Conde de Agrolongo', className: 'term-agrolongo', darkText: false, lines: [32, 35, 50] },
-        { name: 'Rua do Raio', className: 'term-raio', darkText: false, lines: [18, 58] },
-        { name: 'Avenida da Liberdade', className: 'term-liberdade', darkText: true, lines: [20, 59, 83] },
-        { name: 'Avenida General Norton de Matos', className: 'term-norton', darkText: false, lines: [23, 36] },
-        { name: 'Rua 25 de Abril', className: 'term-25abril', darkText: true, lines: [8, 31] },
-        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 45, 66, 89, 90, 91, 95, 96] },
-        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [40, 41, 74, 87] },
-      ];
-
-      const NOTURNAS = [
-        { name: 'Avenida Central', className: 'term-central', darkText: false, lines: [900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
-        { name: 'Atravessam a cidade', className: 'term-atravessam', darkText: false, lines: [907, 995] },
-        { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [943] },
-      ];
-
-      // Linhas sem percurso definido no GTFS estático
-      const NO_ROUTE_LINES = new Set(['44', '122', '700']);
-      let toastTimer;
-
-      function showLineToast(msg) {
-        let toast = document.getElementById('line-toast');
-        if (!toast) {
-          toast = document.createElement('div');
-          toast.id = 'line-toast';
-          toast.className = 'line-toast';
-          document.body.appendChild(toast);
-        }
-        toast.textContent = msg;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.classList.remove('show');
-        }, 2500);
-      }
-
-      // Helper para gerar o link clicável do badge para /linhas (ou toast nas especiais)
-      function buildLineBadgeHTML(lineNum, className, darkText) {
-        if (NO_ROUTE_LINES.has(String(lineNum))) {
-          return `<button type="button" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" onclick="showLineToast('Percurso indisponível!')" title="Percurso indisponível">${lineNum}</button>`;
-        }
-        return `<a href="/linhas?linha=${encodeURIComponent(lineNum)}" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" title="Ver percurso da linha ${lineNum}">${lineNum}</a>`;
-      }
-
-      // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────
-      function getFuelType(busId) {
-        const num = Number(busId);
-        if (Number.isNaN(num)) return null;
-        if (num >= 1000) return 'electric';
-        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'gnv';
-        return 'diesel';
-      }
-
-      function getFuelClass(busId) {
-        const type = getFuelType(busId);
-        if (!type) return '';
-        return `fuel-${type}`;
-      }
-
-      // ── FERIADOS (NACIONAIS + SÃO JOÃO DE BRAGA) ───────────────────
-      function getEasterDate(year) {
-        const a = year % 19;
-        const b = Math.floor(year / 100);
-        const c = year % 100;
-        const d = Math.floor(b / 4);
-        const e = b % 4;
-        const f = Math.floor((b + 8) / 25);
-        const g = Math.floor((b - f + 1) / 3);
-        const h = (19 * a + b - d - g + 15) % 30;
-        const i = Math.floor(c / 4);
-        const k = c % 4;
-        const l = (32 + 2 * e + 2 * i - h - k) % 7;
-        const m = Math.floor((a + 11 * h + 22 * l) / 451);
-        const month = Math.floor((h + l - 7 * m + 114) / 31);
-        const day = ((h + l - 7 * m + 114) % 31) + 1;
-        return new Date(Date.UTC(year, month - 1, day));
-      }
-
-      function getHolidayName(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const mmdd = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-
-        const fixedHolidays = {
-          '01-01': 'Ano Novo',
-          '04-25': 'Dia da Liberdade',
-          '05-01': 'Dia do Trabalhador',
-          '06-10': 'Dia de Portugal',
-          '06-24': 'São João (Braga)',
-          '08-15': 'Assunção de Nossa Senhora',
-          '10-05': 'Implantação da República',
-          '11-01': 'Todos os Santos',
-          '12-01': 'Restauração da Independência',
-          '12-08': 'Imaculada Conceição',
-          '12-25': 'Natal',
-        };
-        if (fixedHolidays[mmdd]) return fixedHolidays[mmdd];
-
-        const easter = getEasterDate(y);
-        const toIso = (dt) => dt.toISOString().slice(0, 10);
-
-        const goodFriday = new Date(easter);
-        goodFriday.setUTCDate(easter.getUTCDate() - 2);
-        if (dateStr === toIso(goodFriday)) return 'Sexta-Feira Santa';
-
-        if (dateStr === toIso(easter)) return 'Páscoa';
-
-        const corpusChristi = new Date(easter);
-        corpusChristi.setUTCDate(easter.getUTCDate() + 60);
-        if (dateStr === toIso(corpusChristi)) return 'Corpo de Deus';
-
-        return null;
-      }
-
-      function isWeekendDate(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-        return dow === 0 || dow === 6;
-      }
-
-      // ── ESTADO E OPÇÕES ────────────────────────────────────────────
-      let allocations = window.INITIAL_ALLOCATIONS || {};
+      let allLines = [];
       let viewMode = 'zones'; // 'zones' ou 'order'
-      let fuelFilter = 'all'; // 'all', 'diesel', 'electric', 'gnv'
-      let searchQuery = '';
+      const routeCache = new Map();
+      let currentRoute = null;
+      let currentDirId = 0;
+      let currentVariantIdx = 0;
+      let map = null;
+      let mapReady = false;
+      let popup = null;
 
+      function getMeta(lineId) {
+        return LINE_STYLE_MAP[String(lineId)] || { cls: 'term-atravessam', color: '#1b242c' };
+      }
+
+      // Carregar MapLibre GL
+      (function () {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+        s.onload = initMap;
+        document.head.appendChild(s);
+      })();
+
+      function initMap() {
+        map = new maplibregl.Map({
+          container: 'route-map',
+          center: [-8.426, 41.551],
+          zoom: 12,
+          style: {
+            version: 8,
+            sources: {
+              'esri-street': {
+                type: 'raster',
+                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+                tileSize: 256,
+                attribution: 'Tiles &copy; Esri',
+              },
+              'esri-sat': {
+                type: 'raster',
+                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                tileSize: 256,
+                attribution: 'Tiles &copy; Esri',
+              },
+            },
+            layers: [
+              { id: 'esri-street-layer', type: 'raster', source: 'esri-street', layout: { visibility: 'visible' } },
+              { id: 'esri-sat-layer',    type: 'raster', source: 'esri-sat',    layout: { visibility: 'none' } },
+            ],
+          },
+        });
+
+        popup = new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: '240px' });
+
+        map.on('load', () => {
+          mapReady = true;
+
+          map.addSource('route-shape', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({
+            id: 'route-casing',
+            type: 'line',
+            source: 'route-shape',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.55 },
+          });
+          map.addLayer({
+            id: 'route-line',
+            type: 'line',
+            source: 'route-shape',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': ['get', 'color'], 'line-width': 4.5, 'line-opacity': 0.98 },
+          });
+
+          map.addSource('route-stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({
+            id: 'route-stops-circle',
+            type: 'circle',
+            source: 'route-stops',
+            paint: {
+              'circle-radius': ['case', ['boolean', ['get', 'isEndpoint'], false], 7, 5],
+              'circle-color': ['case', ['boolean', ['get', 'isEndpoint'], false], ['get', 'color'], '#ffffff'],
+              'circle-stroke-width': 2.5,
+              'circle-stroke-color': ['case', ['boolean', ['get', 'isEndpoint'], false], '#ffffff', ['get', 'color']],
+            },
+          });
+
+          map.on('click', 'route-stops-circle', (e) => {
+            const p = e.features[0].properties;
+            popup.setLngLat(e.lngLat).setHTML(`
+              <div class="pu-name">${p.name}</div>
+              <div class="pu-code">Paragem #${p.id}</div>
+            `).addTo(map);
+          });
+          map.on('mouseenter', 'route-stops-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'route-stops-circle', () => { map.getCanvas().style.cursor = ''; });
+
+          if (currentRoute) renderDirection();
+        });
+      }
+
+      // Alternar ESRI Mapa / Satélite
+      document.getElementById('btn-esri-map').addEventListener('click', () => {
+        if (!mapReady) return;
+        map.setLayoutProperty('esri-street-layer', 'visibility', 'visible');
+        map.setLayoutProperty('esri-sat-layer', 'visibility', 'none');
+        document.getElementById('btn-esri-map').classList.add('active');
+        document.getElementById('btn-esri-sat').classList.remove('active');
+      });
+      document.getElementById('btn-esri-sat').addEventListener('click', () => {
+        if (!mapReady) return;
+        map.setLayoutProperty('esri-street-layer', 'visibility', 'none');
+        map.setLayoutProperty('esri-sat-layer', 'visibility', 'visible');
+        document.getElementById('btn-esri-sat').classList.add('active');
+        document.getElementById('btn-esri-map').classList.remove('active');
+      });
+
+      // Alternar Ver por zonas / Ver por ordem
       const btnViewZones = document.getElementById('btn-view-zones');
       const btnViewOrder = document.getElementById('btn-view-order');
-      const fuelButtons = document.querySelectorAll('[data-fuel]');
-      const searchInput = document.getElementById('lista-search');
-
-      function setViewMode(mode) {
-        viewMode = mode;
-        btnViewZones.classList.toggle('active', mode === 'zones');
-        btnViewOrder.classList.toggle('active', mode === 'order');
-        renderAlloc();
-      }
-
-      btnViewZones.addEventListener('click', () => setViewMode('zones'));
-      btnViewOrder.addEventListener('click', () => setViewMode('order'));
-
-      fuelButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          fuelFilter = btn.dataset.fuel || 'all';
-          fuelButtons.forEach((b) => b.classList.toggle('active', b === btn));
-          renderAlloc();
-        });
+      btnViewZones.addEventListener('click', () => {
+        viewMode = 'zones';
+        btnViewZones.classList.add('active');
+        btnViewOrder.classList.remove('active');
+        renderLinesGrid(document.getElementById('line-search').value);
+      });
+      btnViewOrder.addEventListener('click', () => {
+        viewMode = 'order';
+        btnViewOrder.classList.add('active');
+        btnViewZones.classList.remove('active');
+        renderLinesGrid(document.getElementById('line-search').value);
       });
 
-      searchInput?.addEventListener('input', () => {
-        searchQuery = searchInput.value.trim().toLowerCase();
-        renderAlloc();
-      });
+      function buildChipHTML(l) {
+        const lineId = String(l.id || l.short_name);
+        const m = getMeta(l.short_name);
+        const isActive = currentRoute && String(currentRoute.route_id || currentRoute.short_name) === lineId;
+        return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${lineId}" title="${l.long_name}">
+          <span class="lr-badge ${m.cls}">${l.short_name}</span>
+        </button>`;
+      }
 
-      function filterBusesForLine(lineNum, buses) {
-        if (!buses || buses.length === 0) return [];
-        const lineStr = String(lineNum).toLowerCase();
-        const lineMatches = searchQuery !== '' && lineStr === searchQuery;
-
-        return buses.filter((b) => {
-          if (fuelFilter !== 'all' && getFuelType(b.busId) !== fuelFilter) return false;
-          if (!searchQuery) return true;
-          if (lineMatches || lineStr.includes(searchQuery)) return true;
-          return String(b.busId).toLowerCase().includes(searchQuery);
+      function renderLinesGrid(filterText = '') {
+        const wrap = document.getElementById('lines-grid-wrap');
+        const q = filterText.trim().toLowerCase();
+        const filtered = allLines.filter((l) => {
+          if (!q) return true;
+          return (
+            String(l.short_name).toLowerCase().includes(q) ||
+            String(l.long_name).toLowerCase().includes(q)
+          );
         });
-      }
 
-      function sortBusesNumeric(buses) {
-        return [...buses].sort((a, b) => {
-          const na = Number(a.busId);
-          const nb = Number(b.busId);
-          const aNaN = Number.isNaN(na);
-          const bNaN = Number.isNaN(nb);
-          if (aNaN && bNaN) return 0;
-          if (aNaN) return 1;
-          if (bNaN) return -1;
-          return na - nb;
-        });
-      }
-
-      function addDays(dateStr, delta) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(Date.UTC(y, m - 1, d + delta));
-        return dt.toISOString().slice(0, 10);
-      }
-
-      const picker = document.getElementById('date-picker');
-      const prevDayBtn = document.getElementById('prev-day');
-      const nextDayBtn = document.getElementById('next-day');
-      const dayTypeBadge = document.getElementById('day-type-badge');
-
-      if (window.MIN_DATE) picker.min = window.MIN_DATE;
-      picker.max = window.MAX_DATE;
-      picker.value = window.QUERY_DATE;
-
-      function updateDayButtons() {
-        prevDayBtn.disabled = Boolean(window.MIN_DATE && picker.value <= window.MIN_DATE);
-        nextDayBtn.disabled = picker.value >= window.MAX_DATE;
-      }
-
-      function selectDate(newDate) {
-        if (!newDate) return;
-        if (newDate > window.MAX_DATE) newDate = window.MAX_DATE;
-        if (window.MIN_DATE && newDate < window.MIN_DATE) newDate = window.MIN_DATE;
-
-        picker.value = newDate;
-        updateDayButtons();
-        window.history.pushState({}, '', '?date=' + newDate);
-        fetchAlloc(newDate);
-
-        clearTimeout(pollTimer);
-        if (newDate === window.TODAY_DATE) {
-          schedulePoll();
-        }
-      }
-
-      picker.addEventListener('change', () => selectDate(picker.value));
-      prevDayBtn.addEventListener('click', () => selectDate(addDays(picker.value, -1)));
-      nextDayBtn.addEventListener('click', () => selectDate(addDays(picker.value, 1)));
-      updateDayButtons();
-
-      async function fetchAlloc(date) {
-        try {
-          const r = await fetch('/api/alocacao?date=' + (date || window.TODAY_DATE));
-          const data = await r.json();
-          allocations = data.allocations || {};
-          renderAlloc();
-          document.getElementById('alloc-footer-text').textContent =
-            (date === window.TODAY_DATE ? 'Hoje' : date) + ' · atualizado ' + new Date().toLocaleTimeString('pt-PT');
-        } catch {
-          document.getElementById('alloc-footer-text').textContent = 'Erro ao carregar';
-        }
-      }
-
-      function buildBusBadgesHTML(buses) {
-        return sortBusesNumeric(buses).map((b) => {
-          const fuelClass = getFuelClass(b.busId);
-          return `<span class="bus-badge ${fuelClass}">${b.busId}</span>`;
-        }).join('');
-      }
-
-      function renderStats(diurnasGroups) {
-        const statsDropdown = document.getElementById('stats-dropdown');
-        const topLineLabel = document.getElementById('stat-top-line-label');
-        const topLineEl = document.getElementById('stat-top-line');
-        const topLineSub = document.getElementById('stat-top-line-sub');
-        const fuelBarsEl = document.getElementById('stat-fuel-bars');
-
-        const allGroups = [...ESPECIAIS, ...diurnasGroups, ...NOTURNAS];
-        const uniqueBuses = new Set();
-        const fuelCounts = { diesel: 0, electric: 0, gnv: 0 };
-
-        let topLines = [];
-        let maxCount = 0;
-
-        for (const group of allGroups) {
-          for (const lineNum of group.lines) {
-            const buses = allocations[String(lineNum)];
-            if (!buses || buses.length === 0) continue;
-
-            if (buses.length > maxCount) {
-              maxCount = buses.length;
-              topLines = [{ lineNum, className: group.className, darkText: group.darkText }];
-            } else if (buses.length === maxCount) {
-              topLines.push({ lineNum, className: group.className, darkText: group.darkText });
-            }
-
-            for (const b of buses) {
-              const id = String(b.busId);
-              if (!uniqueBuses.has(id)) {
-                uniqueBuses.add(id);
-                const fuel = getFuelType(b.busId);
-                if (fuel && fuelCounts[fuel] !== undefined) fuelCounts[fuel]++;
-              }
-            }
-          }
-        }
-
-        const totalUnique = uniqueBuses.size;
-        if (totalUnique === 0) {
-          if (statsDropdown) statsDropdown.style.display = 'none';
+        if (filtered.length === 0) {
+          wrap.innerHTML = '<div style="font-size:13px;color:var(--text-dim);text-align:center;padding:8px;">Sem resultados</div>';
           return;
         }
 
-        if (statsDropdown) statsDropdown.style.display = '';
-
-        if (topLineLabel) {
-          topLineLabel.textContent = topLines.length > 1
-            ? 'Linhas com mais carros'
-            : 'Linha com mais carros';
-        }
-
-        topLineEl.innerHTML = topLines
-          .map((l) => buildLineBadgeHTML(l.lineNum, l.className, l.darkText))
-          .join('');
-        topLineSub.textContent = `${maxCount} ${maxCount === 1 ? 'veículo' : 'veículos'}`;
-
-        const fuelItems = [
-          { key: 'diesel', label: 'Diesel', count: fuelCounts.diesel },
-          { key: 'electric', label: 'Elétrico', count: fuelCounts.electric },
-          { key: 'gnv', label: 'Gás natural', count: fuelCounts.gnv },
-        ];
-
-        fuelBarsEl.innerHTML = fuelItems.map((item) => {
-          const pct = totalUnique > 0 ? ((item.count / totalUnique) * 100) : 0;
-          const pctLabel = pct.toFixed(1).replace('.', ',');
-          return `
-            <div class="fuel-bar-row">
-              <div class="fuel-bar-meta">
-                <span class="fuel-bar-name">
-                  <span class="fuel-swatch ${item.key}"></span>
-                  ${item.label}
-                </span>
-                <span class="fuel-bar-nums"><strong>${pctLabel}%</strong> (${item.count} ${item.count === 1 ? 'carro' : 'carros'})</span>
-              </div>
-              <div class="fuel-bar-track">
-                <div class="fuel-bar-fill ${item.key}" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      function renderSectionZones(title, groups) {
-        let sectionHtml = '';
-        let displayedVehicles = 0;
-
-        for (const group of groups) {
-          const activeRows = [];
-          for (const lineNum of group.lines) {
-            const rawBuses = allocations[String(lineNum)];
-            const buses = filterBusesForLine(lineNum, rawBuses);
-            if (!buses || buses.length === 0) continue;
-            displayedVehicles += buses.length;
-            activeRows.push(`
-              <div class="line-row">
-                ${buildLineBadgeHTML(lineNum, group.className, group.darkText)}
-                <span class="row-divider" aria-hidden="true">|</span>
-                <div class="lr-buses">${buildBusBadgesHTML(buses)}</div>
+        if (viewMode === 'order') {
+          wrap.innerHTML = `<div class="lines-grid">${filtered.map(buildChipHTML).join('')}</div>`;
+        } else {
+          const byId = new Map(filtered.map((l) => [String(l.short_name), l]));
+          const sections = [];
+          for (const group of TERMINAL_GROUPS) {
+            const items = group.lines
+              .map((n) => byId.get(String(n)))
+              .filter(Boolean);
+            if (items.length === 0) continue;
+            sections.push(`
+              <div class="lines-group">
+                <div class="lines-group-header">
+                  <span class="terminal-dot ${group.cls}"></span>
+                  <span>${group.name}</span>
+                </div>
+                <div class="lines-grid">${items.map(buildChipHTML).join('')}</div>
               </div>
             `);
           }
-
-          if (activeRows.length > 0) {
-            sectionHtml += `
-              <div class="terminal-header">
-                <span class="terminal-dot ${group.className}"></span>
-                <span>${group.name}</span>
-              </div>
-              ${activeRows.join('')}
-            `;
-          }
+          wrap.innerHTML = sections.join('');
         }
 
-        if (!sectionHtml) return { html: '', count: 0 };
-        return {
-          html: `<div class="network-header">${title}</div>${sectionHtml}`,
-          count: displayedVehicles,
-        };
+        wrap.querySelectorAll('.line-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectLine(btn.dataset.line);
+            document.getElementById('lines-dropdown').removeAttribute('open');
+          });
+        });
       }
 
-      function renderSectionOrdered(title, groups) {
-        const items = [];
-        let displayedVehicles = 0;
-
-        for (const group of groups) {
-          for (const lineNum of group.lines) {
-            const rawBuses = allocations[String(lineNum)];
-            const buses = filterBusesForLine(lineNum, rawBuses);
-            if (!buses || buses.length === 0) continue;
-            displayedVehicles += buses.length;
-            items.push({
-              lineNum,
-              buses,
-              className: group.className,
-              darkText: group.darkText,
-            });
-          }
+      document.getElementById('line-search').addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (val.trim()) {
+          document.getElementById('lines-dropdown').setAttribute('open', '');
         }
-
-        if (items.length === 0) return { html: '', count: 0 };
-
-        items.sort((a, b) => a.lineNum - b.lineNum);
-
-        const rowsHtml = items.map((item) => `
-          <div class="line-row">
-            ${buildLineBadgeHTML(item.lineNum, item.className, item.darkText)}
-            <span class="row-divider" aria-hidden="true">|</span>
-            <div class="lr-buses">${buildBusBadgesHTML(item.buses)}</div>
-          </div>
-        `).join('');
-
-        return {
-          html: `<div class="network-header">${title}</div>${rowsHtml}`,
-          count: displayedVehicles,
-        };
-      }
-
-      function renderAlloc() {
-        const body = document.getElementById('alloc-body');
-        const holidayName = getHolidayName(picker.value);
-        const weekend = isWeekendDate(picker.value);
-        const useWeekendSchedule = Boolean(holidayName) || weekend;
-
-        if (dayTypeBadge) {
-          if (holidayName) {
-            dayTypeBadge.textContent = 'Feriado';
-            dayTypeBadge.title = holidayName;
-          } else {
-            dayTypeBadge.textContent = weekend ? 'Fim de Semana' : 'Dias Úteis';
-            dayTypeBadge.removeAttribute('title');
-          }
-        }
-
-        const diurnasGroups = useWeekendSchedule ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
-        renderStats(diurnasGroups);
-
-        const renderer = viewMode === 'order' ? renderSectionOrdered : renderSectionZones;
-
-        const sectionLabel = holidayName
-          ? `Rede Diurna — Feriado (${holidayName})`
-          : weekend
-            ? 'Rede Diurna — Fim de Semana'
-            : 'Rede Diurna — Dias Úteis';
-
-        const especiaisRes = renderer('Especiais', ESPECIAIS);
-        const diurnasRes = renderer(sectionLabel, diurnasGroups);
-        const noturnasRes = renderer('Rede Noturna', NOTURNAS);
-
-        const totalShown = especiaisRes.count + diurnasRes.count + noturnasRes.count;
-        document.getElementById('alloc-count').textContent = `${totalShown} veículos`;
-
-        const fullHtml = especiaisRes.html + diurnasRes.html + noturnasRes.html;
-        if (!fullHtml) {
-          const hasFilter = searchQuery !== '' || fuelFilter !== 'all';
-          const hasAnyData = Object.keys(allocations).length > 0;
-          body.innerHTML = (hasFilter && hasAnyData)
-            ? '<div class="alloc-empty">Sem resultados</div>'
-            : '<div class="alloc-empty">Sem dados registados para este dia.</div>';
-          return;
-        }
-
-        body.innerHTML = fullHtml;
-      }
-
-      // Render inicial com os dados SSR
-      document.getElementById('alloc-footer-text').textContent =
-        (window.QUERY_DATE === window.TODAY_DATE ? 'Hoje' : window.QUERY_DATE) + ' · atualizado ' + new Date().toLocaleTimeString('pt-PT');
-      renderAlloc();
-
-      // Atualização automática de 2 em 2 min apenas para o dia de hoje
-      let pollTimer;
-      function schedulePoll() {
-        if (picker.value !== window.TODAY_DATE) return;
-        pollTimer = setTimeout(() => {
-          if (!document.hidden && picker.value === window.TODAY_DATE) {
-            fetchAlloc(picker.value);
-          }
-          schedulePoll();
-        }, 2 * 60 * 1000);
-      }
-
-      if (picker.value === window.TODAY_DATE) {
-        schedulePoll();
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && picker.value === window.TODAY_DATE) {
-          fetchAlloc(picker.value);
-          clearTimeout(pollTimer);
-          schedulePoll();
-        }
+        renderLinesGrid(val);
       });
+
+      async function loadLinesIndex() {
+        try {
+          const res = await fetch(GTFS_INDEX_URL);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          allLines = await res.json();
+          document.getElementById('lines-count-label').textContent = `Ver todas as linhas (${allLines.length})`;
+          renderLinesGrid();
+          if (allLines.length > 0) {
+            const urlLine = new URLSearchParams(window.location.search).get('linha');
+            const match = urlLine
+              ? allLines.find((l) => String(l.id || l.short_name) === urlLine || String(l.short_name) === urlLine)
+              : null;
+            const target = match || allLines[0];
+            selectLine(String(target.id || target.short_name));
+          }
+        } catch (err) {
+          console.error('Erro ao carregar /api/gtfs/routes.json:', err);
+          document.getElementById('active-long-name').textContent = 'Erro ao carregar a lista de linhas.';
+        }
+      }
+
+      async function selectLine(lineId) {
+        let data = routeCache.get(lineId);
+        if (!data) {
+          try {
+            const res = await fetch(`${GTFS_ROUTE_BASE}/${encodeURIComponent(lineId)}.json`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            data = await res.json();
+            routeCache.set(lineId, data);
+          } catch (err) {
+            console.error(`Erro ao carregar linha ${lineId}:`, err);
+            return;
+          }
+        }
+        currentRoute = data;
+        currentDirId = 0;
+        currentVariantIdx = 0;
+        renderLinesGrid(document.getElementById('line-search').value);
+        renderDirection();
+      }
+
+      function renderDirection() {
+        if (!currentRoute) return;
+        const meta = getMeta(currentRoute.short_name);
+        document.documentElement.style.setProperty('--line-color', meta.color);
+
+        const badge = document.getElementById('active-badge');
+        badge.textContent = currentRoute.short_name;
+        badge.className = `lr-badge ${meta.cls}`;
+        document.getElementById('active-long-name').textContent = currentRoute.long_name;
+
+        const dir0 = currentRoute.directions.filter((d) => d.direction_id === 0);
+        const dir1 = currentRoute.directions.filter((d) => d.direction_id === 1);
+
+        document.getElementById('btn-dir-0').disabled = dir0.length === 0;
+        document.getElementById('btn-dir-1').disabled = dir1.length === 0;
+        if (currentDirId === 0 && dir0.length === 0 && dir1.length > 0) currentDirId = 1;
+        if (currentDirId === 1 && dir1.length === 0 && dir0.length > 0) currentDirId = 0;
+
+        document.getElementById('btn-dir-0').classList.toggle('active', currentDirId === 0);
+        document.getElementById('btn-dir-1').classList.toggle('active', currentDirId === 1);
+
+        const variants = currentDirId === 0 ? dir0 : dir1;
+        const variantSelect = document.getElementById('variant-select');
+        if (variants.length > 1) {
+          variantSelect.style.display = 'block';
+          variantSelect.innerHTML = variants.map((v, i) =>
+            `<option value="${i}"${i === currentVariantIdx ? ' selected' : ''}>Variante: ${v.headsign}</option>`
+          ).join('');
+        } else {
+          variantSelect.style.display = 'none';
+        }
+
+        const activeDir = variants[currentVariantIdx] || variants[0];
+        if (!activeDir) return;
+
+        const stops = activeDir.stops || [];
+        document.getElementById('active-origin').textContent = stops[0]?.name || '—';
+        document.getElementById('active-dest').textContent = stops[stops.length - 1]?.name || '—';
+        document.getElementById('spine-headsign').textContent = `Destino: ${activeDir.headsign}`;
+        document.getElementById('spine-count').textContent = `${stops.length} paragens`;
+
+        // Espinha vertical (aplica outline branco contínuo se a cor for escura #1b242c)
+        const list = document.getElementById('spine-list');
+        list.classList.toggle('is-dark-line', meta.color === '#1b242c');
+        list.innerHTML = stops.map((st, idx) => {
+          const isEnd = idx === 0 || idx === stops.length - 1;
+          return `<li class="spine-stop${isEnd ? ' is-endpoint' : ''}" data-lat="${st.lat}" data-lon="${st.lon}" data-name="${st.name}" data-id="${st.id}">
+            <div class="spine-rail"><span class="spine-dot"></span></div>
+            <span class="spine-name">${st.name}</span>
+            <span class="spine-id">#${st.id}</span>
+          </li>`;
+        }).join('');
+
+        list.querySelectorAll('.spine-stop').forEach((el) => {
+          el.addEventListener('click', () => {
+            if (!mapReady) return;
+            list.querySelectorAll('.spine-stop').forEach((s) => s.classList.remove('active'));
+            el.classList.add('active');
+            const lngLat = [Number(el.dataset.lon), Number(el.dataset.lat)];
+            map.flyTo({ center: lngLat, zoom: 16, speed: 1.4 });
+            popup.setLngLat(lngLat).setHTML(`
+              <div class="pu-name">${el.dataset.name}</div>
+              <div class="pu-code">Paragem #${el.dataset.id}</div>
+            `).addTo(map);
+          });
+        });
+
+        // Atualizar mapa
+        if (mapReady) {
+          const lineGeo = activeDir.shape?.length
+            ? {
+                type: 'FeatureCollection',
+                features: [{
+                  type: 'Feature',
+                  geometry: { type: 'LineString', coordinates: activeDir.shape },
+                  properties: { color: meta.color },
+                }],
+              }
+            : { type: 'FeatureCollection', features: [] };
+
+          const stopsGeo = {
+            type: 'FeatureCollection',
+            features: stops.map((st, idx) => ({
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
+              properties: {
+                id: st.id,
+                name: st.name,
+                color: meta.color,
+                isEndpoint: idx === 0 || idx === stops.length - 1,
+              },
+            })),
+          };
+
+          map.getSource('route-shape')?.setData(lineGeo);
+          map.getSource('route-stops')?.setData(stopsGeo);
+
+          const coords = activeDir.shape?.length ? activeDir.shape : stops.map((s) => [s.lon, s.lat]);
+          if (coords.length > 0) {
+            const bounds = new maplibregl.LngLatBounds();
+            coords.forEach((c) => bounds.extend(c));
+            map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 500 });
+          }
+        }
+      }
+
+      document.getElementById('btn-dir-0').addEventListener('click', () => {
+        currentDirId = 0; currentVariantIdx = 0; renderDirection();
+      });
+      document.getElementById('btn-dir-1').addEventListener('click', () => {
+        currentDirId = 1; currentVariantIdx = 0; renderDirection();
+      });
+      document.getElementById('variant-select').addEventListener('change', (e) => {
+        currentVariantIdx = Number(e.target.value) || 0; renderDirection();
+      });
+
+      loadLinesIndex();
     </script>
   </body>
 </html>
