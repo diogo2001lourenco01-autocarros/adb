@@ -341,7 +341,7 @@ const currentYear = new Date().getFullYear();
       .term-circulares { background-color: var(--term-circulares); }
       .term-especiais { background-color: #ffffff; color: #000000; border: none; }
 
-      /* Split view: Detalhes/Espinha + Mapa ESRI */
+      /* Split view: Detalhes/Espinha + Mapa */
       .route-workspace {
         display: grid;
         grid-template-columns: 390px 1fr;
@@ -543,7 +543,7 @@ const currentYear = new Date().getFullYear();
         font-variant-numeric: tabular-nums;
       }
 
-      /* ── MAPA ESRI AO LADO ───────────────────────────────────────── */
+      /* ── MAPA AO LADO ────────────────────────────────────────────── */
       .map-card {
         position: relative;
         background: var(--bg-surface);
@@ -767,35 +767,34 @@ const currentYear = new Date().getFullYear();
       function initMap() {
         map = new maplibregl.Map({
           container: 'route-map',
+          style: '/api/maptiles/style',
           center: [-8.426, 41.551],
           zoom: 12,
-          style: {
-            version: 8,
-            sources: {
-              'esri-street': {
-                type: 'raster',
-                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
-                tileSize: 256,
-                attribution: 'Tiles &copy; Esri',
-              },
-              'esri-sat': {
-                type: 'raster',
-                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-                tileSize: 256,
-                attribution: 'Tiles &copy; Esri',
-              },
-            },
-            layers: [
-              { id: 'esri-street-layer', type: 'raster', source: 'esri-street', layout: { visibility: 'visible' } },
-              { id: 'esri-sat-layer',    type: 'raster', source: 'esri-sat',    layout: { visibility: 'none' } },
-            ],
-          },
+          attributionControl: false,
         });
+        map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
         popup = new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: '240px' });
 
         map.on('load', () => {
           mapReady = true;
+
+          // Mesma camada de satélite da página mapa.astro (Esri World Imagery)
+          map.addSource('satellite', {
+            type: 'raster',
+            tiles: [
+              'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+            ],
+            tileSize: 256,
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+          });
+
+          map.addLayer({
+            id: 'satellite-layer',
+            type: 'raster',
+            source: 'satellite',
+            layout: { visibility: 'none' }
+          });
 
           map.addSource('route-shape', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({
@@ -840,18 +839,16 @@ const currentYear = new Date().getFullYear();
         });
       }
 
-      // Alternar ESRI Mapa / Satélite
+      // Alternar Mapa (/api/maptiles/style) / Satélite (Esri World Imagery)
       document.getElementById('btn-esri-map').addEventListener('click', () => {
         if (!mapReady) return;
-        map.setLayoutProperty('esri-street-layer', 'visibility', 'visible');
-        map.setLayoutProperty('esri-sat-layer', 'visibility', 'none');
+        map.setLayoutProperty('satellite-layer', 'visibility', 'none');
         document.getElementById('btn-esri-map').classList.add('active');
         document.getElementById('btn-esri-sat').classList.remove('active');
       });
       document.getElementById('btn-esri-sat').addEventListener('click', () => {
         if (!mapReady) return;
-        map.setLayoutProperty('esri-street-layer', 'visibility', 'none');
-        map.setLayoutProperty('esri-sat-layer', 'visibility', 'visible');
+        map.setLayoutProperty('satellite-layer', 'visibility', 'visible');
         document.getElementById('btn-esri-sat').classList.add('active');
         document.getElementById('btn-esri-map').classList.remove('active');
       });

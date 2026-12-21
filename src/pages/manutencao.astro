@@ -1,7 +1,6 @@
 ---
 import '@/styles/globals.css';
 
-// Executa no momento da construção (build)
 const currentYear = new Date().getFullYear();
 ---
 
@@ -11,7 +10,7 @@ const currentYear = new Date().getFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Autocarros de Braga — A cidade passa por aqui.</title>
+    <title>Em Manutenção — Autocarros de Braga</title>
 
     <style is:global>
       @font-face {
@@ -52,6 +51,7 @@ const currentYear = new Date().getFullYear();
       }
 
       body {
+        position: relative;
         min-height: 100vh;
         background-color: var(--bg-deep);
         color: var(--text-main);
@@ -59,6 +59,27 @@ const currentYear = new Date().getFullYear();
         display: flex;
         flex-direction: column;
         overflow-x: hidden;
+      }
+
+      /* Fundo fixo com o mapa de Braga */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .site-header,
+      .maint-main,
+      .site-footer {
+        position: relative;
+        z-index: 1;
       }
 
       /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
@@ -96,7 +117,6 @@ const currentYear = new Date().getFullYear();
         display: block;
       }
 
-      /* Navegação Desktop */
       .desktop-nav {
         display: flex;
         align-items: center;
@@ -124,6 +144,7 @@ const currentYear = new Date().getFullYear();
         transition: background 0.15s, color 0.15s, border-color 0.15s;
       }
       .nav-link:hover,
+      .nav-link.active,
       .nav-trigger:hover,
       .nav-trigger[aria-expanded='true'] {
         background: var(--adb-blue-soft);
@@ -156,7 +177,6 @@ const currentYear = new Date().getFullYear();
         transform: translateY(-1px);
       }
 
-      /* Botão Mobile */
       .mobile-menu-btn {
         display: none;
         width: 40px;
@@ -320,232 +340,90 @@ const currentYear = new Date().getFullYear();
         border-color: var(--adb-blue-border);
       }
 
-      /* ── BANNER HERO ─────────────────────────────────────────────── */
-      .hero {
-        position: relative;
-        overflow: hidden;
-        background-color: var(--bg-deep);
-        background-image: url('/static/images/banner.jpg');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-origin: border-box;
-        border-bottom: none;
-      }
-
-      /* Véu escuro com a cor atual (#0d1924) em transparência */
-      .hero::before {
-        content: '';
-        position: absolute;
-        inset: -2px;
-        background: linear-gradient(
-          180deg,
-          rgba(13, 25, 36, 0.72) 0%,
-          rgba(13, 25, 36, 0.88) 100%
-        );
-        pointer-events: none;
-        z-index: 1;
-      }
-
-      /* Conteúdo por cima de tudo */
-      .hero-inner {
-        position: relative;
-        z-index: 2;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 78px 24px 86px;
-        display: grid;
-        grid-template-columns: 1.2fr 0.8fr;
-        gap: 40px;
-        align-items: center;
-      }
-
-      .hero h1 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: clamp(32px, 5vw, 52px);
-        line-height: 1.08;
-        letter-spacing: -0.3px;
-        margin-bottom: 16px;
-      }
-      .hero h1 span {
-        color: var(--adb-blue);
-      }
-
-      .hero p {
-        font-size: 17px;
-        line-height: 1.6;
-        color: var(--text-muted);
-        max-width: 560px;
-        margin-bottom: 28px;
-      }
-
-      .hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-      }
-
-      .btn-primary {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: var(--adb-blue);
-        color: #fff;
-        text-decoration: none;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 15px;
-        padding: 13px 24px;
-        border-radius: 10px;
-        transition: filter 0.15s, transform 0.15s;
-      }
-      .btn-primary:hover {
-        filter: brightness(1.12);
-        transform: translateY(-1px);
-      }
-
-      .btn-secondary {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #fff;
-        text-decoration: none;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 15px;
-        padding: 13px 22px;
-        border-radius: 10px;
-        transition: background 0.15s, border-color 0.15s;
-      }
-      .btn-secondary:hover {
-        background: rgba(255, 255, 255, 0.11);
-        border-color: rgba(255, 255, 255, 0.3);
-      }
-
-      /* Cartão de destaque do Banner */
-      .hero-card {
-        background: rgba(19, 35, 51, 0.85);
-        backdrop-filter: blur(10px);
-        border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        padding: 24px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-      }
-      .hero-card-label {
-        font-family: 'DINBlack';
-        font-size: 11px;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: var(--adb-blue-light);
-        margin-bottom: 10px;
-      }
-      .hero-card h3 {
-        font-family: 'DINBlack';
-        font-size: 20px;
-        margin-bottom: 10px;
-      }
-      .hero-card p {
-        font-size: 14px;
-        line-height: 1.55;
-        color: var(--text-muted);
-        margin-bottom: 18px;
-      }
-      .hero-stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        border-top: 1px solid var(--border-subtle);
-        padding-top: 16px;
-      }
-      .stat {
-        text-align: center;
-      }
-      .stat strong {
-        display: block;
-        font-family: 'DINBlack';
-        font-size: 18px;
-        color: #fff;
-      }
-      .stat span {
-        font-size: 11px;
-        color: var(--text-dim);
-      }
-
-      /* ── SECÇÃO DE FUNCIONALIDADES ───────────────────────────────── */
-      .features {
+      /* ── CONTEÚDO DE MANUTENÇÃO ──────────────────────────────────── */
+      .maint-main {
         max-width: 1200px;
         width: 100%;
         margin: 0 auto;
-        padding: 64px 24px;
+        padding: 32px 24px 56px;
         flex: 1;
-      }
-
-      .section-head {
-        margin-bottom: 28px;
-      }
-      .section-head h2 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 26px;
-        margin-bottom: 6px;
-      }
-      .section-head p {
-        font-size: 15px;
-        color: var(--text-muted);
-      }
-
-      .features-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
-      }
-
-      .feature-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        padding: 26px 24px;
-        text-decoration: none;
-        color: #fff;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        transition: border-color 0.2s, transform 0.2s, background 0.2s;
-      }
-      .feature-card:hover {
-        background: var(--bg-surface-hover);
-        border-color: var(--adb-blue);
-        transform: translateY(-3px);
-      }
-
-      .feature-icon {
-        width: 46px;
-        height: 46px;
-        border-radius: 12px;
-        background: var(--adb-blue-soft);
-        border: 1px solid var(--adb-blue-border);
-        color: var(--adb-blue-light);
         display: flex;
         align-items: center;
         justify-content: center;
       }
 
-      .feature-card h3 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 19px;
+      .maint-card {
+        width: 100%;
+        max-width: 720px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 40px 32px;
+        text-align: center;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
-      .feature-card p {
-        font-size: 14px;
-        line-height: 1.55;
-        color: var(--text-muted);
-        flex: 1;
-      }
-      .feature-link {
-        font-family: 'DINBlack';
-        font-size: 13px;
-        color: var(--adb-blue-light);
+
+      .maint-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 999px;
+        padding: 6px 14px;
+        margin-bottom: 18px;
+      }
+
+      .maint-card h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 30px;
+        line-height: 1.2;
+        margin-bottom: 12px;
+      }
+
+      .maint-card p {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text-muted);
+        max-width: 520px;
+        margin: 0 auto 28px;
+      }
+
+      .maint-links {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .maint-link-card {
+        background: rgba(9, 18, 26, 0.45);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 16px 14px;
+        text-decoration: none;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+      }
+      .maint-link-card:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+      .maint-link-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 14.5px;
+      }
+      .maint-link-desc {
+        font-size: 12px;
+        color: var(--text-dim);
       }
 
       /* ── RODAPÉ ──────────────────────────────────────────────────── */
@@ -634,18 +512,11 @@ const currentYear = new Date().getFullYear();
 
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 960px) {
-        .hero-inner {
-          grid-template-columns: 1fr;
-          padding: 56px 24px 64px;
-        }
         .mega-inner {
           grid-template-columns: repeat(2, 1fr);
         }
         .mega-highlight {
           grid-column: 1 / -1;
-        }
-        .features-grid {
-          grid-template-columns: 1fr;
         }
         .footer-inner {
           grid-template-columns: 1fr 1fr;
@@ -660,13 +531,30 @@ const currentYear = new Date().getFullYear();
         .mobile-menu-btn {
           display: flex;
         }
+        .header-inner {
+          padding: 0 12px;
+        }
+        .maint-main {
+          padding: 20px 12px 44px;
+        }
+        .maint-card {
+          padding: 28px 18px;
+        }
+        .maint-card h1 {
+          font-size: 24px;
+        }
+        .maint-links {
+          grid-template-columns: 1fr;
+        }
         .footer-inner {
           grid-template-columns: 1fr;
           gap: 24px;
+          padding: 32px 12px 24px;
         }
         .footer-bottom {
           flex-direction: column;
           text-align: center;
+          padding: 16px 12px 20px;
         }
       }
     </style>
@@ -695,11 +583,11 @@ const currentYear = new Date().getFullYear();
             </button>
           </div>
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/linhas" class="nav-link">Linhas</a>
+          <a href="/percursos" class="nav-link">Percursos</a>
           <a href="/arquivo" class="nav-link">Arquivo</a>
         </nav>
 
-        <a href="/mapa" class="header-cta">
+        <a href="/lista" class="header-cta">
           Lista do Dia
         </a>
 
@@ -723,14 +611,14 @@ const currentYear = new Date().getFullYear();
             <h4>Operação & Frota</h4>
             <ul class="mega-list">
               <li>
-                <a href="/mapa">
+                <a href="/lista">
                   <span class="mega-link-title">Consultar Lista do Dia</span>
                   <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
                 </a>
               </li>
               <li>
-                <a href="/linhas">
-                  <span class="mega-link-title">Consultar Linhas</span>
+                <a href="/percursos">
+                  <span class="mega-link-title">Consultar Percursos</span>
                   <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
                 </a>
               </li>
@@ -788,8 +676,8 @@ const currentYear = new Date().getFullYear();
     <div class="mobile-drawer" id="mobile-drawer">
       <div class="mobile-section">
         <div class="mobile-section-title">Funcionalidades</div>
-        <a href="/mapa" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
-        <a href="/linhas" class="mobile-link">Consultar Linhas <span>→</span></a>
+        <a href="/lista" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
+        <a href="/percursos" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
       </div>
       <div class="mobile-section">
@@ -800,94 +688,30 @@ const currentYear = new Date().getFullYear();
       </div>
     </div>
 
-    <!-- ── BANNER PRINCIPAL ──────────────────────────────────────── -->
-    <section class="hero">
-      <div class="hero-inner">
-        <div>
-          <h1>Os <span>AdB</span> sempre à mão</h1>
-          <p>
-            Consulta a lista do dia, acompanha as linhas urbanas e explora o arquivo fotográfico
-            dos Autocarros de Braga num só lugar.
-          </p>
-          <div class="hero-actions">
-            <a href="/mapa" class="btn-primary">Consultar Lista do Dia</a>
-            <a href="/arquivo" class="btn-secondary">Ver Arquivo Fotográfico</a>
-          </div>
+    <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
+    <main class="maint-main">
+      <section class="maint-card">
+        <span class="maint-badge">Em atualização</span>
+        <h1>Página em Manutenção</h1>
+        <p>
+          Estamos a preparar novidades para esta secção. Entretanto, podes continuar a consultar os dados atualizados da rede de Braga nas páginas já disponíveis:
+        </p>
+
+        <div class="maint-links">
+          <a href="/lista" class="maint-link-card">
+            <span class="maint-link-title">Lista do Dia →</span>
+            <span class="maint-link-desc">Veículos observados em cada linha</span>
+          </a>
+          <a href="/percursos" class="maint-link-card">
+            <span class="maint-link-title">Percursos →</span>
+            <span class="maint-link-desc">Paragens, sentidos e traçado no mapa</span>
+          </a>
+          <a href="/arquivo" class="maint-link-card">
+            <span class="maint-link-title">Arquivo →</span>
+            <span class="maint-link-desc">Registos fotográficos da frota</span>
+          </a>
         </div>
-
-        <aside class="hero-card">
-          <div class="hero-card-label">Autocarros de Braga</div>
-          <h3>A cidade passa por aqui.</h3>
-          <p>
-            Um espaço feito por entusiastas para acompanhar a mobilidade urbana de Braga,
-            preservar a história da frota e facilitar a consulta diária.
-          </p>
-          <div class="hero-stats">
-            <div class="stat">
-              <strong>TUB</strong>
-              <span>Rede Urbana</span>
-            </div>
-            <div class="stat">
-              <strong>Diário</strong>
-              <span>Lista do Dia</span>
-            </div>
-            <div class="stat">
-              <strong>Arquivo</strong>
-              <span>Fotográfico</span>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ── FUNCIONALIDADES ───────────────────────────────────────── -->
-    <main class="features">
-      <div class="section-head">
-        <h2>O que podes consultar</h2>
-        <p>Acesso rápido às principais ferramentas da página.</p>
-      </div>
-
-      <div class="features-grid">
-        <a href="/mapa" class="feature-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </div>
-          <h3>Consultar Lista do Dia</h3>
-          <p>Vê os autocarros registados em serviço ao longo do dia, organizados por linha e prontos para consulta rápida.</p>
-          <span class="feature-link">Abrir lista →</span>
-        </a>
-
-        <a href="/arquivo" class="feature-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <circle cx="8.5" cy="8.5" r="1.5"></circle>
-              <polyline points="21 15 16 10 5 21"></polyline>
-            </svg>
-          </div>
-          <h3>Ver arquivo fotográfico</h3>
-          <p>Explora fotografias de diferentes gerações da frota, momentos marcantes e registos pelas ruas de Braga.</p>
-          <span class="feature-link">Explorar galeria →</span>
-        </a>
-
-        <a href="/linhas" class="feature-card">
-          <div class="feature-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="6" cy="19" r="3"></circle>
-              <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path>
-              <circle cx="18" cy="5" r="3"></circle>
-            </svg>
-          </div>
-          <h3>Consultar Linhas</h3>
-          <p>Acede à listagem completa de linhas, ligações principais e informações úteis para conhecer melhor a rede.</p>
-          <span class="feature-link">Ver linhas →</span>
-        </a>
-      </div>
+      </section>
     </main>
 
     <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
@@ -904,9 +728,9 @@ const currentYear = new Date().getFullYear();
         <div class="footer-col">
           <h4>Navegação</h4>
           <ul>
-            <li><a href="/mapa">Consultar Lista do Dia</a></li>
+            <li><a href="/lista">Consultar Lista do Dia</a></li>
             <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
-            <li><a href="/linhas">Consultar Linhas</a></li>
+            <li><a href="/percursos">Consultar Percursos</a></li>
           </ul>
         </div>
 
@@ -941,8 +765,8 @@ const currentYear = new Date().getFullYear();
       const megaMenu = document.getElementById('mega-menu');
 
       function setMegaOpen(open) {
-        megaMenu.classList.toggle('open', open);
-        megaTrigger.setAttribute('aria-expanded', String(open));
+        megaMenu?.classList.toggle('open', open);
+        megaTrigger?.setAttribute('aria-expanded', String(open));
       }
 
       megaTrigger?.addEventListener('click', (e) => {
@@ -956,13 +780,6 @@ const currentYear = new Date().getFullYear();
         }
       });
 
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          setMegaOpen(false);
-          setMobileOpen(false);
-        }
-      });
-
       // Menu Expansível (Mobile)
       const mobileBtn = document.getElementById('mobile-menu-btn');
       const mobileDrawer = document.getElementById('mobile-drawer');
@@ -970,15 +787,22 @@ const currentYear = new Date().getFullYear();
       const iconClose = document.getElementById('icon-close');
 
       function setMobileOpen(open) {
-        mobileDrawer.classList.toggle('open', open);
-        mobileBtn.setAttribute('aria-expanded', String(open));
-        iconOpen.style.display = open ? 'none' : '';
-        iconClose.style.display = open ? '' : 'none';
+        mobileDrawer?.classList.toggle('open', open);
+        mobileBtn?.setAttribute('aria-expanded', String(open));
+        if (iconOpen) iconOpen.style.display = open ? 'none' : '';
+        if (iconClose) iconClose.style.display = open ? '' : 'none';
         document.body.style.overflow = open ? 'hidden' : '';
       }
 
       mobileBtn?.addEventListener('click', () => {
         setMobileOpen(!mobileDrawer.classList.contains('open'));
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          setMegaOpen(false);
+          setMobileOpen(false);
+        }
       });
     </script>
   </body>
