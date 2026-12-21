@@ -40,7 +40,7 @@ const currentYear = new Date().getFullYear();
         --text-dim: rgba(255, 255, 255, 0.42);
         --border-subtle: rgba(255, 255, 255, 0.09);
 
-        /* Cores dos terminais */
+        /* Cores dos terminais no centro */
         --term-central: #d62828;
         --term-agrolongo: #0067b8;
         --term-raio: #1f9d3a;
@@ -112,7 +112,7 @@ const currentYear = new Date().getFullYear();
         border-radius: 9px;
       }
 
-      /* ── LAYOUT PRINCIPAL (ESPINHA + MAPA AO LADO) ───────────────── */
+      /* ── LAYOUT PRINCIPAL ───────────────────────────────────────── */
       .linhas-main {
         max-width: 1400px;
         width: 100%;
@@ -174,7 +174,7 @@ const currentYear = new Date().getFullYear();
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 13px;
-        width: 240px;
+        width: 260px;
         outline: none;
       }
       #line-search:focus { border-color: var(--adb-blue); }
@@ -471,7 +471,6 @@ const currentYear = new Date().getFullYear();
       .pu-name { font-family: 'DINBlack'; font-size: 13px; margin-bottom: 2px; }
       .pu-code { font-size: 11.5px; color: var(--text-muted); }
 
-      /* Rodapé */
       .site-footer {
         background: #09121a;
         border-top: 1px solid var(--border-subtle);
@@ -517,7 +516,7 @@ const currentYear = new Date().getFullYear();
 
       <section class="lines-picker-card">
         <div class="picker-top">
-          <span class="picker-label">Linhas disponíveis</span>
+          <span class="picker-label" id="lines-count-label">Linhas disponíveis</span>
           <input type="search" id="line-search" placeholder="Filtrar linha (ex.: 2, 12, Prado)..." autocomplete="off" />
         </div>
         <div class="lines-grid" id="lines-grid"></div>
@@ -576,24 +575,106 @@ const currentYear = new Date().getFullYear();
     </footer>
 
     <script is:inline>
-      // Lista de linhas disponíveis em /static/gtfs/routes/{id}.json
-      // (podes adicionar aqui mais números à medida que exportares os restantes JSONs)
-      const AVAILABLE_LINES = ['2', '3', '5', '6', '7', '8', '9', '12', '13', '14'];
+      const GTFS_INDEX_URL = '/api/gtfs/routes.json';
+      const GTFS_ROUTE_BASE = '/api/gtfs/routes';
 
-      const LINE_META = {
-        2:  { cls: 'term-atravessam', color: '#3b82f6' },
-        3:  { cls: 'term-central',    color: '#d62828' },
-        5:  { cls: 'term-atravessam', color: '#3b82f6' },
-        6:  { cls: 'term-norton',     color: '#7e42b2' },
-        7:  { cls: 'term-atravessam', color: '#3b82f6' },
-        8:  { cls: 'term-25abril text-dark', color: '#f5cb00' },
-        9:  { cls: 'term-atravessam', color: '#3b82f6' },
+      // Mapeamento completo das cores oficiais por terminal
+      const LINE_STYLE_MAP = {
+        // Linhas Especiais
+        44:  { cls: 'term-especiais', color: '#ffffff' },
+        122: { cls: 'term-especiais', color: '#ffffff' },
+        700: { cls: 'term-especiais', color: '#ffffff' },
+        // Avenida Central (vermelho)
+        3:   { cls: 'term-central', color: '#d62828' },
+        33:  { cls: 'term-central', color: '#d62828' },
+        72:  { cls: 'term-central', color: '#d62828' },
+        73:  { cls: 'term-central', color: '#d62828' },
+        81:  { cls: 'term-central', color: '#d62828' },
+        92:  { cls: 'term-central', color: '#d62828' },
+        93:  { cls: 'term-central', color: '#d62828' },
+        99:  { cls: 'term-central', color: '#d62828' },
+        315: { cls: 'term-central', color: '#d62828' },
+        501: { cls: 'term-central', color: '#d62828' },
+        900: { cls: 'term-central', color: '#d62828' },
+        911: { cls: 'term-central', color: '#d62828' },
+        914: { cls: 'term-central', color: '#d62828' },
+        920: { cls: 'term-central', color: '#d62828' },
+        928: { cls: 'term-central', color: '#d62828' },
+        933: { cls: 'term-central', color: '#d62828' },
+        935: { cls: 'term-central', color: '#d62828' },
+        937: { cls: 'term-central', color: '#d62828' },
+        942: { cls: 'term-central', color: '#d62828' },
+        945: { cls: 'term-central', color: '#d62828' },
+        949: { cls: 'term-central', color: '#d62828' },
+        // Praça Conde de Agrolongo (azul)
+        14: { cls: 'term-agrolongo', color: '#0067b8' },
+        21: { cls: 'term-agrolongo', color: '#0067b8' },
+        32: { cls: 'term-agrolongo', color: '#0067b8' },
+        35: { cls: 'term-agrolongo', color: '#0067b8' },
+        46: { cls: 'term-agrolongo', color: '#0067b8' },
+        50: { cls: 'term-agrolongo', color: '#0067b8' },
+        54: { cls: 'term-agrolongo', color: '#0067b8' },
+        84: { cls: 'term-agrolongo', color: '#0067b8' },
+        // Rua do Raio (verde)
+        18: { cls: 'term-raio', color: '#1f9d3a' },
+        38: { cls: 'term-raio', color: '#1f9d3a' },
+        39: { cls: 'term-raio', color: '#1f9d3a' },
+        57: { cls: 'term-raio', color: '#1f9d3a' },
+        58: { cls: 'term-raio', color: '#1f9d3a' },
+        70: { cls: 'term-raio', color: '#1f9d3a' },
+        88: { cls: 'term-raio', color: '#1f9d3a' },
+        97: { cls: 'term-raio', color: '#1f9d3a' },
+        // Avenida da Liberdade (laranja)
         12: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        13: { cls: 'term-norton',     color: '#7e42b2' },
-        14: { cls: 'term-agrolongo',  color: '#0067b8' },
-        44: { cls: 'term-especiais',  color: '#ffffff' },
+        20: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        34: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        59: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        60: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        76: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        83: { cls: 'term-liberdade text-dark', color: '#f28500' },
+        // Avenida General Norton de Matos (roxo)
+        6:  { cls: 'term-norton', color: '#7e42b2' },
+        13: { cls: 'term-norton', color: '#7e42b2' },
+        23: { cls: 'term-norton', color: '#7e42b2' },
+        36: { cls: 'term-norton', color: '#7e42b2' },
+        37: { cls: 'term-norton', color: '#7e42b2' },
+        53: { cls: 'term-norton', color: '#7e42b2' },
+        // Rua 25 de Abril (amarelo)
+        8:  { cls: 'term-25abril text-dark', color: '#f5cb00' },
+        31: { cls: 'term-25abril text-dark', color: '#f5cb00' },
+        63: { cls: 'term-25abril text-dark', color: '#f5cb00' },
+        // Atravessam a cidade (azul vivo no mapa/espinha para contraste)
+        2:   { cls: 'term-atravessam', color: '#3b82f6' },
+        5:   { cls: 'term-atravessam', color: '#3b82f6' },
+        7:   { cls: 'term-atravessam', color: '#3b82f6' },
+        9:   { cls: 'term-atravessam', color: '#3b82f6' },
+        19:  { cls: 'term-atravessam', color: '#3b82f6' },
+        24:  { cls: 'term-atravessam', color: '#3b82f6' },
+        45:  { cls: 'term-atravessam', color: '#3b82f6' },
+        66:  { cls: 'term-atravessam', color: '#3b82f6' },
+        80:  { cls: 'term-atravessam', color: '#3b82f6' },
+        89:  { cls: 'term-atravessam', color: '#3b82f6' },
+        90:  { cls: 'term-atravessam', color: '#3b82f6' },
+        91:  { cls: 'term-atravessam', color: '#3b82f6' },
+        95:  { cls: 'term-atravessam', color: '#3b82f6' },
+        96:  { cls: 'term-atravessam', color: '#3b82f6' },
+        907: { cls: 'term-atravessam', color: '#3b82f6' },
+        995: { cls: 'term-atravessam', color: '#3b82f6' },
+        // Urbanas e Circulares (turquesa)
+        40:  { cls: 'term-circulares', color: '#00a3ad' },
+        41:  { cls: 'term-circulares', color: '#00a3ad' },
+        42:  { cls: 'term-circulares', color: '#00a3ad' },
+        43:  { cls: 'term-circulares', color: '#00a3ad' },
+        52:  { cls: 'term-circulares', color: '#00a3ad' },
+        74:  { cls: 'term-circulares', color: '#00a3ad' },
+        85:  { cls: 'term-circulares', color: '#00a3ad' },
+        87:  { cls: 'term-circulares', color: '#00a3ad' },
+        94:  { cls: 'term-circulares', color: '#00a3ad' },
+        98:  { cls: 'term-circulares', color: '#00a3ad' },
+        943: { cls: 'term-circulares', color: '#00a3ad' },
       };
 
+      let allLines = [];
       const routeCache = new Map();
       let currentRoute = null;
       let currentDirId = 0;
@@ -603,7 +684,7 @@ const currentYear = new Date().getFullYear();
       let popup = null;
 
       function getMeta(lineId) {
-        return LINE_META[String(lineId)] || { cls: 'term-atravessam', color: '#027cb7' };
+        return LINE_STYLE_MAP[String(lineId)] || { cls: 'term-atravessam', color: '#027cb7' };
       }
 
       // Carregar MapLibre GL
@@ -706,16 +787,23 @@ const currentYear = new Date().getFullYear();
         document.getElementById('btn-esri-map').classList.remove('active');
       });
 
-      // Renderizar grelha de linhas
       function renderLinesGrid(filterText = '') {
         const grid = document.getElementById('lines-grid');
         const q = filterText.trim().toLowerCase();
-        const items = AVAILABLE_LINES.filter((id) => !q || id.includes(q));
-        grid.innerHTML = items.map((id) => {
-          const m = getMeta(id);
-          const isActive = currentRoute && String(currentRoute.short_name) === id;
-          return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${id}">
-            <span class="lr-badge ${m.cls}">${id}</span>
+        const items = allLines.filter((l) => {
+          if (!q) return true;
+          return (
+            String(l.short_name).toLowerCase().includes(q) ||
+            String(l.long_name).toLowerCase().includes(q)
+          );
+        });
+
+        grid.innerHTML = items.map((l) => {
+          const lineId = String(l.id || l.short_name);
+          const m = getMeta(l.short_name);
+          const isActive = currentRoute && String(currentRoute.route_id || currentRoute.short_name) === lineId;
+          return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${lineId}" title="${l.long_name}">
+            <span class="lr-badge ${m.cls}">${l.short_name}</span>
           </button>`;
         }).join('');
 
@@ -728,13 +816,34 @@ const currentYear = new Date().getFullYear();
         renderLinesGrid(e.target.value);
       });
 
+      async function loadLinesIndex() {
+        try {
+          const res = await fetch(GTFS_INDEX_URL);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          allLines = await res.json();
+          document.getElementById('lines-count-label').textContent = `Linhas disponíveis (${allLines.length})`;
+          renderLinesGrid();
+          if (allLines.length > 0) {
+            selectLine(String(allLines[0].id || allLines[0].short_name));
+          }
+        } catch (err) {
+          console.error('Erro ao carregar /api/gtfs/routes.json:', err);
+          document.getElementById('active-long-name').textContent = 'Erro ao carregar a lista de linhas.';
+        }
+      }
+
       async function selectLine(lineId) {
         let data = routeCache.get(lineId);
         if (!data) {
-          const res = await fetch(`/static/gtfs/routes/${encodeURIComponent(lineId)}.json`);
-          if (!res.ok) return;
-          data = await res.json();
-          routeCache.set(lineId, data);
+          try {
+            const res = await fetch(`${GTFS_ROUTE_BASE}/${encodeURIComponent(lineId)}.json`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            data = await res.json();
+            routeCache.set(lineId, data);
+          } catch (err) {
+            console.error(`Erro ao carregar linha ${lineId}:`, err);
+            return;
+          }
         }
         currentRoute = data;
         currentDirId = 0;
@@ -758,6 +867,9 @@ const currentYear = new Date().getFullYear();
 
         document.getElementById('btn-dir-0').disabled = dir0.length === 0;
         document.getElementById('btn-dir-1').disabled = dir1.length === 0;
+        if (currentDirId === 0 && dir0.length === 0 && dir1.length > 0) currentDirId = 1;
+        if (currentDirId === 1 && dir1.length === 0 && dir0.length > 0) currentDirId = 0;
+
         document.getElementById('btn-dir-0').classList.toggle('active', currentDirId === 0);
         document.getElementById('btn-dir-1').classList.toggle('active', currentDirId === 1);
 
@@ -855,8 +967,7 @@ const currentYear = new Date().getFullYear();
         currentVariantIdx = Number(e.target.value) || 0; renderDirection();
       });
 
-      renderLinesGrid();
-      selectLine(AVAILABLE_LINES[0]);
+      loadLinesIndex();
     </script>
   </body>
 </html>
