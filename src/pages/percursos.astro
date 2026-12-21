@@ -64,7 +64,7 @@ const currentYear = new Date().getFullYear();
         overflow-x: hidden;
       }
 
-      /* Fundo fixo com o mapa de Braga (igual à Lista do Dia) */
+      /* Fundo fixo com o mapa de Braga (igual à Lista do Dia e Arquivo) */
       body::before {
         content: '';
         position: fixed;
@@ -135,16 +135,15 @@ const currentYear = new Date().getFullYear();
         border-radius: 9px;
       }
 
-      /* ── LAYOUT PRINCIPAL ───────────────────────────────────────── */
+      /* ── LAYOUT PRINCIPAL (ESPAÇAMENTO IGUAL AO ARQUIVO) ────────── */
       .linhas-main {
         max-width: 1200px;
         width: 100%;
         margin: 0 auto;
-        padding: 24px 24px 36px;
+        padding: 32px 24px 56px;
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 18px;
       }
 
       .page-head {
@@ -152,7 +151,8 @@ const currentYear = new Date().getFullYear();
         align-items: flex-end;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 14px;
+        margin-bottom: 18px;
       }
 
       /* Título com percursos.svg nas mesmas proporções da Lista do Dia e Arquivo */
@@ -168,9 +168,8 @@ const currentYear = new Date().getFullYear();
         max-width: 100%;
       }
       .page-head p {
-        font-size: 14px;
+        font-size: 14.5px;
         color: var(--text-muted);
-        margin-top: 2px;
       }
 
       /* ── BARRA DE PESQUISA + DROPDOWN DE LINHAS ─────────────────── */
@@ -179,6 +178,7 @@ const currentYear = new Date().getFullYear();
         border: 1px solid var(--border-subtle);
         border-radius: 14px;
         overflow: hidden;
+        margin-bottom: 18px;
       }
       .picker-top {
         padding: 12px 18px;
@@ -613,7 +613,7 @@ const currentYear = new Date().getFullYear();
       @media (max-width: 760px) {
         .desktop-nav, .header-cta { display: none; }
         .header-inner { padding: 0 12px; }
-        .linhas-main { padding: 20px 12px 32px; }
+        .linhas-main { padding: 20px 12px 44px; }
         .linhas-title-svg { height: 24px; }
         #line-search { width: 100%; }
       }
