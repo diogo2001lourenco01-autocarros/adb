@@ -142,29 +142,20 @@ const currentYear = new Date().getFullYear();
         margin-top: 2px;
       }
 
-      /* Grelha de seleção rápida de linhas */
+      /* ── BARRA DE PESQUISA + DROPDOWN DE LINHAS ─────────────────── */
       .lines-picker-card {
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
         border-radius: 14px;
-        padding: 14px 18px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
+        overflow: hidden;
       }
       .picker-top {
+        padding: 12px 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 10px;
-      }
-      .picker-label {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: var(--adb-blue-light);
+        gap: 12px;
       }
       #line-search {
         background: rgba(255, 255, 255, 0.05);
@@ -174,10 +165,94 @@ const currentYear = new Date().getFullYear();
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 13px;
-        width: 260px;
+        width: 280px;
         outline: none;
       }
       #line-search:focus { border-color: var(--adb-blue); }
+
+      /* Alternador de vista (igual à Lista do Dia) */
+      .view-toggle {
+        display: inline-flex;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .view-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        padding: 5px 11px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+        white-space: nowrap;
+      }
+      .view-btn:hover { color: #fff; }
+      .view-btn.active {
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+
+      /* Dropdown de seleção de linhas */
+      .lines-dropdown {
+        border-top: 1px solid var(--border-subtle);
+        background: rgba(9, 18, 26, 0.25);
+      }
+      .lines-dropdown-toggle {
+        list-style: none;
+        cursor: pointer;
+        padding: 10px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        user-select: none;
+        transition: background 0.15s;
+      }
+      .lines-dropdown-toggle::-webkit-details-marker { display: none; }
+      .lines-dropdown-toggle:hover { background: rgba(255, 255, 255, 0.03); }
+      .lines-chevron { transition: transform 0.2s ease; }
+      .lines-dropdown[open] .lines-chevron { transform: rotate(180deg); }
+
+      .lines-grid-wrap {
+        padding: 10px 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .lines-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .lines-group-header {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: rgba(255, 255, 255, 0.82);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .terminal-dot {
+        width: 12px;
+        height: 6px;
+        border-radius: 3px;
+        flex-shrink: 0;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
 
       .lines-grid {
         display: flex;
@@ -394,6 +469,12 @@ const currentYear = new Date().getFullYear();
       .spine-stop:first-child .spine-rail::before { top: 50%; }
       .spine-stop:last-child .spine-rail::before { bottom: 50%; }
 
+      /* Ligeiro outline branco muito subtil quando a linha é preta */
+      .spine-list.is-dark-line .spine-rail::before {
+        width: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+      }
+
       .spine-dot {
         position: relative;
         z-index: 2;
@@ -402,6 +483,9 @@ const currentYear = new Date().getFullYear();
         border-radius: 50%;
         background: #fff;
         border: 2.5px solid var(--line-color, #027cb7);
+      }
+      .spine-list.is-dark-line .spine-dot {
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
       }
       .spine-stop.is-endpoint .spine-dot {
         width: 14px;
@@ -523,10 +607,23 @@ const currentYear = new Date().getFullYear();
 
       <section class="lines-picker-card">
         <div class="picker-top">
-          <span class="picker-label" id="lines-count-label">Linhas disponíveis</span>
           <input type="search" id="line-search" placeholder="Filtrar linha (ex.: 2, 12, Prado)..." autocomplete="off" />
+
+          <div class="view-toggle" role="group" aria-label="Modo de visualização das linhas">
+            <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
+            <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
+          </div>
         </div>
-        <div class="lines-grid" id="lines-grid"></div>
+
+        <details class="lines-dropdown" id="lines-dropdown">
+          <summary class="lines-dropdown-toggle">
+            <span id="lines-count-label">Ver todas as linhas</span>
+            <svg class="lines-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="lines-grid-wrap" id="lines-grid-wrap"></div>
+        </details>
       </section>
 
       <section class="route-workspace">
@@ -585,103 +682,29 @@ const currentYear = new Date().getFullYear();
       const GTFS_INDEX_URL = '/api/gtfs/routes.json';
       const GTFS_ROUTE_BASE = '/api/gtfs/routes';
 
-      // Mapeamento completo das cores oficiais por terminal (igual ao badge)
-      const LINE_STYLE_MAP = {
-        // Linhas Especiais
-        44:  { cls: 'term-especiais', color: '#ffffff' },
-        122: { cls: 'term-especiais', color: '#ffffff' },
-        700: { cls: 'term-especiais', color: '#ffffff' },
-        // Avenida Central (vermelho)
-        3:   { cls: 'term-central', color: '#d62828' },
-        33:  { cls: 'term-central', color: '#d62828' },
-        72:  { cls: 'term-central', color: '#d62828' },
-        73:  { cls: 'term-central', color: '#d62828' },
-        81:  { cls: 'term-central', color: '#d62828' },
-        92:  { cls: 'term-central', color: '#d62828' },
-        93:  { cls: 'term-central', color: '#d62828' },
-        99:  { cls: 'term-central', color: '#d62828' },
-        315: { cls: 'term-central', color: '#d62828' },
-        501: { cls: 'term-central', color: '#d62828' },
-        900: { cls: 'term-central', color: '#d62828' },
-        911: { cls: 'term-central', color: '#d62828' },
-        914: { cls: 'term-central', color: '#d62828' },
-        920: { cls: 'term-central', color: '#d62828' },
-        928: { cls: 'term-central', color: '#d62828' },
-        933: { cls: 'term-central', color: '#d62828' },
-        935: { cls: 'term-central', color: '#d62828' },
-        937: { cls: 'term-central', color: '#d62828' },
-        942: { cls: 'term-central', color: '#d62828' },
-        945: { cls: 'term-central', color: '#d62828' },
-        949: { cls: 'term-central', color: '#d62828' },
-        // Praça Conde de Agrolongo (azul)
-        14: { cls: 'term-agrolongo', color: '#0067b8' },
-        21: { cls: 'term-agrolongo', color: '#0067b8' },
-        32: { cls: 'term-agrolongo', color: '#0067b8' },
-        35: { cls: 'term-agrolongo', color: '#0067b8' },
-        46: { cls: 'term-agrolongo', color: '#0067b8' },
-        50: { cls: 'term-agrolongo', color: '#0067b8' },
-        54: { cls: 'term-agrolongo', color: '#0067b8' },
-        84: { cls: 'term-agrolongo', color: '#0067b8' },
-        // Rua do Raio (verde)
-        18: { cls: 'term-raio', color: '#1f9d3a' },
-        38: { cls: 'term-raio', color: '#1f9d3a' },
-        39: { cls: 'term-raio', color: '#1f9d3a' },
-        57: { cls: 'term-raio', color: '#1f9d3a' },
-        58: { cls: 'term-raio', color: '#1f9d3a' },
-        70: { cls: 'term-raio', color: '#1f9d3a' },
-        88: { cls: 'term-raio', color: '#1f9d3a' },
-        97: { cls: 'term-raio', color: '#1f9d3a' },
-        // Avenida da Liberdade (laranja)
-        12: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        20: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        34: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        59: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        60: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        76: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        83: { cls: 'term-liberdade text-dark', color: '#f28500' },
-        // Avenida General Norton de Matos (roxo)
-        6:  { cls: 'term-norton', color: '#7e42b2' },
-        13: { cls: 'term-norton', color: '#7e42b2' },
-        23: { cls: 'term-norton', color: '#7e42b2' },
-        36: { cls: 'term-norton', color: '#7e42b2' },
-        37: { cls: 'term-norton', color: '#7e42b2' },
-        53: { cls: 'term-norton', color: '#7e42b2' },
-        // Rua 25 de Abril (amarelo)
-        8:  { cls: 'term-25abril text-dark', color: '#f5cb00' },
-        31: { cls: 'term-25abril text-dark', color: '#f5cb00' },
-        63: { cls: 'term-25abril text-dark', color: '#f5cb00' },
-        // Atravessam a cidade (exatamente a mesma cor do badge)
-        2:   { cls: 'term-atravessam', color: '#1b242c' },
-        5:   { cls: 'term-atravessam', color: '#1b242c' },
-        7:   { cls: 'term-atravessam', color: '#1b242c' },
-        9:   { cls: 'term-atravessam', color: '#1b242c' },
-        19:  { cls: 'term-atravessam', color: '#1b242c' },
-        24:  { cls: 'term-atravessam', color: '#1b242c' },
-        45:  { cls: 'term-atravessam', color: '#1b242c' },
-        66:  { cls: 'term-atravessam', color: '#1b242c' },
-        80:  { cls: 'term-atravessam', color: '#1b242c' },
-        89:  { cls: 'term-atravessam', color: '#1b242c' },
-        90:  { cls: 'term-atravessam', color: '#1b242c' },
-        91:  { cls: 'term-atravessam', color: '#1b242c' },
-        95:  { cls: 'term-atravessam', color: '#1b242c' },
-        96:  { cls: 'term-atravessam', color: '#1b242c' },
-        907: { cls: 'term-atravessam', color: '#1b242c' },
-        995: { cls: 'term-atravessam', color: '#1b242c' },
-        // Urbanas e Circulares (turquesa)
-        40:  { cls: 'term-circulares', color: '#00a3ad' },
-        41:  { cls: 'term-circulares', color: '#00a3ad' },
-        42:  { cls: 'term-circulares', color: '#00a3ad' },
-        43:  { cls: 'term-circulares', color: '#00a3ad' },
-        52:  { cls: 'term-circulares', color: '#00a3ad' },
-        74:  { cls: 'term-circulares', color: '#00a3ad' },
-        85:  { cls: 'term-circulares', color: '#00a3ad' },
-        87:  { cls: 'term-circulares', color: '#00a3ad' },
-        94:  { cls: 'term-circulares', color: '#00a3ad' },
-        98:  { cls: 'term-circulares', color: '#00a3ad' },
-        943: { cls: 'term-circulares', color: '#00a3ad' },
-      };
+      // Grupos de terminais (mesma organização da Lista do Dia)
+      const TERMINAL_GROUPS = [
+        { name: 'Linhas Especiais', cls: 'term-especiais', color: '#ffffff', lines: [44, 122, 700] },
+        { name: 'Avenida Central', cls: 'term-central', color: '#d62828', lines: [3, 33, 72, 73, 81, 92, 93, 99, 315, 501, 900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
+        { name: 'Praça Conde de Agrolongo', cls: 'term-agrolongo', color: '#0067b8', lines: [14, 21, 32, 35, 46, 50, 54, 84] },
+        { name: 'Rua do Raio', cls: 'term-raio', color: '#1f9d3a', lines: [18, 38, 39, 57, 58, 70, 88, 97] },
+        { name: 'Avenida da Liberdade', cls: 'term-liberdade text-dark', color: '#f28500', lines: [12, 20, 34, 59, 60, 76, 83] },
+        { name: 'Avenida General Norton de Matos', cls: 'term-norton', color: '#7e42b2', lines: [6, 13, 23, 36, 37, 53] },
+        { name: 'Rua 25 de Abril', cls: 'term-25abril text-dark', color: '#f5cb00', lines: [8, 31, 63] },
+        { name: 'Atravessam a cidade', cls: 'term-atravessam', color: '#1b242c', lines: [2, 5, 7, 9, 19, 24, 45, 66, 80, 89, 90, 91, 95, 96, 907, 995] },
+        { name: 'Urbanas e Circulares', cls: 'term-circulares', color: '#00a3ad', lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98, 943] },
+      ];
+
+      // Construir mapa rápido linha -> estilo
+      const LINE_STYLE_MAP = {};
+      TERMINAL_GROUPS.forEach((g) => {
+        g.lines.forEach((num) => {
+          LINE_STYLE_MAP[String(num)] = { cls: g.cls, color: g.color };
+        });
+      });
 
       let allLines = [];
+      let viewMode = 'zones'; // 'zones' ou 'order'
       const routeCache = new Map();
       let currentRoute = null;
       let currentDirId = 0;
@@ -794,10 +817,35 @@ const currentYear = new Date().getFullYear();
         document.getElementById('btn-esri-map').classList.remove('active');
       });
 
+      // Alternar Ver por zonas / Ver por ordem
+      const btnViewZones = document.getElementById('btn-view-zones');
+      const btnViewOrder = document.getElementById('btn-view-order');
+      btnViewZones.addEventListener('click', () => {
+        viewMode = 'zones';
+        btnViewZones.classList.add('active');
+        btnViewOrder.classList.remove('active');
+        renderLinesGrid(document.getElementById('line-search').value);
+      });
+      btnViewOrder.addEventListener('click', () => {
+        viewMode = 'order';
+        btnViewOrder.classList.add('active');
+        btnViewZones.classList.remove('active');
+        renderLinesGrid(document.getElementById('line-search').value);
+      });
+
+      function buildChipHTML(l) {
+        const lineId = String(l.id || l.short_name);
+        const m = getMeta(l.short_name);
+        const isActive = currentRoute && String(currentRoute.route_id || currentRoute.short_name) === lineId;
+        return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${lineId}" title="${l.long_name}">
+          <span class="lr-badge ${m.cls}">${l.short_name}</span>
+        </button>`;
+      }
+
       function renderLinesGrid(filterText = '') {
-        const grid = document.getElementById('lines-grid');
+        const wrap = document.getElementById('lines-grid-wrap');
         const q = filterText.trim().toLowerCase();
-        const items = allLines.filter((l) => {
+        const filtered = allLines.filter((l) => {
           if (!q) return true;
           return (
             String(l.short_name).toLowerCase().includes(q) ||
@@ -805,22 +853,48 @@ const currentYear = new Date().getFullYear();
           );
         });
 
-        grid.innerHTML = items.map((l) => {
-          const lineId = String(l.id || l.short_name);
-          const m = getMeta(l.short_name);
-          const isActive = currentRoute && String(currentRoute.route_id || currentRoute.short_name) === lineId;
-          return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${lineId}" title="${l.long_name}">
-            <span class="lr-badge ${m.cls}">${l.short_name}</span>
-          </button>`;
-        }).join('');
+        if (filtered.length === 0) {
+          wrap.innerHTML = '<div style="font-size:13px;color:var(--text-dim);text-align:center;padding:8px;">Sem resultados</div>';
+          return;
+        }
 
-        grid.querySelectorAll('.line-chip').forEach((btn) => {
-          btn.addEventListener('click', () => selectLine(btn.dataset.line));
+        if (viewMode === 'order') {
+          wrap.innerHTML = `<div class="lines-grid">${filtered.map(buildChipHTML).join('')}</div>`;
+        } else {
+          const byId = new Map(filtered.map((l) => [String(l.short_name), l]));
+          const sections = [];
+          for (const group of TERMINAL_GROUPS) {
+            const items = group.lines
+              .map((n) => byId.get(String(n)))
+              .filter(Boolean);
+            if (items.length === 0) continue;
+            sections.push(`
+              <div class="lines-group">
+                <div class="lines-group-header">
+                  <span class="terminal-dot ${group.cls}"></span>
+                  <span>${group.name}</span>
+                </div>
+                <div class="lines-grid">${items.map(buildChipHTML).join('')}</div>
+              </div>
+            `);
+          }
+          wrap.innerHTML = sections.join('');
+        }
+
+        wrap.querySelectorAll('.line-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectLine(btn.dataset.line);
+            document.getElementById('lines-dropdown').removeAttribute('open');
+          });
         });
       }
 
       document.getElementById('line-search').addEventListener('input', (e) => {
-        renderLinesGrid(e.target.value);
+        const val = e.target.value;
+        if (val.trim()) {
+          document.getElementById('lines-dropdown').setAttribute('open', '');
+        }
+        renderLinesGrid(val);
       });
 
       async function loadLinesIndex() {
@@ -828,7 +902,7 @@ const currentYear = new Date().getFullYear();
           const res = await fetch(GTFS_INDEX_URL);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           allLines = await res.json();
-          document.getElementById('lines-count-label').textContent = `Linhas disponíveis (${allLines.length})`;
+          document.getElementById('lines-count-label').textContent = `Ver todas as linhas (${allLines.length})`;
           renderLinesGrid();
           if (allLines.length > 0) {
             selectLine(String(allLines[0].id || allLines[0].short_name));
@@ -900,8 +974,9 @@ const currentYear = new Date().getFullYear();
         document.getElementById('spine-headsign').textContent = `Destino: ${activeDir.headsign}`;
         document.getElementById('spine-count').textContent = `${stops.length} paragens`;
 
-        // Espinha vertical
+        // Espinha vertical (aplica outline branco subtil se a cor for escura #1b242c)
         const list = document.getElementById('spine-list');
+        list.classList.toggle('is-dark-line', meta.color === '#1b242c');
         list.innerHTML = stops.map((st, idx) => {
           const isEnd = idx === 0 || idx === stops.length - 1;
           return `<li class="spine-stop${isEnd ? ' is-endpoint' : ''}" data-lat="${st.lat}" data-lon="${st.lon}" data-name="${st.name}" data-id="${st.id}">
