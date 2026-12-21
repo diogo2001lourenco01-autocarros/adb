@@ -190,11 +190,18 @@ const currentYear = new Date().getFullYear();
         padding: 0;
         cursor: pointer;
         border-radius: 5px;
-        transition: transform 0.12s, box-shadow 0.12s;
+        display: inline-flex;
+        opacity: 0.35;
+        filter: brightness(0.75);
+        transition: opacity 0.15s ease, filter 0.15s ease;
       }
-      .line-chip:hover { transform: translateY(-1px); }
+      .line-chip:hover {
+        opacity: 0.85;
+        filter: brightness(0.95);
+      }
       .line-chip.active {
-        box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--adb-blue);
+        opacity: 1;
+        filter: none;
       }
 
       /* ── BADGES UNIFORMIZADOS (38PX x 24PX) ──────────────────────── */
@@ -578,7 +585,7 @@ const currentYear = new Date().getFullYear();
       const GTFS_INDEX_URL = '/api/gtfs/routes.json';
       const GTFS_ROUTE_BASE = '/api/gtfs/routes';
 
-      // Mapeamento completo das cores oficiais por terminal
+      // Mapeamento completo das cores oficiais por terminal (igual ao badge)
       const LINE_STYLE_MAP = {
         // Linhas Especiais
         44:  { cls: 'term-especiais', color: '#ffffff' },
@@ -643,23 +650,23 @@ const currentYear = new Date().getFullYear();
         8:  { cls: 'term-25abril text-dark', color: '#f5cb00' },
         31: { cls: 'term-25abril text-dark', color: '#f5cb00' },
         63: { cls: 'term-25abril text-dark', color: '#f5cb00' },
-        // Atravessam a cidade (azul vivo no mapa/espinha para contraste)
-        2:   { cls: 'term-atravessam', color: '#3b82f6' },
-        5:   { cls: 'term-atravessam', color: '#3b82f6' },
-        7:   { cls: 'term-atravessam', color: '#3b82f6' },
-        9:   { cls: 'term-atravessam', color: '#3b82f6' },
-        19:  { cls: 'term-atravessam', color: '#3b82f6' },
-        24:  { cls: 'term-atravessam', color: '#3b82f6' },
-        45:  { cls: 'term-atravessam', color: '#3b82f6' },
-        66:  { cls: 'term-atravessam', color: '#3b82f6' },
-        80:  { cls: 'term-atravessam', color: '#3b82f6' },
-        89:  { cls: 'term-atravessam', color: '#3b82f6' },
-        90:  { cls: 'term-atravessam', color: '#3b82f6' },
-        91:  { cls: 'term-atravessam', color: '#3b82f6' },
-        95:  { cls: 'term-atravessam', color: '#3b82f6' },
-        96:  { cls: 'term-atravessam', color: '#3b82f6' },
-        907: { cls: 'term-atravessam', color: '#3b82f6' },
-        995: { cls: 'term-atravessam', color: '#3b82f6' },
+        // Atravessam a cidade (exatamente a mesma cor do badge)
+        2:   { cls: 'term-atravessam', color: '#1b242c' },
+        5:   { cls: 'term-atravessam', color: '#1b242c' },
+        7:   { cls: 'term-atravessam', color: '#1b242c' },
+        9:   { cls: 'term-atravessam', color: '#1b242c' },
+        19:  { cls: 'term-atravessam', color: '#1b242c' },
+        24:  { cls: 'term-atravessam', color: '#1b242c' },
+        45:  { cls: 'term-atravessam', color: '#1b242c' },
+        66:  { cls: 'term-atravessam', color: '#1b242c' },
+        80:  { cls: 'term-atravessam', color: '#1b242c' },
+        89:  { cls: 'term-atravessam', color: '#1b242c' },
+        90:  { cls: 'term-atravessam', color: '#1b242c' },
+        91:  { cls: 'term-atravessam', color: '#1b242c' },
+        95:  { cls: 'term-atravessam', color: '#1b242c' },
+        96:  { cls: 'term-atravessam', color: '#1b242c' },
+        907: { cls: 'term-atravessam', color: '#1b242c' },
+        995: { cls: 'term-atravessam', color: '#1b242c' },
         // Urbanas e Circulares (turquesa)
         40:  { cls: 'term-circulares', color: '#00a3ad' },
         41:  { cls: 'term-circulares', color: '#00a3ad' },
@@ -684,7 +691,7 @@ const currentYear = new Date().getFullYear();
       let popup = null;
 
       function getMeta(lineId) {
-        return LINE_STYLE_MAP[String(lineId)] || { cls: 'term-atravessam', color: '#027cb7' };
+        return LINE_STYLE_MAP[String(lineId)] || { cls: 'term-atravessam', color: '#1b242c' };
       }
 
       // Carregar MapLibre GL
@@ -734,14 +741,14 @@ const currentYear = new Date().getFullYear();
             type: 'line',
             source: 'route-shape',
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#0d1924', 'line-width': 7, 'line-opacity': 0.7 },
+            paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.55 },
           });
           map.addLayer({
             id: 'route-line',
             type: 'line',
             source: 'route-shape',
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': ['get', 'color'], 'line-width': 4.5, 'line-opacity': 0.95 },
+            paint: { 'line-color': ['get', 'color'], 'line-width': 4.5, 'line-opacity': 0.98 },
           });
 
           map.addSource('route-stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
