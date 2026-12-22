@@ -1333,11 +1333,39 @@ const currentYear = new Date().getFullYear();
               ARTICLES_BASE = base;
               return await res.text();
             }
-          } catch (_) {
-            // tenta o próximo caminho
-          }
+          } catch (_) {}
         }
         throw new Error('Ficheiro não encontrado em /static/artigos nem em /static/images/artigos');
+      }
+
+      // Garante que qualquer imagem encontra a extensão/pasta correta automaticamente
+      function handleImgError(img, id) {
+        const step = Number(img.dataset.retry || 0);
+        const candidates = [
+          `${ARTICLES_BASE}/${id}-img01.jpg`,
+          `${ARTICLES_BASE}/${id}-img01.jpeg`,
+          `${ARTICLES_BASE}/${id}-img01.png`,
+          `${ARTICLES_BASE}/${id}-img01.webp`,
+          `/static/artigos/${id}-img01.jpg`,
+          `/static/images/artigos/${id}-img01.jpg`,
+        ];
+        if (step < candidates.length) {
+          img.dataset.retry = String(step + 1);
+          img.src = candidates[step];
+        }
+      }
+
+      function resolveAsset(filename, fallback) {
+        const clean = (filename || '').trim();
+        if (!clean) return fallback || '';
+        if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/')) {
+          return clean;
+        }
+        // Se vier sem extensão de imagem, adiciona .jpg
+        if (!/\.(jpe?g|png|webp|gif|svg|html)$/i.test(clean)) {
+          return `${ARTICLES_BASE}/${clean}.jpg`;
+        }
+        return `${ARTICLES_BASE}/${clean}`;
       }
 
       let articles = [];
@@ -1360,15 +1388,6 @@ const currentYear = new Date().getFullYear();
       const pageTitle = document.getElementById('page-title');
       const pageBody = document.getElementById('page-body');
       const pageRef = document.getElementById('page-ref');
-
-      function resolveAsset(filename, fallback) {
-        const clean = (filename || '').trim();
-        if (!clean) return fallback || '';
-        if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/')) {
-          return clean;
-        }
-        return `${ARTICLES_BASE}/${clean}`;
-      }
 
       // Extrai o título (1ª linha/parágrafo) e o corpo restante de um HTML
       function extractTitleAndBody(rawHtml, fallbackTitle) {
@@ -1448,7 +1467,7 @@ const currentYear = new Date().getFullYear();
         heroContainer.innerHTML = `
           <article class="hero-article" data-slug="${hero.slug}" tabindex="0" role="button" aria-label="Ler artigo: ${hero.titulo}">
             <div class="hero-cover-wrap">
-              <img src="${hero.capa}" alt="${hero.titulo}" loading="eager" />
+              <img src="${hero.capa}" alt="${hero.titulo}" loading="eager" onerror="handleImgError(this, '${hero.id}')" />
             </div>
             <div class="hero-body">
               <div class="article-meta-row">
@@ -1470,7 +1489,7 @@ const currentYear = new Date().getFullYear();
           return `
             <article class="article-card" data-slug="${a.slug}" tabindex="0" role="button" aria-label="Ler artigo: ${a.titulo}">
               <div class="card-cover-wrap">
-                <img src="${a.capa}" alt="${a.titulo}" loading="lazy" />
+                <img src="${a.capa}" alt="${a.titulo}" loading="lazy" onerror="handleImgError(this, '${a.id}')" />
               </div>
               <div class="card-body">
                 <div class="article-meta-row">
@@ -1504,6 +1523,8 @@ const currentYear = new Date().getFullYear();
         const art = articles.find((a) => a.slug === slugOrId || a.id === slugOrId);
         if (!art) return;
 
+        pageCoverImg.onerror = () => handleImgError(pageCoverImg, art.id);
+        pageCoverImg.dataset.retry = '0';
         pageCoverImg.src = art.capa;
         pageCoverImg.alt = art.titulo;
         pageCat.textContent = art.categoria || 'Artigo';
@@ -1613,7 +1634,7 @@ const currentYear = new Date().getFullYear();
 
               return {
                 id: item.id,
-                slug: slugify(titulo) || slugify(item.id),
+                slug: titulo ? `${item.id}-${slugify(titulo)}` : item.id,
                 titulo,
                 categoria: item.categoria,
                 data: item.data,
