@@ -1,0 +1,1572 @@
+---
+import '@/styles/globals.css';
+
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Blog AdB — Autocarros de Braga</title>
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.42);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.72);
+        --text-dim: rgba(255, 255, 255, 0.45);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        position: relative;
+        min-height: 100vh;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      /* Fundo fixo com o mapa de Braga */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .site-header,
+      .blog-main,
+      .site-footer {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 200;
+        background: rgba(13, 25, 36, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .header-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        flex-shrink: 0;
+      }
+      .brand img {
+        height: 38px;
+        width: auto;
+        display: block;
+      }
+
+      .beta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: #5ec0f5;
+        background: rgba(2, 124, 183, 0.16);
+        border: 1px solid rgba(2, 124, 183, 0.45);
+        border-radius: 5px;
+        padding: 4px 7px;
+        white-space: nowrap;
+        user-select: none;
+      }
+
+      .desktop-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .nav-item {
+        position: relative;
+      }
+
+      .nav-link,
+      .nav-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: none;
+        border: 1px solid transparent;
+        color: rgba(255, 255, 255, 0.88);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+      }
+      .nav-link:hover,
+      .nav-link.active,
+      .nav-trigger:hover,
+      .nav-trigger[aria-expanded='true'] {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+
+      .chevron {
+        transition: transform 0.2s ease;
+      }
+      .nav-trigger[aria-expanded='true'] .chevron {
+        transform: rotate(180deg);
+      }
+
+      .header-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--adb-blue);
+        color: #fff;
+        text-decoration: none;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        transition: filter 0.15s, transform 0.15s;
+      }
+      .header-cta:hover {
+        filter: brightness(1.12);
+        transform: translateY(-1px);
+      }
+
+      .mobile-menu-btn {
+        display: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .mobile-menu-btn:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+      }
+
+      /* ── SUPER MENU (DESKTOP) ────────────────────────────────────── */
+      .mega-menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        background: #0f1e2c;
+        border-bottom: 1px solid var(--border-subtle);
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      }
+      .mega-menu.open {
+        display: block;
+        animation: slideDown 0.18s ease-out;
+      }
+      @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .mega-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 28px 24px 32px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr) 260px;
+        gap: 28px;
+      }
+
+      .mega-col h4 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: var(--adb-blue-light);
+        margin-bottom: 12px;
+      }
+
+      .mega-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .mega-list a {
+        display: block;
+        padding: 8px 10px;
+        margin: 0 -10px;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: background 0.15s;
+      }
+      .mega-list a:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .mega-link-title {
+        display: block;
+        font-size: 14px;
+        color: #fff;
+        margin-bottom: 2px;
+      }
+      .mega-link-desc {
+        display: block;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+
+      .mega-highlight {
+        background: linear-gradient(145deg, rgba(2, 124, 183, 0.22), rgba(13, 25, 36, 0.9));
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .mega-highlight span {
+        font-family: 'DINBlack';
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--adb-blue-light);
+      }
+      .mega-highlight p {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .mega-highlight a {
+        color: #fff;
+        font-family: 'DINBlack';
+        font-size: 13px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mega-highlight a:hover {
+        color: var(--adb-blue-light);
+      }
+
+      /* ── DRAWER MOBILE ───────────────────────────────────────────── */
+      .mobile-drawer {
+        display: none;
+        position: fixed;
+        inset: 68px 0 0 0;
+        background: rgba(9, 17, 25, 0.98);
+        backdrop-filter: blur(12px);
+        z-index: 190;
+        overflow-y: auto;
+        padding: 20px 20px 40px;
+      }
+      .mobile-drawer.open {
+        display: block;
+      }
+      .mobile-section {
+        margin-bottom: 22px;
+      }
+      .mobile-section-title {
+        font-family: 'DINBlack';
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.1px;
+        color: var(--adb-blue-light);
+        margin-bottom: 10px;
+        padding-left: 8px;
+      }
+      .mobile-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 12px;
+        border-radius: 10px;
+        color: #fff;
+        text-decoration: none;
+        font-size: 15px;
+        border: 1px solid transparent;
+        margin-bottom: 4px;
+      }
+      .mobile-link:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+      }
+
+      /* ── BLOG ADB (ESTILO JORNAL ONLINE) ─────────────────────────── */
+      .blog-main {
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+        flex: 1;
+      }
+
+      .blog-head {
+        margin-bottom: 20px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--border-subtle);
+        padding-bottom: 16px;
+      }
+
+      .blog-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 32px;
+        line-height: 1.1;
+        letter-spacing: 0.4px;
+        color: #fff;
+        margin-bottom: 6px;
+      }
+      .blog-title span {
+        color: var(--adb-blue-light);
+      }
+
+      .blog-head p {
+        font-size: 14.5px;
+        color: var(--text-muted);
+      }
+
+      /* Barra de pesquisa e filtros por categoria */
+      .blog-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+
+      .category-filters {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .cat-filter-btn {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .cat-filter-btn:hover {
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+      .cat-filter-btn.active {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+        color: #fff;
+      }
+
+      .blog-search-box {
+        position: relative;
+        width: 100%;
+        max-width: 280px;
+      }
+      .blog-search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        pointer-events: none;
+      }
+      #blog-search {
+        width: 100%;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 9px;
+        padding: 8px 12px 8px 36px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13.5px;
+        outline: none;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      #blog-search::placeholder {
+        color: var(--text-dim);
+      }
+      #blog-search:focus {
+        border-color: var(--adb-blue-border);
+        background: var(--bg-surface-hover);
+      }
+
+      /* Badge de categoria */
+      .cat-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        padding: 5px 10px;
+        border-radius: 5px;
+        background: var(--adb-blue);
+        color: #fff;
+        white-space: nowrap;
+      }
+      .cat-badge.cat-rede { background: #027cb7; }
+      .cat-badge.cat-frota { background: #1f9d3a; }
+      .cat-badge.cat-historia { background: #7e42b2; }
+      .cat-badge.cat-novidades { background: #d62828; }
+      .cat-badge.cat-institucional { background: #00a3ad; }
+
+      /* ── ARTIGO EM DESTAQUE (CAPA ESTILO JORNAL ONLINE) ──────────── */
+      .hero-article {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        overflow: hidden;
+        margin-bottom: 24px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.38);
+        cursor: pointer;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+        text-align: left;
+      }
+      .hero-article:hover {
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+
+      .hero-cover-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .hero-cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+      .hero-article:hover .hero-cover-wrap img {
+        transform: scale(1.03);
+      }
+
+      .hero-body {
+        padding: 28px 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+      }
+
+      .article-meta-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .article-date {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hero-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 28px;
+        line-height: 1.18;
+        color: #fff;
+      }
+
+      .hero-excerpt {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+        margin-top: 4px;
+      }
+
+      /* ── GRELHA DE ARTIGOS ───────────────────────────────────────── */
+      .articles-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .article-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        transition: transform 0.16s ease, border-color 0.16s ease;
+        text-align: left;
+      }
+      .article-card:hover {
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+
+      .card-cover-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .card-cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+      .article-card:hover .card-cover-wrap img {
+        transform: scale(1.04);
+      }
+
+      .card-body {
+        padding: 18px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+
+      .card-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 18px;
+        line-height: 1.25;
+        color: #fff;
+      }
+
+      .card-excerpt {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+        flex: 1;
+      }
+
+      .empty-state {
+        background: var(--bg-surface);
+        border: 1px dashed var(--adb-blue-border);
+        border-radius: 14px;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--text-muted);
+      }
+
+      /* ── LEITOR DO ARTIGO (MODAL ESTILO JORNAL) ──────────────────── */
+      .reader-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 600;
+        background: rgba(5, 10, 16, 0.88);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .reader-modal.open {
+        display: flex;
+        animation: fadeIn 0.16s ease-out;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      .reader-box {
+        width: 100%;
+        max-width: 820px;
+        max-height: 92vh;
+        background: var(--bg-surface);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 16px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .reader-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 20px;
+        background: rgba(9, 18, 26, 0.7);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .reader-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        font-size: 20px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .reader-close:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+      }
+
+      .reader-scroll {
+        overflow-y: auto;
+        flex: 1;
+      }
+      .reader-scroll::-webkit-scrollbar { width: 6px; }
+      .reader-scroll::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 4px;
+      }
+
+      /* Capa do artigo dentro do leitor */
+      .reader-cover {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .reader-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+      }
+
+      .reader-content-wrap {
+        padding: 28px 34px 36px;
+      }
+
+      .reader-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 30px;
+        line-height: 1.18;
+        color: #fff;
+        margin-bottom: 12px;
+      }
+
+      .reader-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-bottom: 18px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .reader-body {
+        font-size: 16px;
+        line-height: 1.72;
+        color: rgba(255, 255, 255, 0.88);
+      }
+      .reader-body p {
+        margin-bottom: 16px;
+      }
+      .reader-body h2,
+      .reader-body h3 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        color: #fff;
+        margin: 24px 0 10px;
+        line-height: 1.25;
+      }
+      .reader-body h2 { font-size: 22px; }
+      .reader-body h3 { font-size: 18px; color: var(--adb-blue-light); }
+      .reader-body ul,
+      .reader-body ol {
+        margin: 0 0 16px 22px;
+      }
+      .reader-body li {
+        margin-bottom: 6px;
+      }
+      .reader-body img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 10px;
+        margin: 14px 0;
+        display: block;
+      }
+      .reader-body a {
+        color: var(--adb-blue-light);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      /* ── RODAPÉ ──────────────────────────────────────────────────── */
+      .site-footer {
+        background: #09121a;
+        border-top: 1px solid var(--border-subtle);
+        margin-top: auto;
+      }
+
+      .footer-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 24px 28px;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        gap: 32px;
+      }
+
+      .footer-brand img {
+        height: 28px;
+        width: auto;
+        margin-bottom: 12px;
+      }
+      .footer-slogan {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        color: var(--adb-blue);
+        margin-bottom: 8px;
+      }
+      .footer-desc {
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--text-dim);
+        max-width: 340px;
+      }
+
+      .footer-col h4 {
+        font-family: 'DINBlack';
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.72);
+        margin-bottom: 12px;
+      }
+      .footer-col ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .footer-col a {
+        color: var(--text-dim);
+        text-decoration: none;
+        font-size: 13.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: color 0.15s;
+      }
+      .footer-col a:hover {
+        color: #fff;
+      }
+      .footer-col svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .footer-bottom {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 18px 24px 24px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+      .credits strong {
+        color: rgba(255, 255, 255, 0.72);
+        font-family: 'DINMedium';
+      }
+
+      /* ── RESPONSIVO ──────────────────────────────────────────────── */
+      @media (max-width: 960px) {
+        .hero-article {
+          grid-template-columns: 1fr;
+        }
+        .articles-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .mega-inner {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .mega-highlight {
+          grid-column: 1 / -1;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .desktop-nav,
+        .header-cta {
+          display: none;
+        }
+        .mobile-menu-btn {
+          display: flex;
+        }
+        .header-inner {
+          padding: 0 12px;
+        }
+        .brand-wrap {
+          gap: 8px;
+        }
+        .beta-badge {
+          font-size: 9px;
+          padding: 3px 6px;
+        }
+        .blog-main {
+          padding: 20px 12px 44px;
+        }
+        .blog-title {
+          font-size: 26px;
+        }
+        .blog-search-box {
+          max-width: 100%;
+        }
+        .hero-body {
+          padding: 20px 18px;
+        }
+        .hero-title {
+          font-size: 22px;
+        }
+        .articles-grid {
+          grid-template-columns: 1fr;
+        }
+        .reader-modal {
+          padding: 10px;
+        }
+        .reader-content-wrap {
+          padding: 20px 18px 26px;
+        }
+        .reader-title {
+          font-size: 23px;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr;
+          gap: 24px;
+          padding: 32px 12px 24px;
+        }
+        .footer-bottom {
+          flex-direction: column;
+          text-align: center;
+          padding: 16px 12px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-wrap">
+          <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+            <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          </a>
+          <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Navegação principal">
+          <div class="nav-item">
+            <button
+              type="button"
+              class="nav-trigger"
+              id="mega-trigger"
+              aria-expanded="false"
+              aria-controls="mega-menu"
+            >
+              Explorar
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </div>
+          <a href="/mapa" class="nav-link">Mapa</a>
+          <a href="/pagtres" class="nav-link">Percursos</a>
+          <a href="/pagum" class="nav-link">Arquivo</a>
+          <a href="/blog-adb" class="nav-link active">Blog</a>
+        </nav>
+
+        <a href="/pagdois" class="header-cta">
+          Lista do Dia
+        </a>
+
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
+          <svg id="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg id="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- SUPER MENU (DESKTOP) -->
+      <div class="mega-menu" id="mega-menu" role="region" aria-label="Super menu">
+        <div class="mega-inner">
+          <div class="mega-col">
+            <h4>Operação & Frota</h4>
+            <ul class="mega-list">
+              <li>
+                <a href="/pagdois">
+                  <span class="mega-link-title">Consultar Lista do Dia</span>
+                  <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
+                </a>
+              </li>
+              <li>
+                <a href="/pagtres">
+                  <span class="mega-link-title">Consultar Percursos</span>
+                  <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mega-col">
+            <h4>Comunidade & Memória</h4>
+            <ul class="mega-list">
+              <li>
+                <a href="/pagum">
+                  <span class="mega-link-title">Ver Arquivo Fotográfico</span>
+                  <span class="mega-link-desc">Registos históricos e frota atual</span>
+                </a>
+              </li>
+              <li>
+                <a href="/blog-adb">
+                  <span class="mega-link-title">Ler Blog AdB</span>
+                  <span class="mega-link-desc">Artigos, novidades e história da rede</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mega-col">
+            <h4>Redes & Recursos</h4>
+            <ul class="mega-list">
+              <li>
+                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Facebook Oficial</span>
+                  <span class="mega-link-desc">Novidades e partilhas da página</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Instagram</span>
+                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mega-highlight">
+            <div>
+              <span>Em destaque</span>
+              <p>Explora a rede de Braga com dados organizados por linha, veículo e registos fotográficos da cidade.</p>
+            </div>
+            <a href="/mapa">Aceder ao mapa →</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- DRAWER MOBILE -->
+    <div class="mobile-drawer" id="mobile-drawer">
+      <div class="mobile-section">
+        <div class="mobile-section-title">Funcionalidades</div>
+        <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
+        <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
+        <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
+        <a href="/blog-adb" class="mobile-link">Blog AdB <span>→</span></a>
+      </div>
+      <div class="mobile-section">
+        <div class="mobile-section-title">Mais</div>
+        <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener" class="mobile-link">Facebook <span>↗</span></a>
+        <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener" class="mobile-link">Instagram <span>↗</span></a>
+      </div>
+    </div>
+
+    <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
+    <main class="blog-main">
+      <div class="blog-head">
+        <div>
+          <h1 class="blog-title">Blog <span>AdB</span></h1>
+          <p>Artigos, novidades e investigação sobre os transportes urbanos de Braga.</p>
+        </div>
+      </div>
+
+      <div class="blog-toolbar" id="blog-toolbar" style="display:none">
+        <div class="category-filters" id="category-filters"></div>
+
+        <div class="blog-search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="blog-search-icon">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="blog-search" placeholder="Pesquisar artigos..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="empty-state" id="empty-state">
+        <p>A carregar artigos...</p>
+      </div>
+
+      <div id="hero-container"></div>
+      <div class="articles-grid" id="articles-grid"></div>
+    </main>
+
+    <!-- ── MODAL LEITOR DO ARTIGO ────────────────────────────────── -->
+    <div class="reader-modal" id="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+      <div class="reader-box">
+        <div class="reader-topbar">
+          <span class="cat-badge" id="reader-category">—</span>
+          <button type="button" class="reader-close" id="reader-close" aria-label="Fechar artigo">×</button>
+        </div>
+
+        <div class="reader-scroll" id="reader-scroll">
+          <div class="reader-cover">
+            <img id="reader-cover-img" src="" alt="" />
+          </div>
+
+          <div class="reader-content-wrap">
+            <h2 class="reader-title" id="reader-title"></h2>
+            <div class="reader-meta">
+              <span class="article-date" id="reader-date"></span>
+            </div>
+            <div class="reader-body" id="reader-body">
+              <p>A carregar conteúdo...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          <div class="footer-slogan">A cidade passa por aqui.</div>
+          <p class="footer-desc">
+            Projeto independente. Página não oficial da operadora.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Navegação</h4>
+          <ul>
+            <li><a href="/pagdois">Consultar Lista do Dia</a></li>
+            <li><a href="/pagum">Ver arquivo fotográfico</a></li>
+            <li><a href="/pagtres">Consultar Percursos</a></li>
+            <li><a href="/blog-adb">Ler Blog AdB</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Siga-nos</h4>
+          <ul>
+            <li>
+              <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"></path></svg>
+                Facebook
+              </a>
+            </li>
+            <li>
+              <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.266.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
+                Instagram
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; {currentYear} Autocarros de Braga. Todos os direitos reservados.</span>
+        <span class="credits">Desenvolvido pelos <strong>AdB</strong>.</span>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // Super Menu (Desktop)
+      const megaTrigger = document.getElementById('mega-trigger');
+      const megaMenu = document.getElementById('mega-menu');
+
+      function setMegaOpen(open) {
+        megaMenu?.classList.toggle('open', open);
+        megaTrigger?.setAttribute('aria-expanded', String(open));
+      }
+
+      megaTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMegaOpen(!megaMenu.classList.contains('open'));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (megaMenu?.classList.contains('open') && !megaMenu.contains(e.target) && e.target !== megaTrigger) {
+          setMegaOpen(false);
+        }
+      });
+
+      // Menu Expansível (Mobile)
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      const iconOpen = document.getElementById('icon-open');
+      const iconClose = document.getElementById('icon-close');
+
+      function setMobileOpen(open) {
+        mobileDrawer?.classList.toggle('open', open);
+        mobileBtn?.setAttribute('aria-expanded', String(open));
+        if (iconOpen) iconOpen.style.display = open ? 'none' : '';
+        if (iconClose) iconClose.style.display = open ? '' : 'none';
+        document.body.style.overflow = open ? 'hidden' : '';
+      }
+
+      mobileBtn?.addEventListener('click', () => {
+        setMobileOpen(!mobileDrawer.classList.contains('open'));
+      });
+
+      // ── UTILITÁRIOS DE CSV & FORMATAÇÃO ───────────────────────────
+      function normalizeKey(str = '') {
+        return String(str)
+          .replace(/^\uFEFF/, '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '');
+      }
+
+      function normalizeSearch(str = '') {
+        return String(str)
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+      }
+
+      function parseCSVLine(line, delimiter) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delimiter && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      function formatDateSlashes(val) {
+        const clean = (val ?? '').trim();
+        if (!clean || clean === '-') return '';
+        const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+        if (match) {
+          let [, day, month, year] = match;
+          if (year.length === 2) year = `20${year}`;
+          return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+        }
+        return clean.replace(/-/g, '/');
+      }
+
+      function parsePtDateToMs(dateStr = '') {
+        const clean = String(dateStr).trim();
+        const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+        if (!match) return 0;
+        let [, day, month, year] = match;
+        let y = Number(year);
+        if (y < 100) y += 2000;
+        return Date.UTC(y, Number(month) - 1, Number(day));
+      }
+
+      function getCategoryClass(cat = '') {
+        const norm = normalizeKey(cat);
+        if (norm.includes('rede') || norm.includes('linha')) return 'cat-rede';
+        if (norm.includes('frota') || norm.includes('autocarro') || norm.includes('veiculo')) return 'cat-frota';
+        if (norm.includes('hist')) return 'cat-historia';
+        if (norm.includes('novidad') || norm.includes('atual') || norm.includes('notic')) return 'cat-novidades';
+        if (norm.includes('instit') || norm.includes('adb') || norm.includes('site') || norm.includes('portal')) return 'cat-institucional';
+        return '';
+      }
+
+      const ARTICLES_BASE = '/static/images/artigos';
+      const CSV_URL = `${ARTICLES_BASE}/Artigos%20Blog%20AdB.csv`;
+
+      let articles = [];
+      let activeCategory = 'Todas';
+      let searchQuery = '';
+
+      const emptyEl = document.getElementById('empty-state');
+      const toolbarEl = document.getElementById('blog-toolbar');
+      const catFiltersEl = document.getElementById('category-filters');
+      const searchInput = document.getElementById('blog-search');
+      const heroContainer = document.getElementById('hero-container');
+      const gridContainer = document.getElementById('articles-grid');
+
+      const readerModal = document.getElementById('reader-modal');
+      const readerClose = document.getElementById('reader-close');
+      const readerScroll = document.getElementById('reader-scroll');
+      const readerCat = document.getElementById('reader-category');
+      const readerCoverImg = document.getElementById('reader-cover-img');
+      const readerTitle = document.getElementById('reader-title');
+      const readerDate = document.getElementById('reader-date');
+      const readerBody = document.getElementById('reader-body');
+
+      function resolveAsset(filename, fallback) {
+        const clean = (filename || '').trim();
+        if (!clean) return fallback || '';
+        if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/')) {
+          return clean;
+        }
+        return `${ARTICLES_BASE}/${clean}`;
+      }
+
+      function renderCategories() {
+        const cats = ['Todas', ...new Set(articles.map((a) => a.categoria).filter(Boolean))];
+        catFiltersEl.innerHTML = cats.map((cat) => `
+          <button type="button" class="cat-filter-btn${cat === activeCategory ? ' active' : ''}" data-cat="${cat}">
+            ${cat}
+          </button>
+        `).join('');
+
+        catFiltersEl.querySelectorAll('.cat-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeCategory = btn.dataset.cat;
+            renderCategories();
+            renderArticles();
+          });
+        });
+      }
+
+      function getFilteredArticles() {
+        const q = normalizeSearch(searchQuery.trim());
+        return articles.filter((a) => {
+          if (activeCategory !== 'Todas' && a.categoria !== activeCategory) return false;
+          if (!q) return true;
+          const hay = normalizeSearch(`${a.id} ${a.titulo} ${a.categoria} ${a.resumo} ${a.data}`);
+          return hay.includes(q);
+        });
+      }
+
+      function renderArticles() {
+        const filtered = getFilteredArticles();
+
+        if (filtered.length === 0) {
+          heroContainer.innerHTML = '';
+          gridContainer.innerHTML = '';
+          emptyEl.style.display = '';
+          emptyEl.innerHTML = '<p>Nenhum artigo encontrado.</p>';
+          return;
+        }
+
+        emptyEl.style.display = 'none';
+        const [hero, ...rest] = filtered;
+        const heroCatCls = getCategoryClass(hero.categoria);
+
+        heroContainer.innerHTML = `
+          <article class="hero-article" data-id="${hero.id}" tabindex="0" role="button" aria-label="Ler artigo: ${hero.titulo}">
+            <div class="hero-cover-wrap">
+              <img src="${hero.capa}" alt="${hero.titulo}" loading="eager" />
+            </div>
+            <div class="hero-body">
+              <div class="article-meta-row">
+                <span class="cat-badge ${heroCatCls}">${hero.categoria || 'Artigo'}</span>
+                ${hero.data ? `<span class="article-date">${hero.data}</span>` : ''}
+              </div>
+              <h2 class="hero-title">${hero.titulo}</h2>
+              ${hero.resumo ? `<p class="hero-excerpt">${hero.resumo}</p>` : ''}
+              <span class="read-more">Ler artigo →</span>
+            </div>
+          </article>
+        `;
+
+        gridContainer.innerHTML = rest.map((a) => {
+          const catCls = getCategoryClass(a.categoria);
+          return `
+            <article class="article-card" data-id="${a.id}" tabindex="0" role="button" aria-label="Ler artigo: ${a.titulo}">
+              <div class="card-cover-wrap">
+                <img src="${a.capa}" alt="${a.titulo}" loading="lazy" />
+              </div>
+              <div class="card-body">
+                <div class="article-meta-row">
+                  <span class="cat-badge ${catCls}">${a.categoria || 'Artigo'}</span>
+                  ${a.data ? `<span class="article-date">${a.data}</span>` : ''}
+                </div>
+                <h3 class="card-title">${a.titulo}</h3>
+                ${a.resumo ? `<p class="card-excerpt">${a.resumo}</p>` : ''}
+                <span class="read-more">Ler artigo →</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-id]').forEach((el) => {
+          const open = () => openArticle(el.dataset.id);
+          el.addEventListener('click', open);
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              open();
+            }
+          });
+        });
+      }
+
+      async function openArticle(id) {
+        const art = articles.find((a) => a.id === id);
+        if (!art) return;
+
+        readerCat.textContent = art.categoria || 'Artigo';
+        readerCat.className = `cat-badge ${getCategoryClass(art.categoria)}`.trim();
+        readerCoverImg.src = art.capa;
+        readerCoverImg.alt = art.titulo;
+        readerTitle.textContent = art.titulo;
+        readerDate.textContent = art.data || '';
+        readerBody.innerHTML = '<p>A carregar artigo...</p>';
+        readerScroll.scrollTop = 0;
+
+        readerModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        window.history.replaceState({}, '', `?artigo=${encodeURIComponent(art.id)}`);
+
+        try {
+          const htmlUrl = art.ficheiroHtml;
+          const res = await fetch(htmlUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const rawHtml = await res.text();
+
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(rawHtml, 'text/html');
+
+          // Ajusta caminhos relativos de imagens dentro do artigo
+          doc.querySelectorAll('img').forEach((img) => {
+            const src = img.getAttribute('src') || '';
+            if (src && !src.startsWith('http') && !src.startsWith('/')) {
+              img.setAttribute('src', `${ARTICLES_BASE}/${src}`);
+            }
+          });
+
+          const content = doc.body && doc.body.innerHTML.trim() ? doc.body.innerHTML : rawHtml;
+          readerBody.innerHTML = content;
+        } catch (err) {
+          console.error('Erro ao carregar artigo HTML:', err);
+          readerBody.innerHTML = `<p>${art.resumo || 'Não foi possível carregar o texto completo deste artigo.'}</p>`;
+        }
+      }
+
+      function closeArticle() {
+        readerModal.classList.remove('open');
+        document.body.style.overflow = '';
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+
+      readerClose?.addEventListener('click', closeArticle);
+      readerModal?.addEventListener('click', (e) => {
+        if (e.target === readerModal) closeArticle();
+      });
+
+      searchInput?.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        renderArticles();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (readerModal?.classList.contains('open')) {
+            closeArticle();
+          } else {
+            setMegaOpen(false);
+            setMobileOpen(false);
+          }
+        }
+      });
+
+      async function loadArticles() {
+        try {
+          const res = await fetch(CSV_URL);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const raw = (await res.text()).replace(/^\uFEFF/, '');
+          const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          if (lines.length < 2) throw new Error('CSV vazio');
+
+          const delimiter = lines[0].includes(';') ? ';' : ',';
+          const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
+
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i], delimiter);
+            const row = {};
+            headers.forEach((h, idx) => {
+              row[h] = (cols[idx] ?? '').trim();
+            });
+
+            const id = row['id'] || row['ref'] || row['codigo'] || row['ficheiro'] || '';
+            if (!id) continue;
+
+            const titulo = row['titulo'] || row['title'] || id;
+            const categoria = row['categoria'] || row['tema'] || row['category'] || 'Artigo';
+            const data = formatDateSlashes(row['data'] || row['datapublicacao'] || row['date'] || '');
+            const resumo = row['resumo'] || row['subtitulo'] || row['descricao'] || row['lead'] || '';
+
+            const imgCol = row['imagem'] || row['imagemcapa'] || row['capa'] || row['img'] || `${id}-img01.jpg`;
+            const htmlCol = row['html'] || row['texto'] || row['artigo'] || row['ficheiro'] || `${id}.html`;
+
+            articles.push({
+              id,
+              titulo,
+              categoria,
+              data,
+              resumo,
+              capa: resolveAsset(imgCol, `${ARTICLES_BASE}/${id}-img01.jpg`),
+              ficheiroHtml: resolveAsset(htmlCol.endsWith('.html') ? htmlCol : `${htmlCol}.html`, `${ARTICLES_BASE}/${id}.html`),
+            });
+          }
+
+          // Ordenar do mais recente para o mais antigo (ou por ID decrescente)
+          articles.sort((a, b) => {
+            const dateDiff = parsePtDateToMs(b.data) - parsePtDateToMs(a.data);
+            if (dateDiff !== 0) return dateDiff;
+            return String(b.id).localeCompare(String(a.id), 'pt', { numeric: true });
+          });
+
+          if (articles.length > 0) {
+            toolbarEl.style.display = '';
+            renderCategories();
+            renderArticles();
+
+            const urlArt = new URLSearchParams(window.location.search).get('artigo');
+            if (urlArt && articles.some((a) => a.id === urlArt)) {
+              openArticle(urlArt);
+            }
+          } else {
+            emptyEl.innerHTML = '<p>Nenhum artigo encontrado em <code>Artigos Blog AdB.csv</code>.</p>';
+          }
+        } catch (err) {
+          console.error('Erro ao carregar Artigos Blog AdB.csv:', err);
+          emptyEl.innerHTML = '<p>Não foi possível carregar o ficheiro <code>Artigos Blog AdB.csv</code>.</p>';
+        }
+      }
+
+      loadArticles();
+    </script>
+  </body>
+</html>
