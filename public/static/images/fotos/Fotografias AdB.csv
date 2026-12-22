@@ -9,6 +9,10 @@
 21000016;23-03-2026;Diogo Lourenço;90;31-98-VS;220;Ativo;MAN 12.220 HOCL/NL;90 CRUZAMENTO DE TIBÃES;Praça do Comércio;Nenhuma;Nenhuma;20-04-2026;22-12-2026
 21000017;23-03-2026;Diogo Lourenço;94;31-99-VS;221;Ativo;MAN 12.220 HOCL/NL;94 MONTÉLIOS;Travessa do Carmo;Nenhuma;0275 - Carmo (Mercado);30-04-2026;22-12-2026
 21000018;01-06-2026;Diogo Lourenço;54;31-94-VS;217;Ativo;MAN 12.220 HOCL/NL;54 PRAÇA CONDE AGROLONGO;Largo da Estação;Nenhuma;1722 - Rotunda Estação II;12-06-2026;22-12-2026
+21000019;23-03-2026;Diogo Lourenço;94;31-99-VS;221;Ativo;MAN 12.220 HOCL/NL;94 MONTÉLIOS;Praça do Comércio;Nenhuma;0275 - Carmo (Mercado);07-08-2026;22-12-2026
+21000020;23-03-2026;Diogo Lourenço;94;31-99-VS;221;Ativo;MAN 12.220 HOCL/NL;94 MONTÉLIOS;Avenida Central;Nenhuma;144 - Central III e 147 - Central II;06-07-2026;22-12-2026
+21000021;23-03-2026;Diogo Lourenço;99;37-AU-66;224;Ativo;MAN 12.220 HOCL/NL;99 AVEINDA CENTRAL;Avenida Central;Nenhuma;Nenhuma;03-08-2026;22-12-2026
+21000022;23-03-2026;Diogo Lourenço;99;37-AU-66;224;Ativo;MAN 12.220 HOCL/NL;99 SANTA LUCRÉCIA;Avenida Central;Nenhuma;Nenhuma;29-05-2026;22-12-2026
 21090001;31-05-2026;Diogo Lourenço;943;BF-58-UJ;1043;Ativo;Zhongtong LCK6126EVG;943 ESTAÇÃO CAMINHOS FERRO;N103 (Gualtar);Linha da Rede Noturna;2113 - Universidade Minho II;01-06-2026;22-12-2026
 23099001;09-11-2026;Alexandre Bogas;122;BF-60-TT;1034;Ativo;Zhongtong LCK6126EVG;TUB ELEVADOR BOM JESUS;Estrada de São Pedro;Shuttle de substituição do Elevador do Bom Jesus;Nenhuma;10-11-2026;20-12-2026
 23190001;02-07-2026;Alexandre Bogas;44;09-FT-02;265;Ativo;MAN 12.240 HOCL/R-NL;44 PRAIA FLUVIAL DA ADAÚFE;Avenida do Cávado;Linha sazonal que funcionou entre 29/06 e 03/09/2026;Nenhuma;02-07-2026;20-12-2026
@@ -29,9 +33,12 @@
 31000015;23-03-2026;Diogo Lourenço;96;BD-57-ZS;1029;Ativo;Caetano CBN010e;96 E.LECLERC;N103 (Ferreiros);Nenhuma;Nenhuma;15-11-2026;22-12-2026
 31000016;23-03-2026;Diogo Lourenço;32;93-34-JX;306;Ativo;Mercedes-Benz O405N2;32 AVELEDA;Largo da Estação;Ex-STCP 1701;1831 - Rotunda Estação III;17-04-2026;22-12-2026
 31000017;23-03-2026;Diogo Lourenço;95;AE-78-FD;349;Ativo;Volvo 8700 LE;95 MINHO CENTER;Rua Nova da Estação;Nenhuma;1596 - Nova Estação II;21-06-2026;22-12-2026
+31000018;31-05-2026;Diogo Lourenço;5;CB-13-LV;1046;Ativo;Yutong U12;5 DUME;Rua António José Lisboa;Nenhuma;Nenhuma;11-07-2026;22-12-2026
+31000019;01-06-2026;Diogo Lourenço;24;CB-51-LT;1054;Ativo;Yutong U12;24 SEQUEIRA;N103 (Gualtar);Nenhuma;Nenhuma;22-06-2026;22-12-2026
 31080001;23-03-2026;Diogo Lourenço;FS;88-CS-27;232;Abatido;Mercedes-Benz O405N2;FORA DE SERVICO;Avenida Central;Nenhuma;Nenhuma;21-10-2026;22-12-2026
 31080002;01-06-2026;Diogo Lourenço;FS;09-60-MI;332;Ativo;Mercedes-Benz O405N2;TUB FORA DE SERVIÇO;Rua da Quinta de Santa Maria;Ex-STCP 1761 com nova bandeira LED;Nenhuma;10-06-2026;22-12-2026
 33100001;28-07-2026;Alexandre Bogas;9;CB-28-NX;1049;Ativo;Yutong U12;9 NOGUEIRA via HOSPITAL PRIVADO DE BRAGA;Rua de São Bento;Nenhuma;2088 - São Bento;05-08-2026;20-12-2026
+34000003;25-04-2026;Pedro Rocha;5;CB-13-LV;1046;Ativo;Yutong U10;5 DUME;Avenida Dom Eurico Dias Nogueira;Nenhuma;Nenhuma;25-04-2026;22-12-2026
 34000009;15-03-2026;Pedro Rocha;95;BD-91-ZQ;1030;Ativo;Caetano CBN010e;95 MINHO CENTER;Nova Arcada (Braga);Nenhuma;Nenhuma;05-04-2026;21-12-2026
 35100002;26-08-2026;Francisco Silva;7;AJ-10-VD;912;Ativo;Mercedes-Benz Conecto NGT;7 S. MAMEDE D' ESTE;Rua da Tomada;Nenhuma;Nenhuma;20-09-2026;21-12-2026
 51000001;23-03-2026;Diogo Lourenço;2;BM-66-MX;426;Ativo;Mercedes-Benz O405GN2;2 PONTE PRADO;Avenida Central;Nenhuma;0147 - Central II;02-11-2026;20-12-2026
