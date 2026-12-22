@@ -53,6 +53,11 @@ const currentYear = new Date().getFullYear();
         --fuel-diesel: #D99A45;
         --fuel-electric: #39BCE0;
         --fuel-gnv: #55C58A;
+
+        /* Paleta de estados do veículo */
+        --status-ativo: #55C58A;
+        --status-reparacao: #f5cb00;
+        --status-abatido: #e05252;
       }
 
       *, *::before, *::after {
@@ -699,6 +704,13 @@ const currentYear = new Date().getFullYear();
         word-break: break-word;
       }
 
+      .vehicle-meta-group {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
       .meta-ref {
         color: var(--text-muted);
         font-variant-numeric: tabular-nums;
@@ -791,6 +803,12 @@ const currentYear = new Date().getFullYear();
         cursor: pointer;
         transition: filter 0.15s ease;
       }
+      .lr-badge.is-wide {
+        width: auto;
+        padding: 0 8px;
+        font-size: 11px;
+        letter-spacing: 0.3px;
+      }
       .lr-badge:hover {
         filter: brightness(1.18);
       }
@@ -863,6 +881,30 @@ const currentYear = new Date().getFullYear();
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
+
+      /* Badge de estado do veículo (mesma altura e estilo de contorno do .bus-badge) */
+      .status-badge {
+        box-sizing: border-box;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        line-height: 1;
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 5px;
+        text-align: center;
+        background-color: transparent;
+        color: var(--text-muted);
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        white-space: nowrap;
+      }
+      .status-badge.is-empty { display: none; }
+      .status-ativo { border-color: var(--status-ativo); color: var(--status-ativo); }
+      .status-reparacao { border-color: var(--status-reparacao); color: var(--status-reparacao); }
+      .status-abatido { border-color: var(--status-abatido); color: var(--status-abatido); }
 
       .empty-state {
         background: var(--bg-surface);
@@ -1304,6 +1346,7 @@ const currentYear = new Date().getFullYear();
           <a href="/mapa" class="nav-link">Mapa</a>
           <a href="/pagtres" class="nav-link">Percursos</a>
           <a href="/pagum" class="nav-link active">Arquivo</a>
+          <a href="/blog-adb" class="nav-link">Blog</a>
         </nav>
 
         <a href="/pagdois" class="header-cta">
@@ -1354,9 +1397,9 @@ const currentYear = new Date().getFullYear();
                 </a>
               </li>
               <li>
-                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Facebook Oficial</span>
-                  <span class="mega-link-desc">Novidades e partilhas da página</span>
+                <a href="/blog-adb">
+                  <span class="mega-link-title">Ler Blog AdB</span>
+                  <span class="mega-link-desc">Artigos, novidades e história da rede</span>
                 </a>
               </li>
             </ul>
@@ -1366,15 +1409,15 @@ const currentYear = new Date().getFullYear();
             <h4>Redes & Recursos</h4>
             <ul class="mega-list">
               <li>
-                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Instagram</span>
-                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
+                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Facebook Oficial</span>
+                  <span class="mega-link-desc">Novidades e partilhas da página</span>
                 </a>
               </li>
               <li>
-                <a href="/adp">
-                  <span class="mega-link-title">Tempo Real Porto (Teste)</span>
-                  <span class="mega-link-desc">Acesso ao módulo independente STCP</span>
+                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Instagram</span>
+                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
                 </a>
               </li>
             </ul>
@@ -1398,6 +1441,7 @@ const currentYear = new Date().getFullYear();
         <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
         <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
+        <a href="/blog-adb" class="mobile-link">Blog AdB <span>→</span></a>
       </div>
       <div class="mobile-section">
         <div class="mobile-section-title">Mais</div>
@@ -1439,7 +1483,7 @@ const currentYear = new Date().getFullYear();
           <input
             type="search"
             id="archive-search"
-            placeholder="Pesquisar por veículo, modelo, matrícula, linha, local, ref, observações..."
+            placeholder="Pesquisar por veículo, estado, modelo, matrícula, linha, local, ref, observações..."
             autocomplete="off"
             aria-label="Pesquisar no arquivo fotográfico"
           />
@@ -1484,7 +1528,12 @@ const currentYear = new Date().getFullYear();
           <dl class="meta-list">
             <div class="meta-row">
               <dt class="meta-label">Veículo</dt>
-              <dd class="meta-val"><span class="bus-badge" id="meta-veiculo">-</span></dd>
+              <dd class="meta-val">
+                <div class="vehicle-meta-group">
+                  <span class="bus-badge" id="meta-veiculo">-</span>
+                  <span class="status-badge is-empty" id="meta-estado"></span>
+                </div>
+              </dd>
             </div>
 
             <div class="meta-row">
@@ -1608,7 +1657,7 @@ const currentYear = new Date().getFullYear();
           </p>
 
           <ul class="info-fields-list">
-            <li><strong>Veículo:</strong> Corresponde ao número de frota. A cor exibida identifica o tipo de combustível do veículo.</li>
+            <li><strong>Veículo:</strong> Corresponde ao número de frota e ao seu estado atual (Ativo, Em reparação ou Abatido). A cor do número identifica o tipo de combustível do veículo.</li>
             <li><strong>Modelo:</strong> Designação técnica do modelo do veículo.</li>
             <li><strong>Matrícula:</strong> Chapa de matrícula associada à viatura.</li>
             <li><strong>Linha:</strong> Número da linha acompanhado da respetiva cor. Ao clicar, é redirecionado diretamente para o percurso correspondente.</li>
@@ -1650,6 +1699,7 @@ const currentYear = new Date().getFullYear();
             <li><a href="/pagdois">Consultar Lista do Dia</a></li>
             <li><a href="/pagum">Ver arquivo fotográfico</a></li>
             <li><a href="/pagtres">Consultar Percursos</a></li>
+            <li><a href="/blog-adb">Ler Blog AdB</a></li>
           </ul>
         </div>
 
@@ -1755,7 +1805,7 @@ const currentYear = new Date().getFullYear();
       };
 
       // Linhas sem percurso definido no GTFS estático
-      const NO_ROUTE_LINES = new Set(['44', '122', '700', 'TUB']);
+      const NO_ROUTE_LINES = new Set(['44', '122', '700', 'TUB', 'FS', 'FORA DE SERVIÇO']);
       let toastTimer;
 
       function showLineToast(msg) {
@@ -1774,9 +1824,18 @@ const currentYear = new Date().getFullYear();
         }, 2500);
       }
 
+      function formatLineLabel(lineVal) {
+        const clean = String(lineVal ?? '').trim();
+        if (clean.toUpperCase() === 'FS') return 'FORA DE SERVIÇO';
+        return clean || '-';
+      }
+
       function getLineBadgeClass(lineVal) {
-        const clean = String(lineVal).trim();
-        if (clean.toUpperCase() === 'TUB') return 'term-especiais';
+        const clean = String(lineVal ?? '').trim().toUpperCase();
+        if (clean === 'TUB') return 'term-especiais';
+        if (clean === 'FS' || clean === 'FORA DE SERVIÇO' || clean === 'FORA DE SERVICO') {
+          return 'term-especiais is-wide';
+        }
         const num = Number(clean);
         if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
         return 'term-atravessam';
@@ -1788,6 +1847,23 @@ const currentYear = new Date().getFullYear();
         if (num >= 1000) return 'fuel-electric';
         if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
         return 'fuel-diesel';
+      }
+
+      // ── ESTADO DO VEÍCULO (ATIVO, EM REPARAÇÃO, ABATIDO) ───────────
+      function getStatusClass(estado = '') {
+        const norm = normalizeSearch(String(estado).trim());
+        if (!norm || norm === '-') return 'is-empty';
+        if (norm.includes('ativ')) return 'status-ativo';
+        if (norm.includes('repar')) return 'status-reparacao';
+        if (norm.includes('abat')) return 'status-abatido';
+        return '';
+      }
+
+      function buildStatusHTML(estado = '') {
+        const clean = String(estado || '').trim();
+        if (!clean || clean === '-') return '';
+        const cls = getStatusClass(clean);
+        return `<span class="status-badge ${cls}">${clean}</span>`;
       }
 
       // ── CARREGAR CSV POR FETCH ─────────────────────────────────────
@@ -1900,6 +1976,7 @@ const currentYear = new Date().getFullYear();
 
       const fields = {
         veiculo: document.getElementById('meta-veiculo'),
+        estado: document.getElementById('meta-estado'),
         modelo: document.getElementById('meta-modelo'),
         matricula: document.getElementById('meta-matricula'),
         linha: document.getElementById('meta-linha'),
@@ -1962,12 +2039,15 @@ const currentYear = new Date().getFullYear();
         const matches = fotos
           .map((item, idx) => ({ item, idx }))
           .filter(({ item }) => {
+            const lineLabel = formatLineLabel(item.linha);
             const haystack = normalizeSearch([
               item.ref,
               item.veiculo,
+              item.estado,
               item.modelo,
               item.matricula,
               item.linha,
+              lineLabel,
               item.bandeira,
               item.local,
               item.observacoes,
@@ -1983,6 +2063,8 @@ const currentYear = new Date().getFullYear();
           searchResults.innerHTML = matches.slice(0, 20).map(({ item, idx }) => {
             const fuelCls = getFuelClass(item.veiculo);
             const lineCls = getLineBadgeClass(item.linha);
+            const lineLabel = formatLineLabel(item.linha);
+            const statusHtml = buildStatusHTML(item.estado);
             const plateHtml = buildPlateHTML(item.matricula);
             return `
               <button type="button" class="search-result-item" data-index="${idx}">
@@ -1990,8 +2072,9 @@ const currentYear = new Date().getFullYear();
                 <div class="search-meta">
                   <div class="search-meta-top">
                     <span class="bus-badge ${fuelCls}">${item.veiculo}</span>
+                    ${statusHtml}
                     ${plateHtml}
-                    <span class="lr-badge ${lineCls}">${item.linha}</span>
+                    <span class="lr-badge ${lineCls}">${lineLabel}</span>
                     <span class="search-ref">${item.ref}</span>
                   </div>
                   <div class="search-meta-sub">${item.bandeira} · ${item.local}</div>
@@ -2039,19 +2122,22 @@ const currentYear = new Date().getFullYear();
         const item = fotos[currentIndex];
         const fuelCls = getFuelClass(item.veiculo);
         const lineCls = getLineBadgeClass(item.linha);
+        const lineLabel = formatLineLabel(item.linha);
+        const statusHtml = buildStatusHTML(item.estado);
         const plateHtml = buildPlateHTML(item.matricula);
 
         if (lbImg) {
           lbImg.src = item.src;
-          lbImg.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
+          lbImg.alt = `Veículo ${item.veiculo} — Linha ${lineLabel}`;
         }
         if (lbCounter) lbCounter.textContent = `${currentIndex + 1} / ${fotos.length}`;
         if (lbCaption) {
           lbCaption.innerHTML =
             `<span>Veículo <span class="bus-badge ${fuelCls}">${item.veiculo}</span></span>` +
+            (statusHtml ? statusHtml : '') +
             (plateHtml ? plateHtml : '') +
             `<span>·</span>` +
-            `<span>Linha <span class="lr-badge ${lineCls}">${item.linha}</span></span>` +
+            `<span>Linha <span class="lr-badge ${lineCls}">${lineLabel}</span></span>` +
             `<span>· ${item.bandeira} · ${item.local}</span>`;
         }
         if (lbPrev) lbPrev.disabled = fotos.length <= 1;
@@ -2075,10 +2161,12 @@ const currentYear = new Date().getFullYear();
         if (!fotos.length) return;
         currentIndex = (index + fotos.length) % fotos.length;
         const item = fotos[currentIndex];
+        const lineVal = (item.linha || '-').trim();
+        const lineLabel = formatLineLabel(lineVal);
 
         if (imgEl) {
           imgEl.src = item.src;
-          imgEl.alt = `Veículo ${item.veiculo} — Linha ${item.linha}`;
+          imgEl.alt = `Veículo ${item.veiculo} — Linha ${lineLabel}`;
         }
         const counterText = `${currentIndex + 1} / ${fotos.length}`;
         if (counterEl) counterEl.textContent = counterText;
@@ -2087,6 +2175,13 @@ const currentYear = new Date().getFullYear();
         if (fields.veiculo) {
           fields.veiculo.textContent = item.veiculo || '-';
           fields.veiculo.className = `bus-badge ${getFuelClass(item.veiculo)}`.trim();
+        }
+
+        if (fields.estado) {
+          const stVal = (item.estado || '').trim();
+          const stCls = getStatusClass(stVal);
+          fields.estado.textContent = stVal;
+          fields.estado.className = `status-badge ${stCls}`.trim();
         }
 
         const matVal = (item.matricula || '').trim();
@@ -2100,8 +2195,7 @@ const currentYear = new Date().getFullYear();
         }
 
         if (fields.linha) {
-          const lineVal = (item.linha || '-').trim();
-          fields.linha.textContent = lineVal;
+          fields.linha.textContent = lineLabel;
           fields.linha.className = `lr-badge ${getLineBadgeClass(lineVal)}`.trim();
           fields.linha.dataset.line = lineVal;
           if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal.toUpperCase())) {
@@ -2109,7 +2203,7 @@ const currentYear = new Date().getFullYear();
             fields.linha.title = 'Percurso indisponível';
           } else {
             fields.linha.href = `/pagtres?linha=${encodeURIComponent(lineVal)}`;
-            fields.linha.title = `Ver percurso da linha ${lineVal}`;
+            fields.linha.title = `Ver percurso da linha ${lineLabel}`;
           }
         }
 
@@ -2148,11 +2242,13 @@ const currentYear = new Date().getFullYear();
             const cleanCode = rawCode.replace(/\.[^.]+$/, '').toLowerCase();
             const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
             const dataVal = rowObj['data'] || '';
+            const estadoVal = rowObj['estado'] || rowObj['estadodoveiculo'] || rowObj['estadoveiculo'] || rowObj['status'] || '';
 
             fotos.push({
               src: `/static/images/fotos/${withPrefix}.jpg`,
               ref: rawCode || '-',
               veiculo: rowObj['veiculo'] || '-',
+              estado: estadoVal,
               modelo: rowObj['modelo'] || '-',
               matricula: rowObj['matricula'] || '-',
               linha: rowObj['linha'] || '-',
