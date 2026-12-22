@@ -385,16 +385,17 @@ const currentYear = new Date().getFullYear();
         padding-bottom: 16px;
       }
 
-      .blog-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 32px;
-        line-height: 1.1;
-        letter-spacing: 0.4px;
-        color: #fff;
+      /* Título com blogadb.svg nas mesmas proporções das outras páginas */
+      .blog-title-group {
+        display: flex;
+        align-items: center;
         margin-bottom: 6px;
       }
-      .blog-title span {
-        color: var(--adb-blue-light);
+      .blog-title-svg {
+        height: 30px;
+        width: auto;
+        display: block;
+        max-width: 100%;
       }
 
       .blog-head p {
@@ -915,8 +916,8 @@ const currentYear = new Date().getFullYear();
         .blog-main {
           padding: 20px 12px 44px;
         }
-        .blog-title {
-          font-size: 26px;
+        .blog-title-svg {
+          height: 24px;
         }
         .blog-search-box {
           max-width: 100%;
@@ -1091,7 +1092,9 @@ const currentYear = new Date().getFullYear();
       <div id="blog-list-view">
         <div class="blog-head">
           <div>
-            <h1 class="blog-title">Blog <span>AdB</span></h1>
+            <h1 class="blog-title-group">
+              <img src="/static/images/blogadb.svg" alt="Blog AdB" class="blog-title-svg" />
+            </h1>
             <p>Artigos, novidades e investigação sobre os transportes urbanos de Braga.</p>
           </div>
         </div>
