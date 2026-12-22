@@ -119,6 +119,13 @@ const currentYear = new Date().getFullYear();
         gap: 20px;
       }
 
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
       .brand {
         display: flex;
         align-items: center;
@@ -130,6 +137,24 @@ const currentYear = new Date().getFullYear();
         height: 38px;
         width: auto;
         display: block;
+      }
+
+      .beta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: #5ec0f5;
+        background: rgba(2, 124, 183, 0.16);
+        border: 1px solid rgba(2, 124, 183, 0.45);
+        border-radius: 5px;
+        padding: 4px 7px;
+        white-space: nowrap;
+        user-select: none;
       }
 
       .desktop-nav {
@@ -1205,6 +1230,13 @@ const currentYear = new Date().getFullYear();
         .header-inner {
           padding: 0 12px;
         }
+        .brand-wrap {
+          gap: 8px;
+        }
+        .beta-badge {
+          font-size: 9px;
+          padding: 3px 6px;
+        }
         .archive-main {
           padding: 20px 12px 44px;
         }
@@ -1247,9 +1279,12 @@ const currentYear = new Date().getFullYear();
     <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
     <header class="site-header">
       <div class="header-inner">
-        <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
-          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
-        </a>
+        <div class="brand-wrap">
+          <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+            <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          </a>
+          <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
+        </div>
 
         <nav class="desktop-nav" aria-label="Navegação principal">
           <div class="nav-item">
@@ -1720,7 +1755,7 @@ const currentYear = new Date().getFullYear();
       };
 
       // Linhas sem percurso definido no GTFS estático
-      const NO_ROUTE_LINES = new Set(['44', '122', '700']);
+      const NO_ROUTE_LINES = new Set(['44', '122', '700', 'TUB']);
       let toastTimer;
 
       function showLineToast(msg) {
@@ -1740,7 +1775,9 @@ const currentYear = new Date().getFullYear();
       }
 
       function getLineBadgeClass(lineVal) {
-        const num = Number(String(lineVal).trim());
+        const clean = String(lineVal).trim();
+        if (clean.toUpperCase() === 'TUB') return 'term-especiais';
+        const num = Number(clean);
         if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
         return 'term-atravessam';
       }
@@ -1876,7 +1913,7 @@ const currentYear = new Date().getFullYear();
 
       // Intercetar clique no badge da linha se for especial (sem percurso)
       fields.linha?.addEventListener('click', (e) => {
-        const lineVal = (fields.linha.dataset.line || '').trim();
+        const lineVal = (fields.linha.dataset.line || '').trim().toUpperCase();
         if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal)) {
           e.preventDefault();
           showLineToast('Percurso indisponível!');
@@ -2067,7 +2104,7 @@ const currentYear = new Date().getFullYear();
           fields.linha.textContent = lineVal;
           fields.linha.className = `lr-badge ${getLineBadgeClass(lineVal)}`.trim();
           fields.linha.dataset.line = lineVal;
-          if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal)) {
+          if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal.toUpperCase())) {
             fields.linha.href = '#';
             fields.linha.title = 'Percurso indisponível';
           } else {

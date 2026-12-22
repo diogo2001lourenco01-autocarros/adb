@@ -105,7 +105,30 @@ const currentYear = new Date().getFullYear();
         justify-content: space-between;
         gap: 20px;
       }
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
       .brand img { height: 38px; width: auto; display: block; }
+      .beta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: #5ec0f5;
+        background: rgba(2, 124, 183, 0.16);
+        border: 1px solid rgba(2, 124, 183, 0.45);
+        border-radius: 5px;
+        padding: 4px 7px;
+        white-space: nowrap;
+        user-select: none;
+      }
       .desktop-nav { display: flex; align-items: center; gap: 6px; }
       .nav-link {
         display: inline-flex;
@@ -584,6 +607,8 @@ const currentYear = new Date().getFullYear();
       @media (max-width: 760px) {
         .desktop-nav, .header-cta { display: none; }
         .header-inner { padding: 0 12px; }
+        .brand-wrap { gap: 8px; }
+        .beta-badge { font-size: 9px; padding: 3px 6px; }
         .linhas-main { padding: 20px 12px 44px; }
         .linhas-title-svg { height: 24px; }
         #line-search { width: 100%; }
@@ -593,9 +618,12 @@ const currentYear = new Date().getFullYear();
   <body>
     <header class="site-header">
       <div class="header-inner">
-        <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
-          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
-        </a>
+        <div class="brand-wrap">
+          <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+            <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          </a>
+          <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
+        </div>
         <nav class="desktop-nav">
           <a href="/mapa" class="nav-link">Mapa</a>
           <a href="/percursos" class="nav-link active">Percursos</a>

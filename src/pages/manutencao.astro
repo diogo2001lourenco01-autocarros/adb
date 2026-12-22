@@ -10,7 +10,7 @@ const currentYear = new Date().getFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Em Manutenção — Autocarros de Braga</title>
+    <title>Autocarros de Braga — Versão Beta</title>
 
     <style is:global>
       @font-face {
@@ -104,6 +104,13 @@ const currentYear = new Date().getFullYear();
         gap: 20px;
       }
 
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
       .brand {
         display: flex;
         align-items: center;
@@ -115,6 +122,24 @@ const currentYear = new Date().getFullYear();
         height: 38px;
         width: auto;
         display: block;
+      }
+
+      .beta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: #5ec0f5;
+        background: rgba(2, 124, 183, 0.16);
+        border: 1px solid rgba(2, 124, 183, 0.45);
+        border-radius: 5px;
+        padding: 4px 7px;
+        white-space: nowrap;
+        user-select: none;
       }
 
       .desktop-nav {
@@ -340,7 +365,7 @@ const currentYear = new Date().getFullYear();
         border-color: var(--adb-blue-border);
       }
 
-      /* ── CONTEÚDO DE MANUTENÇÃO ──────────────────────────────────── */
+      /* ── CONTEÚDO PRINCIPAL (VERSÃO BETA PÚBLICA) ────────────────── */
       .maint-main {
         max-width: 1200px;
         width: 100%;
@@ -534,6 +559,13 @@ const currentYear = new Date().getFullYear();
         .header-inner {
           padding: 0 12px;
         }
+        .brand-wrap {
+          gap: 8px;
+        }
+        .beta-badge {
+          font-size: 9px;
+          padding: 3px 6px;
+        }
         .maint-main {
           padding: 20px 12px 44px;
         }
@@ -563,9 +595,12 @@ const currentYear = new Date().getFullYear();
     <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
     <header class="site-header">
       <div class="header-inner">
-        <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
-          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
-        </a>
+        <div class="brand-wrap">
+          <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+            <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          </a>
+          <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
+        </div>
 
         <nav class="desktop-nav" aria-label="Navegação principal">
           <div class="nav-item">
@@ -691,10 +726,10 @@ const currentYear = new Date().getFullYear();
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
     <main class="maint-main">
       <section class="maint-card">
-        <span class="maint-badge">Em atualização</span>
-        <h1>Página em Manutenção</h1>
+        <span class="maint-badge">Versão Beta Pública</span>
+        <h1>Autocarros de Braga</h1>
         <p>
-          Estamos a preparar novidades para esta secção. Entretanto, podes continuar a consultar os dados atualizados da rede de Braga nas páginas já disponíveis:
+          O novo portal dos Autocarros de Braga já está disponível em versão beta pública. Explora a rede urbana, acompanha os veículos alocados diariamente e consulta o nosso arquivo fotográfico.
         </p>
 
         <div class="maint-links">

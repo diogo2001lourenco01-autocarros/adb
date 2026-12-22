@@ -177,6 +177,13 @@ function formatPtDate(iso) {
         gap: 20px;
       }
 
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
       .brand {
         display: flex;
         align-items: center;
@@ -188,6 +195,24 @@ function formatPtDate(iso) {
         height: 38px;
         width: auto;
         display: block;
+      }
+
+      .beta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: #5ec0f5;
+        background: rgba(2, 124, 183, 0.16);
+        border: 1px solid rgba(2, 124, 183, 0.45);
+        border-radius: 5px;
+        padding: 4px 7px;
+        white-space: nowrap;
+        user-select: none;
       }
 
       .desktop-nav {
@@ -1174,6 +1199,13 @@ function formatPtDate(iso) {
         .header-inner {
           padding: 0 12px;
         }
+        .brand-wrap {
+          gap: 8px;
+        }
+        .beta-badge {
+          font-size: 9px;
+          padding: 3px 6px;
+        }
         .lista-main {
           padding: 20px 12px 44px;
         }
@@ -1269,9 +1301,12 @@ function formatPtDate(iso) {
     <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
     <header class="site-header">
       <div class="header-inner">
-        <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
-          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
-        </a>
+        <div class="brand-wrap">
+          <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+            <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          </a>
+          <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
+        </div>
 
         <nav class="desktop-nav" aria-label="Navegação principal">
           <div class="nav-item">
