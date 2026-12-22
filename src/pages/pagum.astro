@@ -803,12 +803,6 @@ const currentYear = new Date().getFullYear();
         cursor: pointer;
         transition: filter 0.15s ease;
       }
-      .lr-badge.is-wide {
-        width: auto;
-        padding: 0 8px;
-        font-size: 11px;
-        letter-spacing: 0.3px;
-      }
       .lr-badge:hover {
         filter: brightness(1.18);
       }
@@ -1805,7 +1799,7 @@ const currentYear = new Date().getFullYear();
       };
 
       // Linhas sem percurso definido no GTFS estático
-      const NO_ROUTE_LINES = new Set(['44', '122', '700', 'TUB', 'FS', 'FORA DE SERVIÇO']);
+      const NO_ROUTE_LINES = new Set(['44', '122', '700', 'TUB']);
       let toastTimer;
 
       function showLineToast(msg) {
@@ -1824,18 +1818,14 @@ const currentYear = new Date().getFullYear();
         }, 2500);
       }
 
-      function formatLineLabel(lineVal) {
-        const clean = String(lineVal ?? '').trim();
-        if (clean.toUpperCase() === 'FS') return 'FORA DE SERVIÇO';
-        return clean || '-';
+      function isNoLine(lineVal) {
+        const clean = String(lineVal ?? '').trim().toUpperCase();
+        return !clean || clean === '-' || clean === 'FS' || clean === 'NENHUM' || clean === 'NENHUMA';
       }
 
       function getLineBadgeClass(lineVal) {
         const clean = String(lineVal ?? '').trim().toUpperCase();
         if (clean === 'TUB') return 'term-especiais';
-        if (clean === 'FS' || clean === 'FORA DE SERVIÇO' || clean === 'FORA DE SERVICO') {
-          return 'term-especiais is-wide';
-        }
         const num = Number(clean);
         if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
         return 'term-atravessam';
@@ -1991,7 +1981,10 @@ const currentYear = new Date().getFullYear();
       // Intercetar clique no badge da linha se for especial (sem percurso)
       fields.linha?.addEventListener('click', (e) => {
         const lineVal = (fields.linha.dataset.line || '').trim().toUpperCase();
-        if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal)) {
+        if (isNoLine(lineVal)) {
+          return;
+        }
+        if (NO_ROUTE_LINES.has(lineVal)) {
           e.preventDefault();
           showLineToast('Percurso indisponível!');
         }
@@ -2039,15 +2032,13 @@ const currentYear = new Date().getFullYear();
         const matches = fotos
           .map((item, idx) => ({ item, idx }))
           .filter(({ item }) => {
-            const lineLabel = formatLineLabel(item.linha);
             const haystack = normalizeSearch([
               item.ref,
               item.veiculo,
               item.estado,
               item.modelo,
               item.matricula,
-              item.linha,
-              lineLabel,
+              isNoLine(item.linha) ? '' : item.linha,
               item.bandeira,
               item.local,
               item.observacoes,
@@ -2062,8 +2053,9 @@ const currentYear = new Date().getFullYear();
         } else {
           searchResults.innerHTML = matches.slice(0, 20).map(({ item, idx }) => {
             const fuelCls = getFuelClass(item.veiculo);
-            const lineCls = getLineBadgeClass(item.linha);
-            const lineLabel = formatLineLabel(item.linha);
+            const lineHtml = isNoLine(item.linha)
+              ? `<span style="font-size:12.5px;color:#fff;padding:0 4px;">-</span>`
+              : `<span class="lr-badge ${getLineBadgeClass(item.linha)}">${item.linha}</span>`;
             const statusHtml = buildStatusHTML(item.estado);
             const plateHtml = buildPlateHTML(item.matricula);
             return `
@@ -2074,7 +2066,7 @@ const currentYear = new Date().getFullYear();
                     <span class="bus-badge ${fuelCls}">${item.veiculo}</span>
                     ${statusHtml}
                     ${plateHtml}
-                    <span class="lr-badge ${lineCls}">${lineLabel}</span>
+                    ${lineHtml}
                     <span class="search-ref">${item.ref}</span>
                   </div>
                   <div class="search-meta-sub">${item.bandeira} · ${item.local}</div>
@@ -2121,14 +2113,15 @@ const currentYear = new Date().getFullYear();
         if (!fotos.length) return;
         const item = fotos[currentIndex];
         const fuelCls = getFuelClass(item.veiculo);
-        const lineCls = getLineBadgeClass(item.linha);
-        const lineLabel = formatLineLabel(item.linha);
+        const lineHtml = isNoLine(item.linha)
+          ? `<span>Linha -</span>`
+          : `<span>Linha <span class="lr-badge ${getLineBadgeClass(item.linha)}">${item.linha}</span></span>`;
         const statusHtml = buildStatusHTML(item.estado);
         const plateHtml = buildPlateHTML(item.matricula);
 
         if (lbImg) {
           lbImg.src = item.src;
-          lbImg.alt = `Veículo ${item.veiculo} — Linha ${lineLabel}`;
+          lbImg.alt = `Veículo ${item.veiculo} — ${isNoLine(item.linha) ? 'Sem linha' : 'Linha ' + item.linha}`;
         }
         if (lbCounter) lbCounter.textContent = `${currentIndex + 1} / ${fotos.length}`;
         if (lbCaption) {
@@ -2137,7 +2130,7 @@ const currentYear = new Date().getFullYear();
             (statusHtml ? statusHtml : '') +
             (plateHtml ? plateHtml : '') +
             `<span>·</span>` +
-            `<span>Linha <span class="lr-badge ${lineCls}">${lineLabel}</span></span>` +
+            lineHtml +
             `<span>· ${item.bandeira} · ${item.local}</span>`;
         }
         if (lbPrev) lbPrev.disabled = fotos.length <= 1;
@@ -2162,11 +2155,10 @@ const currentYear = new Date().getFullYear();
         currentIndex = (index + fotos.length) % fotos.length;
         const item = fotos[currentIndex];
         const lineVal = (item.linha || '-').trim();
-        const lineLabel = formatLineLabel(lineVal);
 
         if (imgEl) {
           imgEl.src = item.src;
-          imgEl.alt = `Veículo ${item.veiculo} — Linha ${lineLabel}`;
+          imgEl.alt = `Veículo ${item.veiculo} — ${isNoLine(lineVal) ? 'Sem linha' : 'Linha ' + lineVal}`;
         }
         const counterText = `${currentIndex + 1} / ${fotos.length}`;
         if (counterEl) counterEl.textContent = counterText;
@@ -2195,15 +2187,28 @@ const currentYear = new Date().getFullYear();
         }
 
         if (fields.linha) {
-          fields.linha.textContent = lineLabel;
-          fields.linha.className = `lr-badge ${getLineBadgeClass(lineVal)}`.trim();
-          fields.linha.dataset.line = lineVal;
-          if (!lineVal || lineVal === '-' || NO_ROUTE_LINES.has(lineVal.toUpperCase())) {
-            fields.linha.href = '#';
-            fields.linha.title = 'Percurso indisponível';
+          if (isNoLine(lineVal)) {
+            fields.linha.textContent = '-';
+            fields.linha.className = '';
+            fields.linha.style.color = '#fff';
+            fields.linha.style.textDecoration = 'none';
+            fields.linha.style.cursor = 'default';
+            fields.linha.dataset.line = '-';
+            fields.linha.removeAttribute('href');
+            fields.linha.removeAttribute('title');
           } else {
-            fields.linha.href = `/pagtres?linha=${encodeURIComponent(lineVal)}`;
-            fields.linha.title = `Ver percurso da linha ${lineLabel}`;
+            fields.linha.textContent = lineVal;
+            fields.linha.className = `lr-badge ${getLineBadgeClass(lineVal)}`.trim();
+            fields.linha.style.color = '';
+            fields.linha.style.cursor = '';
+            fields.linha.dataset.line = lineVal;
+            if (NO_ROUTE_LINES.has(lineVal.toUpperCase())) {
+              fields.linha.href = '#';
+              fields.linha.title = 'Percurso indisponível';
+            } else {
+              fields.linha.href = `/pagtres?linha=${encodeURIComponent(lineVal)}`;
+              fields.linha.title = `Ver percurso da linha ${lineVal}`;
+            }
           }
         }
 
