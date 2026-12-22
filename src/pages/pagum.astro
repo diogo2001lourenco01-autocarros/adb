@@ -1302,11 +1302,11 @@ const currentYear = new Date().getFullYear();
             </button>
           </div>
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/percursos" class="nav-link">Percursos</a>
-          <a href="/arquivo" class="nav-link active">Arquivo</a>
+          <a href="/pagtres" class="nav-link">Percursos</a>
+          <a href="/pagum" class="nav-link active">Arquivo</a>
         </nav>
 
-        <a href="/lista" class="header-cta">
+        <a href="/pagdois" class="header-cta">
           Lista do Dia
         </a>
 
@@ -1330,13 +1330,13 @@ const currentYear = new Date().getFullYear();
             <h4>Operação & Frota</h4>
             <ul class="mega-list">
               <li>
-                <a href="/lista">
+                <a href="/pagdois">
                   <span class="mega-link-title">Consultar Lista do Dia</span>
                   <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
                 </a>
               </li>
               <li>
-                <a href="/percursos">
+                <a href="/pagtres">
                   <span class="mega-link-title">Consultar Percursos</span>
                   <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
                 </a>
@@ -1348,7 +1348,7 @@ const currentYear = new Date().getFullYear();
             <h4>Comunidade & Memória</h4>
             <ul class="mega-list">
               <li>
-                <a href="/arquivo">
+                <a href="/pagum">
                   <span class="mega-link-title">Ver Arquivo Fotográfico</span>
                   <span class="mega-link-desc">Registos históricos e frota atual</span>
                 </a>
@@ -1395,9 +1395,9 @@ const currentYear = new Date().getFullYear();
     <div class="mobile-drawer" id="mobile-drawer">
       <div class="mobile-section">
         <div class="mobile-section-title">Funcionalidades</div>
-        <a href="/lista" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
-        <a href="/percursos" class="mobile-link">Consultar Percursos <span>→</span></a>
-        <a href="/arquivo" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
+        <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
+        <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
+        <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
       </div>
       <div class="mobile-section">
         <div class="mobile-section-title">Mais</div>
@@ -1521,7 +1521,7 @@ const currentYear = new Date().getFullYear();
 
             <div class="meta-row">
               <dt class="meta-label">Linha</dt>
-              <dd class="meta-val"><a href="/percursos" class="lr-badge" id="meta-linha" title="Ver percurso da linha">-</a></dd>
+              <dd class="meta-val"><a href="/pagtres" class="lr-badge" id="meta-linha" title="Ver percurso da linha">-</a></dd>
             </div>
 
             <div class="meta-row">
@@ -1647,9 +1647,9 @@ const currentYear = new Date().getFullYear();
         <div class="footer-col">
           <h4>Navegação</h4>
           <ul>
-            <li><a href="/lista">Consultar Lista do Dia</a></li>
-            <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
-            <li><a href="/percursos">Consultar Percursos</a></li>
+            <li><a href="/pagdois">Consultar Lista do Dia</a></li>
+            <li><a href="/pagum">Ver arquivo fotográfico</a></li>
+            <li><a href="/pagtres">Consultar Percursos</a></li>
           </ul>
         </div>
 
@@ -2108,7 +2108,7 @@ const currentYear = new Date().getFullYear();
             fields.linha.href = '#';
             fields.linha.title = 'Percurso indisponível';
           } else {
-            fields.linha.href = `/percursos?linha=${encodeURIComponent(lineVal)}`;
+            fields.linha.href = `/pagtres?linha=${encodeURIComponent(lineVal)}`;
             fields.linha.title = `Ver percurso da linha ${lineVal}`;
           }
         }
