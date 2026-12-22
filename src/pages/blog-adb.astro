@@ -177,6 +177,18 @@ const currentYear = new Date().getFullYear();
         color: #fff;
       }
 
+      .nav-svg {
+        height: 15px;
+        width: auto;
+        display: block;
+        opacity: 0.88;
+        transition: opacity 0.15s ease;
+      }
+      .nav-link:hover .nav-svg,
+      .nav-link.active .nav-svg {
+        opacity: 1;
+      }
+
       .chevron {
         transition: transform 0.2s ease;
       }
@@ -980,13 +992,19 @@ const currentYear = new Date().getFullYear();
             </button>
           </div>
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/pagtres" class="nav-link">Percursos</a>
-          <a href="/pagum" class="nav-link">Arquivo</a>
-          <a href="/blog-adb" class="nav-link active">Blog</a>
+          <a href="/pagtres" class="nav-link">
+            <img src="/static/images/percursos.svg" alt="Percursos" class="nav-svg" />
+          </a>
+          <a href="/pagum" class="nav-link">
+            <img src="/static/images/arquivo.svg" alt="Arquivo" class="nav-svg" />
+          </a>
+          <a href="/blog-adb" class="nav-link active">
+            <img src="/static/images/blogadb.svg" alt="Blog AdB" class="nav-svg" />
+          </a>
         </nav>
 
         <a href="/pagdois" class="header-cta">
-          Lista do Dia
+          <img src="/static/images/listadodia.svg" alt="Lista do Dia" class="nav-svg" style="height: 14px; opacity: 1;" />
         </a>
 
         <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
