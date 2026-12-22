@@ -307,6 +307,10 @@ const currentYear = new Date().getFullYear();
         flex-shrink: 0;
         border: 1px solid rgba(255, 255, 255, 0.2);
       }
+      .term-previstas-dot {
+        background-color: rgba(255, 255, 255, 0.18);
+        border: 1px dashed rgba(255, 255, 255, 0.45);
+      }
 
       .lines-grid {
         display: flex;
@@ -331,6 +335,16 @@ const currentYear = new Date().getFullYear();
       .line-chip.active {
         opacity: 1;
         filter: none;
+      }
+      /* Linhas previstas: sempre apagadas em ambas as vistas */
+      .line-chip.is-planned {
+        opacity: 0.28;
+        filter: brightness(0.68) saturate(0.75);
+        cursor: not-allowed;
+      }
+      .line-chip.is-planned:hover {
+        opacity: 0.34;
+        filter: brightness(0.72) saturate(0.75);
       }
 
       /* ── BADGES UNIFORMIZADOS (38PX x 24PX) ──────────────────────── */
@@ -363,6 +377,31 @@ const currentYear = new Date().getFullYear();
       .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
       .term-circulares { background-color: var(--term-circulares); }
       .term-especiais { background-color: #ffffff; color: #000000; border: none; }
+
+      /* Aviso temporário (Toast) para linhas sem percurso no GTFS */
+      .line-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #132333;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        letter-spacing: 0.3px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .line-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
 
       /* Split view: Detalhes/Espinha + Mapa */
       .route-workspace {
@@ -843,6 +882,14 @@ const currentYear = new Date().getFullYear();
       const GTFS_INDEX_URL = '/api/gtfs/routes.json';
       const GTFS_ROUTE_BASE = '/api/gtfs/routes';
 
+      // Linhas previstas (sem percurso no GTFS)
+      const PLANNED_LINES = [
+        { short_name: '100', long_name: 'Linha prevista', cls: 'term-raio', color: '#1f9d3a', planned: true },
+        { short_name: '101', long_name: 'Linha prevista', cls: 'term-raio', color: '#1f9d3a', planned: true },
+        { short_name: '940', long_name: 'Linha prevista', cls: 'term-circulares', color: '#00a3ad', planned: true },
+        { short_name: '941', long_name: 'Linha prevista', cls: 'term-circulares', color: '#00a3ad', planned: true },
+      ];
+
       // Grupos de terminais (mesma organização da Lista do Dia)
       const TERMINAL_GROUPS = [
         { name: 'Linhas Especiais', cls: 'term-especiais', color: '#ffffff', lines: [44, 122, 700] },
@@ -863,6 +910,26 @@ const currentYear = new Date().getFullYear();
           LINE_STYLE_MAP[String(num)] = { cls: g.cls, color: g.color };
         });
       });
+      PLANNED_LINES.forEach((p) => {
+        LINE_STYLE_MAP[String(p.short_name)] = { cls: p.cls, color: p.color };
+      });
+
+      let toastTimer;
+      function showLineToast(msg) {
+        let toast = document.getElementById('line-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'line-toast';
+          toast.className = 'line-toast';
+          document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2500);
+      }
 
       let allLines = [];
       let viewMode = 'zones'; // 'zones' ou 'order'
@@ -982,6 +1049,11 @@ const currentYear = new Date().getFullYear();
       function buildChipHTML(l) {
         const lineId = String(l.id || l.short_name);
         const m = getMeta(l.short_name);
+        if (l.planned) {
+          return `<button type="button" class="line-chip is-planned" data-planned="true" title="Percurso indisponível!" aria-label="Linha ${l.short_name} — Percurso indisponível!">
+            <span class="lr-badge ${m.cls}">${l.short_name}</span>
+          </button>`;
+        }
         const isActive = currentRoute && String(currentRoute.route_id || currentRoute.short_name) === lineId;
         return `<button type="button" class="line-chip${isActive ? ' active' : ''}" data-line="${lineId}" title="${l.long_name}">
           <span class="lr-badge ${m.cls}">${l.short_name}</span>
@@ -991,23 +1063,33 @@ const currentYear = new Date().getFullYear();
       function renderLinesGrid(filterText = '') {
         const wrap = document.getElementById('lines-grid-wrap');
         const q = filterText.trim().toLowerCase();
-        const filtered = allLines.filter((l) => {
+
+        const matchesFilter = (l) => {
           if (!q) return true;
           return (
             String(l.short_name).toLowerCase().includes(q) ||
-            String(l.long_name).toLowerCase().includes(q)
+            String(l.long_name || '').toLowerCase().includes(q)
           );
-        });
+        };
 
-        if (filtered.length === 0) {
+        const filteredActive = allLines.filter(matchesFilter);
+        const filteredPlanned = PLANNED_LINES.filter(matchesFilter);
+
+        if (filteredActive.length === 0 && filteredPlanned.length === 0) {
           wrap.innerHTML = '<div style="font-size:13px;color:var(--text-dim);text-align:center;padding:8px;">Sem resultados</div>';
           return;
         }
 
         if (viewMode === 'order') {
-          wrap.innerHTML = `<div class="lines-grid">${filtered.map(buildChipHTML).join('')}</div>`;
+          const combined = [...filteredActive, ...filteredPlanned].sort((a, b) => {
+            const na = Number(a.short_name);
+            const nb = Number(b.short_name);
+            if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+            return String(a.short_name).localeCompare(String(b.short_name), 'pt', { numeric: true });
+          });
+          wrap.innerHTML = `<div class="lines-grid">${combined.map(buildChipHTML).join('')}</div>`;
         } else {
-          const byId = new Map(filtered.map((l) => [String(l.short_name), l]));
+          const byId = new Map(filteredActive.map((l) => [String(l.short_name), l]));
           const sections = [];
           for (const group of TERMINAL_GROUPS) {
             const items = group.lines
@@ -1024,11 +1106,28 @@ const currentYear = new Date().getFullYear();
               </div>
             `);
           }
+
+          if (filteredPlanned.length > 0) {
+            sections.push(`
+              <div class="lines-group">
+                <div class="lines-group-header">
+                  <span class="terminal-dot term-previstas-dot"></span>
+                  <span>Linhas previstas</span>
+                </div>
+                <div class="lines-grid">${filteredPlanned.map(buildChipHTML).join('')}</div>
+              </div>
+            `);
+          }
+
           wrap.innerHTML = sections.join('');
         }
 
         wrap.querySelectorAll('.line-chip').forEach((btn) => {
           btn.addEventListener('click', () => {
+            if (btn.dataset.planned === 'true') {
+              showLineToast('Percurso indisponível!');
+              return;
+            }
             selectLine(btn.dataset.line);
             document.getElementById('lines-dropdown').removeAttribute('open');
           });
