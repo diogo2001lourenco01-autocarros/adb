@@ -1320,9 +1320,25 @@ const currentYear = new Date().getFullYear();
         return '';
       }
 
-      // Pasta real dos artigos em public/static/artigos
-      const ARTICLES_BASE = '/static/artigos';
-      const CSV_URL = `${ARTICLES_BASE}/Artigos%20Blog%20AdB.csv`;
+      // Tenta automaticamente os dois caminhos possíveis para a pasta de artigos
+      const POSSIBLE_BASES = ['/static/artigos', '/static/images/artigos'];
+      let ARTICLES_BASE = '/static/artigos';
+
+      async function fetchCsvWithFallback() {
+        for (const base of POSSIBLE_BASES) {
+          const url = `${base}/Artigos%20Blog%20AdB.csv`;
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              ARTICLES_BASE = base;
+              return await res.text();
+            }
+          } catch (_) {
+            // tenta o próximo caminho
+          }
+        }
+        throw new Error('Ficheiro não encontrado em /static/artigos nem em /static/images/artigos');
+      }
 
       let articles = [];
       let activeCategory = 'Todas';
@@ -1534,9 +1550,8 @@ const currentYear = new Date().getFullYear();
 
       async function loadArticles() {
         try {
-          const res = await fetch(CSV_URL);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const raw = (await res.text()).replace(/^\uFEFF/, '');
+          const rawText = await fetchCsvWithFallback();
+          const raw = rawText.replace(/^\uFEFF/, '');
           const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
           if (lines.length < 2) throw new Error('CSV vazio');
 
