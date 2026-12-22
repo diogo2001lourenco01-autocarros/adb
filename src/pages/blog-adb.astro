@@ -569,6 +569,15 @@ const currentYear = new Date().getFullYear();
         color: var(--text-muted);
       }
 
+      .card-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 6px;
+      }
+
       .read-more {
         display: inline-flex;
         align-items: center;
@@ -576,7 +585,14 @@ const currentYear = new Date().getFullYear();
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 13px;
         color: var(--adb-blue-light);
-        margin-top: 4px;
+      }
+
+      /* Referência discreta (igual ao Ref do Arquivo) */
+      .article-ref {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.3px;
       }
 
       /* ── GRELHA DE ARTIGOS ───────────────────────────────────────── */
@@ -623,7 +639,7 @@ const currentYear = new Date().getFullYear();
       }
 
       .card-body {
-        padding: 18px 20px 20px;
+        padding: 18px 20px 18px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -641,7 +657,6 @@ const currentYear = new Date().getFullYear();
         font-size: 13.5px;
         line-height: 1.5;
         color: var(--text-muted);
-        flex: 1;
       }
 
       .empty-state {
@@ -653,89 +668,48 @@ const currentYear = new Date().getFullYear();
         color: var(--text-muted);
       }
 
-      /* ── LEITOR DO ARTIGO (MODAL ESTILO JORNAL) ──────────────────── */
-      .reader-modal {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 600;
-        background: rgba(5, 10, 16, 0.88);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      .reader-modal.open {
-        display: flex;
-        animation: fadeIn 0.16s ease-out;
-      }
-      @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
+      /* ── PÁGINA DE LEITURA DO ARTIGO (SEM MODAL) ─────────────────── */
+      .article-view {
+        max-width: 860px;
+        margin: 0 auto;
       }
 
-      .reader-box {
-        width: 100%;
-        max-width: 820px;
-        max-height: 92vh;
+      .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         background: var(--bg-surface);
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 16px;
-        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      .reader-topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 12px 20px;
-        background: rgba(9, 18, 26, 0.7);
-        border-bottom: 1px solid var(--border-subtle);
-      }
-
-      .reader-close {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: #fff;
-        font-size: 20px;
-        line-height: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        padding: 8px 15px;
+        border-radius: 9px;
         cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
+        margin-bottom: 18px;
+        transition: all 0.15s ease;
       }
-      .reader-close:hover {
-        background: var(--adb-blue);
-        border-color: var(--adb-blue-light);
-      }
-
-      .reader-scroll {
-        overflow-y: auto;
-        flex: 1;
-      }
-      .reader-scroll::-webkit-scrollbar { width: 6px; }
-      .reader-scroll::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.18);
-        border-radius: 4px;
+      .back-btn:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+        color: #fff;
       }
 
-      /* Capa do artigo dentro do leitor */
-      .reader-cover {
+      .article-page-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 20px 54px rgba(0, 0, 0, 0.4);
+      }
+
+      .article-page-cover {
         width: 100%;
         aspect-ratio: 16 / 9;
         background: var(--bg-deep);
         overflow: hidden;
       }
-      .reader-cover img {
+      .article-page-cover img {
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -743,63 +717,78 @@ const currentYear = new Date().getFullYear();
         display: block;
       }
 
-      .reader-content-wrap {
-        padding: 28px 34px 36px;
+      .article-page-content {
+        padding: 32px 40px 34px;
       }
 
-      .reader-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 30px;
-        line-height: 1.18;
-        color: #fff;
-        margin-bottom: 12px;
-      }
-
-      .reader-meta {
+      .article-page-meta {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
-        padding-bottom: 18px;
+        margin-bottom: 14px;
+      }
+
+      .article-page-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 32px;
+        line-height: 1.18;
+        color: #fff;
         margin-bottom: 22px;
+        padding-bottom: 18px;
         border-bottom: 1px solid var(--border-subtle);
       }
 
-      .reader-body {
-        font-size: 16px;
-        line-height: 1.72;
+      .article-page-body {
+        font-size: 16.5px;
+        line-height: 1.75;
         color: rgba(255, 255, 255, 0.88);
       }
-      .reader-body p {
+      .article-page-body p {
         margin-bottom: 16px;
       }
-      .reader-body h2,
-      .reader-body h3 {
+      .article-page-body h2,
+      .article-page-body h3 {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         color: #fff;
         margin: 24px 0 10px;
         line-height: 1.25;
       }
-      .reader-body h2 { font-size: 22px; }
-      .reader-body h3 { font-size: 18px; color: var(--adb-blue-light); }
-      .reader-body ul,
-      .reader-body ol {
+      .article-page-body h2 { font-size: 22px; }
+      .article-page-body h3 { font-size: 18px; color: var(--adb-blue-light); }
+      .article-page-body ul,
+      .article-page-body ol {
         margin: 0 0 16px 22px;
       }
-      .reader-body li {
+      .article-page-body li {
         margin-bottom: 6px;
       }
-      .reader-body img {
+      .article-page-body img {
         max-width: 100%;
         height: auto;
         border-radius: 10px;
-        margin: 14px 0;
+        margin: 16px 0;
         display: block;
       }
-      .reader-body a {
+      .article-page-body a {
         color: var(--adb-blue-light);
         text-decoration: underline;
         text-underline-offset: 2px;
+      }
+
+      /* Rodapé discreto dentro do artigo (com o Ref) */
+      .article-page-footer {
+        margin-top: 28px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
       }
 
       /* ── RODAPÉ ──────────────────────────────────────────────────── */
@@ -941,14 +930,14 @@ const currentYear = new Date().getFullYear();
         .articles-grid {
           grid-template-columns: 1fr;
         }
-        .reader-modal {
-          padding: 10px;
+        .article-page-content {
+          padding: 22px 18px 26px;
         }
-        .reader-content-wrap {
-          padding: 20px 18px 26px;
+        .article-page-title {
+          font-size: 24px;
         }
-        .reader-title {
-          font-size: 23px;
+        .article-page-body {
+          font-size: 15.5px;
         }
         .footer-inner {
           grid-template-columns: 1fr;
@@ -1098,58 +1087,64 @@ const currentYear = new Date().getFullYear();
 
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
     <main class="blog-main">
-      <div class="blog-head">
-        <div>
-          <h1 class="blog-title">Blog <span>AdB</span></h1>
-          <p>Artigos, novidades e investigação sobre os transportes urbanos de Braga.</p>
+      <!-- VISTA: LISTA DE ARTIGOS -->
+      <div id="blog-list-view">
+        <div class="blog-head">
+          <div>
+            <h1 class="blog-title">Blog <span>AdB</span></h1>
+            <p>Artigos, novidades e investigação sobre os transportes urbanos de Braga.</p>
+          </div>
         </div>
-      </div>
 
-      <div class="blog-toolbar" id="blog-toolbar" style="display:none">
-        <div class="category-filters" id="category-filters"></div>
+        <div class="blog-toolbar" id="blog-toolbar" style="display:none">
+          <div class="category-filters" id="category-filters"></div>
 
-        <div class="blog-search-box">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="blog-search-icon">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="search" id="blog-search" placeholder="Pesquisar artigos..." autocomplete="off" />
+          <div class="blog-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="blog-search-icon">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="blog-search" placeholder="Pesquisar artigos..." autocomplete="off" />
+          </div>
         </div>
+
+        <div class="empty-state" id="empty-state">
+          <p>A carregar artigos...</p>
+        </div>
+
+        <div id="hero-container"></div>
+        <div class="articles-grid" id="articles-grid"></div>
       </div>
 
-      <div class="empty-state" id="empty-state">
-        <p>A carregar artigos...</p>
-      </div>
+      <!-- VISTA: PÁGINA DO ARTIGO (SEM MODAL) -->
+      <div id="article-view" class="article-view" style="display:none">
+        <button type="button" class="back-btn" id="btn-back">
+          ← Voltar ao Blog
+        </button>
 
-      <div id="hero-container"></div>
-      <div class="articles-grid" id="articles-grid"></div>
+        <article class="article-page-card">
+          <div class="article-page-cover">
+            <img id="page-cover-img" src="" alt="" />
+          </div>
+
+          <div class="article-page-content">
+            <div class="article-page-meta">
+              <span class="cat-badge" id="page-category">—</span>
+              <span class="article-date" id="page-date"></span>
+            </div>
+
+            <h1 class="article-page-title" id="page-title"></h1>
+
+            <div class="article-page-body" id="page-body"></div>
+
+            <div class="article-page-footer">
+              <span>Autocarros de Braga</span>
+              <span class="article-ref" id="page-ref">Ref: —</span>
+            </div>
+          </div>
+        </article>
+      </div>
     </main>
-
-    <!-- ── MODAL LEITOR DO ARTIGO ────────────────────────────────── -->
-    <div class="reader-modal" id="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-title">
-      <div class="reader-box">
-        <div class="reader-topbar">
-          <span class="cat-badge" id="reader-category">—</span>
-          <button type="button" class="reader-close" id="reader-close" aria-label="Fechar artigo">×</button>
-        </div>
-
-        <div class="reader-scroll" id="reader-scroll">
-          <div class="reader-cover">
-            <img id="reader-cover-img" src="" alt="" />
-          </div>
-
-          <div class="reader-content-wrap">
-            <h2 class="reader-title" id="reader-title"></h2>
-            <div class="reader-meta">
-              <span class="article-date" id="reader-date"></span>
-            </div>
-            <div class="reader-body" id="reader-body">
-              <p>A carregar conteúdo...</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
     <footer class="site-footer">
@@ -1236,7 +1231,14 @@ const currentYear = new Date().getFullYear();
         setMobileOpen(!mobileDrawer.classList.contains('open'));
       });
 
-      // ── UTILITÁRIOS DE CSV & FORMATAÇÃO ───────────────────────────
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          setMegaOpen(false);
+          setMobileOpen(false);
+        }
+      });
+
+      // ── UTILITÁRIOS ───────────────────────────────────────────────
       function normalizeKey(str = '') {
         return String(str)
           .replace(/^\uFEFF/, '')
@@ -1251,6 +1253,15 @@ const currentYear = new Date().getFullYear();
           .toLowerCase()
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '');
+      }
+
+      function slugify(str = '') {
+        return String(str)
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
       }
 
       function parseCSVLine(line, delimiter) {
@@ -1309,13 +1320,16 @@ const currentYear = new Date().getFullYear();
         return '';
       }
 
-      const ARTICLES_BASE = '/static/images/artigos';
+      // Pasta real dos artigos em public/static/artigos
+      const ARTICLES_BASE = '/static/artigos';
       const CSV_URL = `${ARTICLES_BASE}/Artigos%20Blog%20AdB.csv`;
 
       let articles = [];
       let activeCategory = 'Todas';
       let searchQuery = '';
 
+      const listView = document.getElementById('blog-list-view');
+      const articleView = document.getElementById('article-view');
       const emptyEl = document.getElementById('empty-state');
       const toolbarEl = document.getElementById('blog-toolbar');
       const catFiltersEl = document.getElementById('category-filters');
@@ -1323,14 +1337,13 @@ const currentYear = new Date().getFullYear();
       const heroContainer = document.getElementById('hero-container');
       const gridContainer = document.getElementById('articles-grid');
 
-      const readerModal = document.getElementById('reader-modal');
-      const readerClose = document.getElementById('reader-close');
-      const readerScroll = document.getElementById('reader-scroll');
-      const readerCat = document.getElementById('reader-category');
-      const readerCoverImg = document.getElementById('reader-cover-img');
-      const readerTitle = document.getElementById('reader-title');
-      const readerDate = document.getElementById('reader-date');
-      const readerBody = document.getElementById('reader-body');
+      const btnBack = document.getElementById('btn-back');
+      const pageCoverImg = document.getElementById('page-cover-img');
+      const pageCat = document.getElementById('page-category');
+      const pageDate = document.getElementById('page-date');
+      const pageTitle = document.getElementById('page-title');
+      const pageBody = document.getElementById('page-body');
+      const pageRef = document.getElementById('page-ref');
 
       function resolveAsset(filename, fallback) {
         const clean = (filename || '').trim();
@@ -1339,6 +1352,39 @@ const currentYear = new Date().getFullYear();
           return clean;
         }
         return `${ARTICLES_BASE}/${clean}`;
+      }
+
+      // Extrai o título (1ª linha/parágrafo) e o corpo restante de um HTML
+      function extractTitleAndBody(rawHtml, fallbackTitle) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(rawHtml, 'text/html');
+
+        // Corrige caminhos relativos de imagens dentro do artigo
+        doc.querySelectorAll('img').forEach((img) => {
+          const src = img.getAttribute('src') || '';
+          if (src && !src.startsWith('http') && !src.startsWith('/')) {
+            img.setAttribute('src', `${ARTICLES_BASE}/${src}`);
+          }
+        });
+
+        let title = fallbackTitle;
+        const firstEl = doc.body.querySelector('h1, h2, h3, p');
+        if (firstEl && firstEl.textContent.trim()) {
+          title = firstEl.textContent.trim();
+          firstEl.remove();
+        }
+
+        const bodyHtml = doc.body.innerHTML.trim();
+
+        // Excerto curto a partir do primeiro parágrafo restante
+        const tempDoc = parser.parseFromString(bodyHtml, 'text/html');
+        const firstP = tempDoc.body.querySelector('p');
+        let excerpt = firstP ? firstP.textContent.trim() : '';
+        if (excerpt.length > 170) {
+          excerpt = excerpt.slice(0, 167).trimEnd() + '...';
+        }
+
+        return { title, bodyHtml, excerpt };
       }
 
       function renderCategories() {
@@ -1384,7 +1430,7 @@ const currentYear = new Date().getFullYear();
         const heroCatCls = getCategoryClass(hero.categoria);
 
         heroContainer.innerHTML = `
-          <article class="hero-article" data-id="${hero.id}" tabindex="0" role="button" aria-label="Ler artigo: ${hero.titulo}">
+          <article class="hero-article" data-slug="${hero.slug}" tabindex="0" role="button" aria-label="Ler artigo: ${hero.titulo}">
             <div class="hero-cover-wrap">
               <img src="${hero.capa}" alt="${hero.titulo}" loading="eager" />
             </div>
@@ -1395,7 +1441,10 @@ const currentYear = new Date().getFullYear();
               </div>
               <h2 class="hero-title">${hero.titulo}</h2>
               ${hero.resumo ? `<p class="hero-excerpt">${hero.resumo}</p>` : ''}
-              <span class="read-more">Ler artigo →</span>
+              <div class="card-footer-row">
+                <span class="read-more">Ler artigo →</span>
+                <span class="article-ref">${hero.id}</span>
+              </div>
             </div>
           </article>
         `;
@@ -1403,7 +1452,7 @@ const currentYear = new Date().getFullYear();
         gridContainer.innerHTML = rest.map((a) => {
           const catCls = getCategoryClass(a.categoria);
           return `
-            <article class="article-card" data-id="${a.id}" tabindex="0" role="button" aria-label="Ler artigo: ${a.titulo}">
+            <article class="article-card" data-slug="${a.slug}" tabindex="0" role="button" aria-label="Ler artigo: ${a.titulo}">
               <div class="card-cover-wrap">
                 <img src="${a.capa}" alt="${a.titulo}" loading="lazy" />
               </div>
@@ -1414,14 +1463,17 @@ const currentYear = new Date().getFullYear();
                 </div>
                 <h3 class="card-title">${a.titulo}</h3>
                 ${a.resumo ? `<p class="card-excerpt">${a.resumo}</p>` : ''}
-                <span class="read-more">Ler artigo →</span>
+                <div class="card-footer-row">
+                  <span class="read-more">Ler artigo →</span>
+                  <span class="article-ref">${a.id}</span>
+                </div>
               </div>
             </article>
           `;
         }).join('');
 
-        document.querySelectorAll('[data-id]').forEach((el) => {
-          const open = () => openArticle(el.dataset.id);
+        document.querySelectorAll('[data-slug]').forEach((el) => {
+          const open = () => openArticle(el.dataset.slug, true);
           el.addEventListener('click', open);
           el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -1432,73 +1484,52 @@ const currentYear = new Date().getFullYear();
         });
       }
 
-      async function openArticle(id) {
-        const art = articles.find((a) => a.id === id);
+      function openArticle(slugOrId, pushHistory = true) {
+        const art = articles.find((a) => a.slug === slugOrId || a.id === slugOrId);
         if (!art) return;
 
-        readerCat.textContent = art.categoria || 'Artigo';
-        readerCat.className = `cat-badge ${getCategoryClass(art.categoria)}`.trim();
-        readerCoverImg.src = art.capa;
-        readerCoverImg.alt = art.titulo;
-        readerTitle.textContent = art.titulo;
-        readerDate.textContent = art.data || '';
-        readerBody.innerHTML = '<p>A carregar artigo...</p>';
-        readerScroll.scrollTop = 0;
+        pageCoverImg.src = art.capa;
+        pageCoverImg.alt = art.titulo;
+        pageCat.textContent = art.categoria || 'Artigo';
+        pageCat.className = `cat-badge ${getCategoryClass(art.categoria)}`.trim();
+        pageDate.textContent = art.data || '';
+        pageTitle.textContent = art.titulo;
+        pageBody.innerHTML = art.bodyHtml || `<p>${art.resumo || ''}</p>`;
+        pageRef.textContent = `Ref: ${art.id}`;
 
-        readerModal.classList.add('open');
-        document.body.style.overflow = 'hidden';
-        window.history.replaceState({}, '', `?artigo=${encodeURIComponent(art.id)}`);
+        document.title = `${art.titulo} — Blog AdB`;
+        listView.style.display = 'none';
+        articleView.style.display = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        try {
-          const htmlUrl = art.ficheiroHtml;
-          const res = await fetch(htmlUrl);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const rawHtml = await res.text();
-
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(rawHtml, 'text/html');
-
-          // Ajusta caminhos relativos de imagens dentro do artigo
-          doc.querySelectorAll('img').forEach((img) => {
-            const src = img.getAttribute('src') || '';
-            if (src && !src.startsWith('http') && !src.startsWith('/')) {
-              img.setAttribute('src', `${ARTICLES_BASE}/${src}`);
-            }
-          });
-
-          const content = doc.body && doc.body.innerHTML.trim() ? doc.body.innerHTML : rawHtml;
-          readerBody.innerHTML = content;
-        } catch (err) {
-          console.error('Erro ao carregar artigo HTML:', err);
-          readerBody.innerHTML = `<p>${art.resumo || 'Não foi possível carregar o texto completo deste artigo.'}</p>`;
+        if (pushHistory) {
+          window.history.pushState({ slug: art.slug }, '', `?artigo=${encodeURIComponent(art.slug)}`);
         }
       }
 
-      function closeArticle() {
-        readerModal.classList.remove('open');
-        document.body.style.overflow = '';
-        window.history.replaceState({}, '', window.location.pathname);
+      function showListView(pushHistory = true) {
+        articleView.style.display = 'none';
+        listView.style.display = '';
+        document.title = 'Blog AdB — Autocarros de Braga';
+        if (pushHistory) {
+          window.history.pushState({}, '', window.location.pathname);
+        }
       }
 
-      readerClose?.addEventListener('click', closeArticle);
-      readerModal?.addEventListener('click', (e) => {
-        if (e.target === readerModal) closeArticle();
+      btnBack?.addEventListener('click', () => showListView(true));
+
+      window.addEventListener('popstate', () => {
+        const urlArt = new URLSearchParams(window.location.search).get('artigo');
+        if (urlArt) {
+          openArticle(urlArt, false);
+        } else {
+          showListView(false);
+        }
       });
 
       searchInput?.addEventListener('input', () => {
         searchQuery = searchInput.value;
         renderArticles();
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (readerModal?.classList.contains('open')) {
-            closeArticle();
-          } else {
-            setMegaOpen(false);
-            setMobileOpen(false);
-          }
-        }
       });
 
       async function loadArticles() {
@@ -1512,6 +1543,7 @@ const currentYear = new Date().getFullYear();
           const delimiter = lines[0].includes(';') ? ';' : ',';
           const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
 
+          const rawItems = [];
           for (let i = 1; i < lines.length; i++) {
             const cols = parseCSVLine(lines[i], delimiter);
             const row = {};
@@ -1522,24 +1554,60 @@ const currentYear = new Date().getFullYear();
             const id = row['id'] || row['ref'] || row['codigo'] || row['ficheiro'] || '';
             if (!id) continue;
 
-            const titulo = row['titulo'] || row['title'] || id;
             const categoria = row['categoria'] || row['tema'] || row['category'] || 'Artigo';
             const data = formatDateSlashes(row['data'] || row['datapublicacao'] || row['date'] || '');
-            const resumo = row['resumo'] || row['subtitulo'] || row['descricao'] || row['lead'] || '';
+            const resumoCsv = row['resumo'] || row['subtitulo'] || row['descricao'] || row['lead'] || '';
+            const tituloCsv = row['titulo'] || row['title'] || id;
 
             const imgCol = row['imagem'] || row['imagemcapa'] || row['capa'] || row['img'] || `${id}-img01.jpg`;
             const htmlCol = row['html'] || row['texto'] || row['artigo'] || row['ficheiro'] || `${id}.html`;
 
-            articles.push({
+            rawItems.push({
               id,
-              titulo,
+              tituloCsv,
               categoria,
               data,
-              resumo,
+              resumoCsv,
               capa: resolveAsset(imgCol, `${ARTICLES_BASE}/${id}-img01.jpg`),
-              ficheiroHtml: resolveAsset(htmlCol.endsWith('.html') ? htmlCol : `${htmlCol}.html`, `${ARTICLES_BASE}/${id}.html`),
+              ficheiroHtml: resolveAsset(
+                htmlCol.endsWith('.html') ? htmlCol : `${htmlCol}.html`,
+                `${ARTICLES_BASE}/${id}.html`
+              ),
             });
           }
+
+          // Carrega o HTML de cada artigo para extrair o título da 1ª linha e o excerto
+          articles = await Promise.all(
+            rawItems.map(async (item) => {
+              let titulo = item.tituloCsv;
+              let bodyHtml = '';
+              let resumo = item.resumoCsv;
+
+              try {
+                const htmlRes = await fetch(item.ficheiroHtml);
+                if (htmlRes.ok) {
+                  const htmlText = await htmlRes.text();
+                  const parsed = extractTitleAndBody(htmlText, item.tituloCsv);
+                  titulo = parsed.title;
+                  bodyHtml = parsed.bodyHtml;
+                  if (!resumo) resumo = parsed.excerpt;
+                }
+              } catch (err) {
+                console.warn(`Não foi possível carregar ${item.ficheiroHtml}:`, err);
+              }
+
+              return {
+                id: item.id,
+                slug: slugify(titulo) || slugify(item.id),
+                titulo,
+                categoria: item.categoria,
+                data: item.data,
+                resumo,
+                capa: item.capa,
+                bodyHtml,
+              };
+            })
+          );
 
           // Ordenar do mais recente para o mais antigo (ou por ID decrescente)
           articles.sort((a, b) => {
@@ -1554,8 +1622,8 @@ const currentYear = new Date().getFullYear();
             renderArticles();
 
             const urlArt = new URLSearchParams(window.location.search).get('artigo');
-            if (urlArt && articles.some((a) => a.id === urlArt)) {
-              openArticle(urlArt);
+            if (urlArt) {
+              openArticle(urlArt, false);
             }
           } else {
             emptyEl.innerHTML = '<p>Nenhum artigo encontrado em <code>Artigos Blog AdB.csv</code>.</p>';
