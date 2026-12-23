@@ -10,7 +10,7 @@ const currentYear = new Date().getFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Blog AdB — Autocarros de Braga</title>
+    <title>Radar AdB — Autocarros de Braga</title>
 
     <style is:global>
       @font-face {
@@ -368,7 +368,7 @@ const currentYear = new Date().getFullYear();
         border-color: var(--adb-blue-border);
       }
 
-      /* ── BLOG ADB (ESTILO JORNAL ONLINE) ─────────────────────────── */
+      /* ── RADAR ADB (ESTILO JORNAL ONLINE) ────────────────────────── */
       .blog-main {
         max-width: 1200px;
         width: 100%;
@@ -388,7 +388,7 @@ const currentYear = new Date().getFullYear();
         padding-bottom: 16px;
       }
 
-      /* Título com blogadb.svg nas mesmas proporções das outras páginas */
+      /* Título com radaradb.svg nas mesmas proporções das outras páginas */
       .blog-title-group {
         display: flex;
         align-items: center;
@@ -501,6 +501,27 @@ const currentYear = new Date().getFullYear();
       .cat-badge.cat-novidades { background: #d62828; }
       .cat-badge.cat-institucional { background: #00a3ad; }
 
+      /* Meta em pilha: (Logo SVG + Badge Categoria) -> Data em baixo */
+      .article-meta-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .article-brand-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .article-brand-svg {
+        height: 15px;
+        width: auto;
+        display: block;
+      }
+
       /* ── ARTIGO EM DESTAQUE (CAPA ESTILO JORNAL ONLINE) ──────────── */
       .hero-article {
         display: grid;
@@ -545,13 +566,6 @@ const currentYear = new Date().getFullYear();
         flex-direction: column;
         justify-content: center;
         gap: 14px;
-      }
-
-      .article-meta-row {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
       }
 
       .article-date {
@@ -726,10 +740,6 @@ const currentYear = new Date().getFullYear();
       }
 
       .article-page-meta {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
         margin-bottom: 14px;
       }
 
@@ -985,7 +995,7 @@ const currentYear = new Date().getFullYear();
           <a href="/mapa" class="nav-link">Mapa</a>
           <a href="/pagtres" class="nav-link">Percursos</a>
           <a href="/pagum" class="nav-link">Arquivo</a>
-          <a href="/blog-adb" class="nav-link active">Blog</a>
+          <a href="/radar-adb" class="nav-link active">Radar</a>
         </nav>
 
         <a href="/pagdois" class="header-cta">
@@ -1036,8 +1046,8 @@ const currentYear = new Date().getFullYear();
                 </a>
               </li>
               <li>
-                <a href="/blog-adb">
-                  <span class="mega-link-title">Ler Blog AdB</span>
+                <a href="/radar-adb">
+                  <span class="mega-link-title">Ler Radar AdB</span>
                   <span class="mega-link-desc">Artigos, novidades e história da rede</span>
                 </a>
               </li>
@@ -1080,7 +1090,7 @@ const currentYear = new Date().getFullYear();
         <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
         <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
-        <a href="/blog-adb" class="mobile-link">Blog AdB <span>→</span></a>
+        <a href="/radar-adb" class="mobile-link">Radar AdB <span>→</span></a>
       </div>
       <div class="mobile-section">
         <div class="mobile-section-title">Mais</div>
@@ -1096,7 +1106,7 @@ const currentYear = new Date().getFullYear();
         <div class="blog-head">
           <div>
             <h1 class="blog-title-group">
-              <img src="/static/images/blogadb.svg" alt="Blog AdB" class="blog-title-svg" />
+              <img src="/static/images/radaradb.svg" alt="Radar AdB" class="blog-title-svg" />
             </h1>
             <p>Artigos, novidades e investigação sobre os transportes urbanos de Braga.</p>
           </div>
@@ -1125,7 +1135,7 @@ const currentYear = new Date().getFullYear();
       <!-- VISTA: PÁGINA DO ARTIGO (SEM MODAL) -->
       <div id="article-view" class="article-view" style="display:none">
         <button type="button" class="back-btn" id="btn-back">
-          ← Voltar ao Blog
+          ← Voltar ao Radar
         </button>
 
         <article class="article-page-card">
@@ -1134,8 +1144,11 @@ const currentYear = new Date().getFullYear();
           </div>
 
           <div class="article-page-content">
-            <div class="article-page-meta">
-              <span class="cat-badge" id="page-category">—</span>
+            <div class="article-page-meta article-meta-stack">
+              <div class="article-brand-row">
+                <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                <span class="cat-badge" id="page-category">—</span>
+              </div>
               <span class="article-date" id="page-date"></span>
             </div>
 
@@ -1169,7 +1182,7 @@ const currentYear = new Date().getFullYear();
             <li><a href="/pagdois">Consultar Lista do Dia</a></li>
             <li><a href="/pagum">Ver arquivo fotográfico</a></li>
             <li><a href="/pagtres">Consultar Percursos</a></li>
-            <li><a href="/blog-adb">Ler Blog AdB</a></li>
+            <li><a href="/radar-adb">Ler Radar AdB</a></li>
           </ul>
         </div>
 
@@ -1476,8 +1489,11 @@ const currentYear = new Date().getFullYear();
               <img src="${hero.capa}" alt="${hero.titulo}" loading="eager" onerror="handleImgError(this, '${hero.id}')" />
             </div>
             <div class="hero-body">
-              <div class="article-meta-row">
-                <span class="cat-badge ${heroCatCls}">${hero.categoria || 'Artigo'}</span>
+              <div class="article-meta-stack">
+                <div class="article-brand-row">
+                  <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                  <span class="cat-badge ${heroCatCls}">${hero.categoria || 'Artigo'}</span>
+                </div>
                 ${hero.data ? `<span class="article-date">${hero.data}</span>` : ''}
               </div>
               <h2 class="hero-title">${hero.titulo}</h2>
@@ -1498,8 +1514,11 @@ const currentYear = new Date().getFullYear();
                 <img src="${a.capa}" alt="${a.titulo}" loading="lazy" onerror="handleImgError(this, '${a.id}')" />
               </div>
               <div class="card-body">
-                <div class="article-meta-row">
-                  <span class="cat-badge ${catCls}">${a.categoria || 'Artigo'}</span>
+                <div class="article-meta-stack">
+                  <div class="article-brand-row">
+                    <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                    <span class="cat-badge ${catCls}">${a.categoria || 'Artigo'}</span>
+                  </div>
                   ${a.data ? `<span class="article-date">${a.data}</span>` : ''}
                 </div>
                 <h3 class="card-title">${a.titulo}</h3>
@@ -1540,7 +1559,7 @@ const currentYear = new Date().getFullYear();
         pageBody.innerHTML = art.bodyHtml || `<p>${art.resumo || ''}</p>`;
         pageRef.textContent = `Ref: ${art.id}`;
 
-        document.title = `${art.titulo} — Blog AdB`;
+        document.title = `${art.titulo} — Radar AdB`;
         listView.style.display = 'none';
         articleView.style.display = '';
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1553,7 +1572,7 @@ const currentYear = new Date().getFullYear();
       function showListView(pushHistory = true) {
         articleView.style.display = 'none';
         listView.style.display = '';
-        document.title = 'Blog AdB — Autocarros de Braga';
+        document.title = 'Radar AdB — Autocarros de Braga';
         if (pushHistory) {
           window.history.pushState({}, '', window.location.pathname);
         }
