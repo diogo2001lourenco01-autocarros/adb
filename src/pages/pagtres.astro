@@ -146,6 +146,17 @@ const currentYear = new Date().getFullYear();
         border-color: var(--adb-blue-border);
         color: #fff;
       }
+      .nav-svg {
+        height: 15px;
+        width: auto;
+        display: block;
+        opacity: 0.88;
+        transition: opacity 0.15s ease;
+      }
+      .nav-link:hover .nav-svg,
+      .nav-link.active .nav-svg {
+        opacity: 1;
+      }
       .header-cta {
         display: inline-flex;
         align-items: center;
@@ -156,6 +167,11 @@ const currentYear = new Date().getFullYear();
         font-size: 13px;
         padding: 9px 16px;
         border-radius: 9px;
+        transition: filter 0.15s, transform 0.15s;
+      }
+      .header-cta:hover {
+        filter: brightness(1.12);
+        transform: translateY(-1px);
       }
 
       /* ── LAYOUT PRINCIPAL (ESPAÇAMENTO IGUAL AO ARQUIVO) ────────── */
@@ -751,10 +767,19 @@ const currentYear = new Date().getFullYear();
         </div>
         <nav class="desktop-nav">
           <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/pagtres" class="nav-link active">Percursos</a>
-          <a href="/pagum" class="nav-link">Arquivo</a>
+          <a href="/pagtres" class="nav-link active">
+            <img src="/static/images/percursos.svg" alt="Percursos" class="nav-svg" />
+          </a>
+          <a href="/pagum" class="nav-link">
+            <img src="/static/images/arquivo.svg" alt="Arquivo" class="nav-svg" />
+          </a>
+          <a href="/blog-adb" class="nav-link">
+            <img src="/static/images/blogadb.svg" alt="Blog AdB" class="nav-svg" />
+          </a>
         </nav>
-        <a href="/pagdois" class="header-cta">Lista do Dia</a>
+        <a href="/pagdois" class="header-cta">
+          <img src="/static/images/listadodia.svg" alt="Lista do Dia" class="nav-svg" style="height: 14px; opacity: 1;" />
+        </a>
       </div>
     </header>
 
@@ -850,6 +875,7 @@ const currentYear = new Date().getFullYear();
             <li><a href="/pagdois">Consultar Lista do Dia</a></li>
             <li><a href="/pagum">Ver arquivo fotográfico</a></li>
             <li><a href="/pagtres">Consultar Percursos</a></li>
+            <li><a href="/blog-adb">Ler Blog AdB</a></li>
           </ul>
         </div>
 
