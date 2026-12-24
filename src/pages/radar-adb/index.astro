@@ -1,0 +1,689 @@
+---
+import { getCollection } from 'astro:content';
+import '@/styles/globals.css';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+
+const rawArticles = await getCollection('radar');
+
+// Ordenar do mais recente para o mais antigo (desempate por ID)
+rawArticles.sort((a, b) => {
+  const dateDiff = b.data.date.getTime() - a.data.date.getTime();
+  if (dateDiff !== 0) return dateDiff;
+  return b.data.id.localeCompare(a.data.id, 'pt', { numeric: true });
+});
+
+function formatDatePt(date: Date): string {
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const y = date.getUTCFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function estimateReadingTime(body: string): string {
+  const text = body
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#*_`>[\]()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return '1 min de leitura';
+  const words = text.split(' ').filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  return `${minutes} min de leitura`;
+}
+
+function getExcerpt(excerpt: string | undefined, body: string): string {
+  if (excerpt && excerpt.trim()) return excerpt.trim();
+  const clean = body
+    .replace(/^#+.*$/gm, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length > 170) return clean.slice(0, 167).trimEnd() + '...';
+  return clean;
+}
+
+function getCategoryClass(cat: string): string {
+  const norm = cat
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  if (norm.includes('rede') || norm.includes('linha')) return 'cat-rede';
+  if (norm.includes('frota') || norm.includes('autocarro') || norm.includes('veiculo')) return 'cat-frota';
+  if (norm.includes('hist')) return 'cat-historia';
+  if (norm.includes('novidad') || norm.includes('atual') || norm.includes('notic')) return 'cat-novidades';
+  if (norm.includes('instit') || norm.includes('adb') || norm.includes('site') || norm.includes('portal')) return 'cat-institucional';
+  return '';
+}
+
+const articles = rawArticles.map((entry) => ({
+  slug: entry.slug,
+  id: entry.data.id,
+  title: entry.data.title,
+  category: entry.data.category,
+  author: entry.data.author,
+  catClass: getCategoryClass(entry.data.category),
+  dateStr: formatDatePt(entry.data.date),
+  cover: entry.data.cover,
+  excerpt: getExcerpt(entry.data.excerpt, entry.body),
+  readingTime: estimateReadingTime(entry.body),
+}));
+
+const categories = ['Todas', ...new Set(articles.map((a) => a.category).filter(Boolean))];
+const [hero, ...rest] = articles;
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Radar AdB — Autocarros de Braga</title>
+    <meta name="description" content="Artigos, novidades e investigação sobre os transportes urbanos de Braga." />
+
+    <meta property="og:title" content="Radar AdB — Autocarros de Braga" />
+    <meta property="og:description" content="Artigos, novidades e investigação sobre os transportes urbanos de Braga." />
+    <meta property="og:type" content="website" />
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.42);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.72);
+        --text-dim: rgba(255, 255, 255, 0.45);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        position: relative;
+        min-height: 100vh;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .blog-main {
+        position: relative;
+        z-index: 1;
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+        flex: 1;
+      }
+
+      .blog-head {
+        margin-bottom: 20px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--border-subtle);
+        padding-bottom: 16px;
+      }
+
+      .blog-title-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .blog-title-svg {
+        height: 30px;
+        width: auto;
+        display: block;
+        max-width: 100%;
+      }
+      .blog-head p {
+        font-size: 14.5px;
+        color: var(--text-muted);
+      }
+
+      .blog-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+
+      .category-filters {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .cat-filter-btn {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .cat-filter-btn:hover {
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+      .cat-filter-btn.active {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+        color: #fff;
+      }
+
+      .blog-search-box {
+        position: relative;
+        width: 100%;
+        max-width: 280px;
+      }
+      .blog-search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        pointer-events: none;
+      }
+      #blog-search {
+        width: 100%;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 9px;
+        padding: 8px 12px 8px 36px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13.5px;
+        outline: none;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      #blog-search::placeholder {
+        color: var(--text-dim);
+      }
+      #blog-search:focus {
+        border-color: var(--adb-blue-border);
+        background: var(--bg-surface-hover);
+      }
+
+      .cat-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        padding: 5px 10px;
+        border-radius: 5px;
+        background: var(--adb-blue);
+        color: #fff;
+        white-space: nowrap;
+      }
+      .cat-badge.cat-rede { background: #027cb7; }
+      .cat-badge.cat-frota { background: #1f9d3a; }
+      .cat-badge.cat-historia { background: #7e42b2; }
+      .cat-badge.cat-novidades { background: #d62828; }
+      .cat-badge.cat-institucional { background: #00a3ad; }
+
+      .article-meta-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .article-brand-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+      }
+      .article-brand-svg {
+        height: 14px;
+        width: auto;
+        display: block;
+        flex-shrink: 0;
+      }
+      .article-brand-row .cat-badge {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .articles-grid .article-brand-svg {
+        height: 12px;
+      }
+      .articles-grid .cat-badge {
+        font-size: 9.5px;
+        letter-spacing: 0.6px;
+        padding: 4px 8px;
+      }
+
+      .article-meta-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .article-meta-sep {
+        opacity: 0.5;
+      }
+
+      /* ── ARTIGO EM DESTAQUE ──────────────────────────────────────── */
+      .hero-article {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        overflow: hidden;
+        margin-bottom: 24px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.38);
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+      .hero-article:hover {
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+
+      .hero-cover-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .hero-cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+      .hero-article:hover .hero-cover-wrap img {
+        transform: scale(1.03);
+      }
+
+      .hero-body {
+        padding: 28px 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+      }
+
+      .hero-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 28px;
+        line-height: 1.18;
+        color: #fff;
+      }
+
+      .hero-excerpt {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .card-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 6px;
+      }
+
+      .read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+      }
+
+      .article-ref {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.3px;
+      }
+
+      /* ── GRELHA DE ARTIGOS ───────────────────────────────────────── */
+      .articles-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .article-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+      .article-card:hover {
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+
+      .card-cover-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .card-cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+      .article-card:hover .card-cover-wrap img {
+        transform: scale(1.04);
+      }
+
+      .card-body {
+        padding: 18px 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+
+      .card-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 18px;
+        line-height: 1.25;
+        color: #fff;
+      }
+
+      .card-excerpt {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+
+      .empty-state {
+        background: var(--bg-surface);
+        border: 1px dashed var(--adb-blue-border);
+        border-radius: 14px;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--text-muted);
+      }
+
+      @media (max-width: 960px) {
+        .hero-article {
+          grid-template-columns: 1fr;
+        }
+        .articles-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .blog-main {
+          padding: 20px 12px 44px;
+        }
+        .blog-title-svg {
+          height: 24px;
+        }
+        .blog-search-box {
+          max-width: 100%;
+        }
+        .hero-body {
+          padding: 20px 18px;
+        }
+        .hero-title {
+          font-size: 22px;
+        }
+        .articles-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="radar" />
+
+    <main class="blog-main">
+      <div class="blog-head">
+        <div>
+          <h1 class="blog-title-group">
+            <img src="/static/images/radaradb.svg" alt="Radar AdB" class="blog-title-svg" />
+          </h1>
+          <p>Artigos, novidades e investigação sobre os transportes urbanos de Braga.</p>
+        </div>
+      </div>
+
+      {articles.length > 0 && (
+        <div class="blog-toolbar">
+          <div class="category-filters" id="category-filters">
+            {categories.map((cat, i) => (
+              <button
+                type="button"
+                class={`cat-filter-btn${i === 0 ? ' active' : ''}`}
+                data-cat={cat}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div class="blog-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="blog-search-icon">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="blog-search" placeholder="Pesquisar artigos..." autocomplete="off" />
+          </div>
+        </div>
+      )}
+
+      {articles.length === 0 ? (
+        <div class="empty-state">
+          <p>Ainda não existem artigos publicados em <code>src/content/radar/</code>.</p>
+        </div>
+      ) : (
+        <>
+          <div class="empty-state" id="empty-filter" style="display:none">
+            <p>Nenhum artigo encontrado.</p>
+          </div>
+
+          {hero && (
+            <a
+              href={`/radar-adb/${hero.slug}`}
+              class="hero-article filter-item"
+              data-category={hero.category}
+              data-search={`${hero.id} ${hero.title} ${hero.category} ${hero.author} ${hero.excerpt} ${hero.dateStr}`}
+            >
+              <div class="hero-cover-wrap">
+                <img src={hero.cover} alt={hero.title} loading="eager" />
+              </div>
+              <div class="hero-body">
+                <div class="article-meta-stack">
+                  <div class="article-brand-row">
+                    <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                    <span class={`cat-badge ${hero.catClass}`}>{hero.category}</span>
+                  </div>
+                  <div class="article-meta-line">
+                    <span>Por {hero.author}</span>
+                    <span class="article-meta-sep">·</span>
+                    <span>{hero.dateStr}</span>
+                    <span class="article-meta-sep">·</span>
+                    <span>{hero.readingTime}</span>
+                  </div>
+                </div>
+                <h2 class="hero-title">{hero.title}</h2>
+                {hero.excerpt && <p class="hero-excerpt">{hero.excerpt}</p>}
+                <div class="card-footer-row">
+                  <span class="read-more">Ler artigo →</span>
+                  <span class="article-ref">{hero.id}</span>
+                </div>
+              </div>
+            </a>
+          )}
+
+          <div class="articles-grid" id="articles-grid">
+            {rest.map((a) => (
+              <a
+                href={`/radar-adb/${a.slug}`}
+                class="article-card filter-item"
+                data-category={a.category}
+                data-search={`${a.id} ${a.title} ${a.category} ${a.author} ${a.excerpt} ${a.dateStr}`}
+              >
+                <div class="card-cover-wrap">
+                  <img src={a.cover} alt={a.title} loading="lazy" />
+                </div>
+                <div class="card-body">
+                  <div class="article-meta-stack">
+                    <div class="article-brand-row">
+                      <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                      <span class={`cat-badge ${a.catClass}`}>{a.category}</span>
+                    </div>
+                    <div class="article-meta-line">
+                      <span>Por {a.author}</span>
+                      <span class="article-meta-sep">·</span>
+                      <span>{a.dateStr}</span>
+                      <span class="article-meta-sep">·</span>
+                      <span>{a.readingTime}</span>
+                    </div>
+                  </div>
+                  <h3 class="card-title">{a.title}</h3>
+                  {a.excerpt && <p class="card-excerpt">{a.excerpt}</p>}
+                  <div class="card-footer-row">
+                    <span class="read-more">Ler artigo →</span>
+                    <span class="article-ref">{a.id}</span>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+    </main>
+
+    <Footer />
+
+    <script is:inline>
+      (() => {
+        const buttons = document.querySelectorAll('.cat-filter-btn');
+        const searchInput = document.getElementById('blog-search');
+        const items = document.querySelectorAll('.filter-item');
+        const emptyEl = document.getElementById('empty-filter');
+
+        let activeCat = 'Todas';
+
+        function normalize(str = '') {
+          return String(str)
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function applyFilters() {
+          const q = normalize(searchInput?.value?.trim() || '');
+          let visibleCount = 0;
+
+          items.forEach((el) => {
+            const cat = el.dataset.category || '';
+            const hay = normalize(el.dataset.search || '');
+            const matchesCat = activeCat === 'Todas' || cat === activeCat;
+            const matchesSearch = !q || hay.includes(q);
+            const show = matchesCat && matchesSearch;
+            el.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+          });
+
+          if (emptyEl) {
+            emptyEl.style.display = visibleCount === 0 ? '' : 'none';
+          }
+        }
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeCat = btn.dataset.cat || 'Todas';
+            buttons.forEach((b) => b.classList.toggle('active', b === btn));
+            applyFilters();
+          });
+        });
+
+        searchInput?.addEventListener('input', applyFilters);
+      })();
+    </script>
+  </body>
+</html>

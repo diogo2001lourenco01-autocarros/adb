@@ -1,0 +1,969 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import '@/styles/globals.css';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+
+export async function getStaticPaths() {
+  const articles = await getCollection('radar');
+  return articles.map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'radar'>;
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await entry.render();
+
+function formatDatePt(date: Date): string {
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const y = date.getUTCFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function estimateReadingTime(body: string): string {
+  const text = body
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#*_`>[\]()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return '1 min de leitura';
+  const words = text.split(' ').filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  return `${minutes} min de leitura`;
+}
+
+function getExcerpt(excerpt: string | undefined, body: string): string {
+  if (excerpt && excerpt.trim()) return excerpt.trim();
+  const clean = body
+    .replace(/^#+.*$/gm, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length > 170) return clean.slice(0, 167).trimEnd() + '...';
+  return clean;
+}
+
+function getCategoryClass(cat: string): string {
+  const norm = cat
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  if (norm.includes('rede') || norm.includes('linha')) return 'cat-rede';
+  if (norm.includes('frota') || norm.includes('autocarro') || norm.includes('veiculo')) return 'cat-frota';
+  if (norm.includes('hist')) return 'cat-historia';
+  if (norm.includes('novidad') || norm.includes('atual') || norm.includes('notic')) return 'cat-novidades';
+  if (norm.includes('instit') || norm.includes('adb') || norm.includes('site') || norm.includes('portal')) return 'cat-institucional';
+  return '';
+}
+
+const dateStr = formatDatePt(entry.data.date);
+const readingTime = estimateReadingTime(entry.body);
+const excerpt = getExcerpt(entry.data.excerpt, entry.body);
+const catClass = getCategoryClass(entry.data.category);
+const tocHeadings = headings.filter((h) => h.depth === 2);
+
+// URL absoluto da capa para Open Graph (Facebook/WhatsApp)
+const ogImage = entry.data.cover.startsWith('http')
+  ? entry.data.cover
+  : new URL(entry.data.cover, Astro.url.origin).toString();
+
+// Artigos relacionados ("Ler também")
+const allArticles = await getCollection('radar');
+allArticles.sort((a, b) => {
+  const dateDiff = b.data.date.getTime() - a.data.date.getTime();
+  if (dateDiff !== 0) return dateDiff;
+  return b.data.id.localeCompare(a.data.id, 'pt', { numeric: true });
+});
+
+const others = allArticles.filter((a) => a.slug !== entry.slug);
+const sameCat = others.filter((a) => a.data.category === entry.data.category);
+const diffCat = others.filter((a) => a.data.category !== entry.data.category);
+const related = [...sameCat, ...diffCat].slice(0, 3).map((item) => ({
+  slug: item.slug,
+  id: item.data.id,
+  title: item.data.title,
+  category: item.data.category,
+  author: item.data.author,
+  catClass: getCategoryClass(item.data.category),
+  dateStr: formatDatePt(item.data.date),
+  cover: item.data.cover,
+  excerpt: getExcerpt(item.data.excerpt, item.body),
+  readingTime: estimateReadingTime(item.body),
+}));
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{entry.data.title} — Radar AdB</title>
+    <meta name="description" content={excerpt} />
+
+    <!-- Open Graph / Redes Sociais -->
+    <meta property="og:title" content={`${entry.data.title} — Radar AdB`} />
+    <meta property="og:description" content={excerpt} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:type" content="article" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`${entry.data.title} — Radar AdB`} />
+    <meta name="twitter:description" content={excerpt} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.42);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.72);
+        --text-dim: rgba(255, 255, 255, 0.45);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+
+        /* Cores dos terminais no centro (badges inline nos artigos) */
+        --term-central: #d62828;
+        --term-agrolongo: #0067b8;
+        --term-raio: #1f9d3a;
+        --term-liberdade: #f28500;
+        --term-norton: #7e42b2;
+        --term-25abril: #f5cb00;
+        --term-atravessam: #1b242c;
+        --term-circulares: #00a3ad;
+
+        /* Paleta de combustíveis (badges inline nos artigos) */
+        --fuel-diesel: #D99A45;
+        --fuel-electric: #39BCE0;
+        --fuel-gnv: #55C58A;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        position: relative;
+        min-height: 100vh;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .blog-main {
+        position: relative;
+        z-index: 1;
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+        flex: 1;
+      }
+
+      .article-view {
+        max-width: 860px;
+        margin: 0 auto;
+      }
+
+      .article-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+
+      .back-btn,
+      .share-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        padding: 8px 15px;
+        border-radius: 9px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.15s ease;
+      }
+      .back-btn:hover,
+      .share-btn:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+
+      .article-page-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 20px 54px rgba(0, 0, 0, 0.4);
+      }
+
+      .article-page-cover {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .article-page-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        cursor: zoom-in;
+      }
+
+      .article-page-content {
+        padding: 32px 40px 34px;
+      }
+
+      .cat-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        padding: 5px 10px;
+        border-radius: 5px;
+        background: var(--adb-blue);
+        color: #fff;
+        white-space: nowrap;
+      }
+      .cat-badge.cat-rede { background: #027cb7; }
+      .cat-badge.cat-frota { background: #1f9d3a; }
+      .cat-badge.cat-historia { background: #7e42b2; }
+      .cat-badge.cat-novidades { background: #d62828; }
+      .cat-badge.cat-institucional { background: #00a3ad; }
+
+      .article-meta-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .article-brand-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+      }
+      .article-brand-svg {
+        height: 14px;
+        width: auto;
+        display: block;
+        flex-shrink: 0;
+      }
+      .article-brand-row .cat-badge {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .article-meta-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .article-meta-sep {
+        opacity: 0.5;
+      }
+
+      .article-page-meta {
+        margin-bottom: 14px;
+      }
+
+      .article-page-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 32px;
+        line-height: 1.18;
+        color: #fff;
+        margin-bottom: 22px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      /* ── ÍNDICE AUTOMÁTICO ("NESTE ARTIGO") ──────────────────────── */
+      .article-toc {
+        background: rgba(9, 18, 26, 0.45);
+        border: 1px solid var(--border-subtle);
+        border-left: 3px solid var(--adb-blue);
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 24px;
+      }
+      .article-toc-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        margin-bottom: 8px;
+      }
+      .article-toc ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+      }
+      .article-toc a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 14px;
+        line-height: 1.35;
+        transition: color 0.15s ease;
+      }
+      .article-toc a:hover {
+        color: #fff;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .article-page-body {
+        font-size: 16.5px;
+        line-height: 1.75;
+        color: rgba(255, 255, 255, 0.88);
+      }
+      .article-page-body p {
+        margin-bottom: 16px;
+      }
+      .article-page-body h2,
+      .article-page-body h3 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        color: #fff;
+        margin: 26px 0 10px;
+        line-height: 1.25;
+        scroll-margin-top: 90px;
+      }
+      .article-page-body h2 { font-size: 22px; }
+      .article-page-body h3 { font-size: 18px; color: var(--adb-blue-light); }
+      .article-page-body ul,
+      .article-page-body ol {
+        margin: 0 0 16px 22px;
+      }
+      .article-page-body li {
+        margin-bottom: 6px;
+      }
+      .article-page-body img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 10px;
+        margin: 18px 0;
+        display: block;
+        cursor: zoom-in;
+        transition: filter 0.15s ease;
+      }
+      .article-page-body img:hover {
+        filter: brightness(1.06);
+      }
+
+      .article-page-body figure,
+      .article-page-body .article-figure {
+        margin: 22px 0;
+      }
+      .article-page-body figure img,
+      .article-page-body .article-figure img {
+        margin: 0;
+        width: 100%;
+      }
+      .article-page-body figcaption {
+        margin-top: 8px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--text-dim);
+        text-align: center;
+      }
+
+      .article-page-body .article-callout {
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        border-left: 4px solid var(--adb-blue);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 22px 0;
+        font-size: 15px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.9);
+      }
+      .article-page-body .article-callout strong {
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+      .article-page-body .article-callout p:last-child {
+        margin-bottom: 0;
+      }
+
+      .article-page-body blockquote {
+        background: rgba(9, 18, 26, 0.42);
+        border-left: 4px solid var(--adb-blue-light);
+        border-radius: 0 10px 10px 0;
+        padding: 14px 20px;
+        margin: 22px 0;
+        font-size: 16px;
+        font-style: italic;
+        color: var(--text-muted);
+      }
+      .article-page-body blockquote p:last-child {
+        margin-bottom: 0;
+      }
+
+      .article-page-body a:not(.lr-badge):not(.bus-badge) {
+        color: var(--adb-blue-light);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      /* ── BADGES INLINE DE LINHAS E VEÍCULOS ──────────────────────── */
+      .article-page-body .lr-badge {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        width: 38px;
+        height: 23px;
+        border-radius: 5px;
+        text-align: center;
+        color: #fff;
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        vertical-align: middle;
+        margin: 0 2px;
+        transition: filter 0.15s ease;
+      }
+      .article-page-body .lr-badge:hover { filter: brightness(1.18); }
+      .article-page-body .term-central { background-color: var(--term-central); }
+      .article-page-body .term-agrolongo { background-color: var(--term-agrolongo); }
+      .article-page-body .term-raio { background-color: var(--term-raio); }
+      .article-page-body .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .article-page-body .term-norton { background-color: var(--term-norton); }
+      .article-page-body .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .article-page-body .term-atravessam {
+        background-color: var(--term-atravessam);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+      .article-page-body .term-circulares { background-color: var(--term-circulares); }
+      .article-page-body .term-especiais { background-color: #ffffff; color: #000000; border: none; }
+
+      .article-page-body .bus-badge {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        height: 23px;
+        padding: 0 7px;
+        border-radius: 5px;
+        text-align: center;
+        background-color: transparent;
+        color: #fff;
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        vertical-align: middle;
+        margin: 0 2px;
+        transition: background 0.15s ease, filter 0.15s ease;
+      }
+      .article-page-body .bus-badge:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        filter: brightness(1.15);
+      }
+      .article-page-body .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
+      .article-page-body .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
+      .article-page-body .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
+
+      .article-page-footer {
+        margin-top: 28px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .article-ref {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.3px;
+      }
+
+      /* ── SECÇÃO "LER TAMBÉM" ─────────────────────────────────────── */
+      .related-section {
+        margin-top: 34px;
+      }
+      .related-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--adb-blue-light);
+        margin-bottom: 14px;
+      }
+      .related-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .article-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+      .article-card:hover {
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+
+      .card-cover-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .card-cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+      .article-card:hover .card-cover-wrap img {
+        transform: scale(1.04);
+      }
+
+      .card-body {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+      .related-grid .article-brand-svg {
+        height: 12px;
+      }
+      .related-grid .cat-badge {
+        font-size: 9.5px;
+        letter-spacing: 0.6px;
+        padding: 4px 8px;
+      }
+
+      .card-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 18px;
+        line-height: 1.25;
+        color: #fff;
+      }
+      .card-excerpt {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+      .card-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 6px;
+      }
+      .read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+      }
+
+      /* ── TOAST ───────────────────────────────────────────────────── */
+      .adb-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #132333;
+        color: #fff;
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .adb-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ── LIGHTBOX ────────────────────────────────────────────────── */
+      .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        background: rgba(5, 10, 16, 0.94);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 16px 24px;
+      }
+      .lightbox.open {
+        display: flex;
+      }
+      .lightbox-close {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .lightbox-close:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+      }
+      .lightbox img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100vh - 140px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      }
+      .lightbox-caption {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.82);
+        max-width: 900px;
+        line-height: 1.45;
+      }
+
+      @media (max-width: 960px) {
+        .related-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .blog-main {
+          padding: 20px 12px 44px;
+        }
+        .article-page-content {
+          padding: 22px 18px 26px;
+        }
+        .article-page-title {
+          font-size: 24px;
+        }
+        .article-page-body {
+          font-size: 15.5px;
+        }
+        .related-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="radar" />
+
+    <main class="blog-main">
+      <div class="article-view">
+        <div class="article-topbar">
+          <a href="/radar-adb" class="back-btn">← Voltar ao Radar</a>
+
+          <button type="button" class="share-btn" id="btn-share" aria-label="Partilhar artigo">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            Partilhar
+          </button>
+        </div>
+
+        <article class="article-page-card">
+          <div class="article-page-cover">
+            <img id="page-cover-img" src={entry.data.cover} alt={entry.data.title} title="Clica para ampliar" />
+          </div>
+
+          <div class="article-page-content">
+            <div class="article-page-meta article-meta-stack">
+              <div class="article-brand-row">
+                <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                <span class={`cat-badge ${catClass}`}>{entry.data.category}</span>
+              </div>
+              <div class="article-meta-line">
+                <span>Por {entry.data.author}</span>
+                <span class="article-meta-sep">·</span>
+                <span>{dateStr}</span>
+                <span class="article-meta-sep">·</span>
+                <span>{readingTime}</span>
+              </div>
+            </div>
+
+            <h1 class="article-page-title">{entry.data.title}</h1>
+
+            {tocHeadings.length >= 2 && (
+              <nav class="article-toc" aria-label="Neste artigo">
+                <div class="article-toc-title">Neste artigo</div>
+                <ul>
+                  {tocHeadings.map((h) => (
+                    <li><a href={`#${h.slug}`}>{h.text}</a></li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            <div class="article-page-body" id="page-body">
+              <Content />
+            </div>
+
+            <div class="article-page-footer">
+              <span>Por {entry.data.author}</span>
+              <span class="article-ref">Ref: {entry.data.id}</span>
+            </div>
+          </div>
+        </article>
+
+        {related.length > 0 && (
+          <section class="related-section">
+            <h2 class="related-title">Ler também</h2>
+            <div class="related-grid">
+              {related.map((a) => (
+                <a href={`/radar-adb/${a.slug}`} class="article-card">
+                  <div class="card-cover-wrap">
+                    <img src={a.cover} alt={a.title} loading="lazy" />
+                  </div>
+                  <div class="card-body">
+                    <div class="article-meta-stack">
+                      <div class="article-brand-row">
+                        <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                        <span class={`cat-badge ${a.catClass}`}>{a.category}</span>
+                      </div>
+                      <div class="article-meta-line">
+                        <span>Por {a.author}</span>
+                        <span class="article-meta-sep">·</span>
+                        <span>{a.dateStr}</span>
+                        <span class="article-meta-sep">·</span>
+                        <span>{a.readingTime}</span>
+                      </div>
+                    </div>
+                    <h3 class="card-title">{a.title}</h3>
+                    {a.excerpt && <p class="card-excerpt">{a.excerpt}</p>}
+                    <div class="card-footer-row">
+                      <span class="read-more">Ler artigo →</span>
+                      <span class="article-ref">{a.id}</span>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+
+    <!-- Lightbox das imagens -->
+    <div class="lightbox" id="radar-lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+      <button type="button" class="lightbox-close" id="radar-lb-close" aria-label="Fechar janela">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <img id="radar-lb-img" src="" alt="Imagem ampliada" />
+      <div class="lightbox-caption" id="radar-lb-caption"></div>
+    </div>
+
+    <Footer />
+
+    <script is:inline define:vars={{ articleTitle: entry.data.title }}>
+      (() => {
+        const btnShare = document.getElementById('btn-share');
+        const coverImg = document.getElementById('page-cover-img');
+        const pageBody = document.getElementById('page-body');
+        const lightbox = document.getElementById('radar-lightbox');
+        const lbClose = document.getElementById('radar-lb-close');
+        const lbImg = document.getElementById('radar-lb-img');
+        const lbCaption = document.getElementById('radar-lb-caption');
+
+        let toastTimer;
+        function showToast(msg) {
+          let toast = document.getElementById('adb-toast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'adb-toast';
+            toast.className = 'adb-toast';
+            document.body.appendChild(toast);
+          }
+          toast.textContent = msg;
+          toast.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+        }
+
+        function openLightbox(src, caption = '') {
+          if (!src || !lightbox || !lbImg) return;
+          lbImg.src = src;
+          lbImg.alt = caption || 'Imagem ampliada';
+          if (lbCaption) {
+            lbCaption.textContent = caption;
+            lbCaption.style.display = caption ? '' : 'none';
+          }
+          lightbox.classList.add('open');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+          lightbox?.classList.remove('open');
+          document.body.style.overflow = '';
+        }
+
+        lbClose?.addEventListener('click', closeLightbox);
+        lightbox?.addEventListener('click', (e) => {
+          if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && lightbox?.classList.contains('open')) {
+            closeLightbox();
+          }
+        });
+
+        coverImg?.addEventListener('click', () => {
+          openLightbox(coverImg.src, coverImg.alt || '');
+        });
+
+        pageBody?.addEventListener('click', (e) => {
+          const img = e.target.closest('img');
+          if (!img) return;
+          const fig = img.closest('figure');
+          const cap = fig?.querySelector('figcaption')?.textContent?.trim() || img.alt || '';
+          openLightbox(img.src, cap);
+        });
+
+        btnShare?.addEventListener('click', async () => {
+          const url = window.location.href;
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: articleTitle, url });
+              return;
+            } catch (_) {}
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+            showToast('Link copiado!');
+          } catch (_) {
+            showToast('Não foi possível copiar o link.');
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
