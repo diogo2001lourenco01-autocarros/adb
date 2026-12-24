@@ -599,29 +599,39 @@ import Footer from '@/components/Footer.astro';
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
-      /* Badge de estado do veículo (mesma altura e estilo de contorno do .bus-badge) */
+      /* Badge de estado do veículo (pílula neutra com ponto indicador) */
       .status-badge {
         box-sizing: border-box;
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        gap: 6px;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 11.5px;
         line-height: 1;
         height: 24px;
-        padding: 0 7px;
-        border-radius: 5px;
-        text-align: center;
-        background-color: transparent;
-        color: var(--text-muted);
-        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        padding: 0 9px;
+        border-radius: 999px;
+        background-color: rgba(255, 255, 255, 0.06);
+        color: rgba(255, 255, 255, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         white-space: nowrap;
       }
+      .status-badge::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: currentColor;
+        flex-shrink: 0;
+      }
       .status-badge.is-empty { display: none; }
-      .status-ativo { border-color: var(--status-ativo); color: var(--status-ativo); }
-      .status-reparacao { border-color: var(--status-reparacao); color: var(--status-reparacao); }
-      .status-abatido { border-color: var(--status-abatido); color: var(--status-abatido); }
+
+      /* Apenas o ponto leva a cor do estado */
+      .status-ativo::before { background-color: var(--status-ativo); }
+      .status-reparacao::before { background-color: var(--status-reparacao); }
+      .status-abatido::before { background-color: var(--status-abatido); }
 
       .empty-state {
         background: var(--bg-surface);
