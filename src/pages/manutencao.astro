@@ -1,5 +1,6 @@
 ---
 import '@/styles/globals.css';
+import Navbar from '@/components/Navbar.astro';
 
 const currentYear = new Date().getFullYear();
 ---
@@ -75,194 +76,10 @@ const currentYear = new Date().getFullYear();
         z-index: 0;
       }
 
-      .site-header,
       .maint-main,
       .site-footer {
         position: relative;
         z-index: 1;
-      }
-
-      /* ── CABEÇALHO ───────────────────────────────────────────────── */
-      .site-header {
-        position: sticky;
-        top: 0;
-        z-index: 200;
-        background: rgba(13, 25, 36, 0.9);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border-bottom: 1px solid var(--border-subtle);
-      }
-
-      .header-inner {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 24px;
-        height: 68px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-      }
-
-      .brand-wrap {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-decoration: none;
-        flex-shrink: 0;
-      }
-      .brand img {
-        height: 38px;
-        width: auto;
-        display: block;
-      }
-
-      .beta-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10px;
-        line-height: 1;
-        letter-spacing: 0.8px;
-        text-transform: uppercase;
-        color: #5ec0f5;
-        background: rgba(2, 124, 183, 0.16);
-        border: 1px solid rgba(2, 124, 183, 0.45);
-        border-radius: 5px;
-        padding: 4px 7px;
-        white-space: nowrap;
-        user-select: none;
-      }
-
-      .desktop-nav {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .nav-link {
-        display: inline-flex;
-        align-items: center;
-        background: none;
-        border: 1px solid transparent;
-        color: rgba(255, 255, 255, 0.88);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-weight: 500;
-        font-size: 14px;
-        padding: 8px 14px;
-        border-radius: 8px;
-        text-decoration: none;
-        cursor: pointer;
-        transition: background 0.15s, color 0.15s, border-color 0.15s;
-      }
-      .nav-link:hover,
-      .nav-link.active {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-weight: 900;
-      }
-
-      .header-cta {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: var(--adb-blue);
-        color: #fff;
-        text-decoration: none;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        padding: 9px 16px;
-        border-radius: 9px;
-        transition: filter 0.15s, transform 0.15s;
-      }
-      .header-cta:hover {
-        filter: brightness(1.12);
-        transform: translateY(-1px);
-      }
-
-      .mobile-menu-btn {
-        display: none;
-        width: 40px;
-        height: 40px;
-        border-radius: 9px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        color: #fff;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        padding: 0;
-      }
-      .mobile-menu-btn:hover {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-      }
-
-      /* ── DRAWER MOBILE ───────────────────────────────────────────── */
-      .mobile-drawer {
-        display: none;
-        position: fixed;
-        inset: 68px 0 0 0;
-        background: rgba(9, 17, 25, 0.98);
-        backdrop-filter: blur(12px);
-        z-index: 190;
-        overflow-y: auto;
-        padding: 20px;
-      }
-      .mobile-drawer.open {
-        display: block;
-      }
-      .mobile-nav {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .mobile-link {
-        display: flex;
-        align-items: center;
-        padding: 12px 14px;
-        border-radius: 10px;
-        color: rgba(255, 255, 255, 0.88);
-        text-decoration: none;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 15px;
-        border: 1px solid transparent;
-        transition: background 0.15s, border-color 0.15s, color 0.15s;
-      }
-      .mobile-link:hover,
-      .mobile-link.active {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-weight: 900;
-      }
-      .mobile-cta {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-top: 8px;
-        padding: 13px 16px;
-        border-radius: 10px;
-        background: var(--adb-blue);
-        color: #fff;
-        text-decoration: none;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 14px;
-        transition: filter 0.15s;
-      }
-      .mobile-cta:hover {
-        filter: brightness(1.12);
       }
 
       /* ── CONTEÚDO PRINCIPAL (VERSÃO BETA PÚBLICA) ────────────────── */
@@ -443,23 +260,6 @@ const currentYear = new Date().getFullYear();
       }
 
       @media (max-width: 760px) {
-        .desktop-nav,
-        .header-cta {
-          display: none;
-        }
-        .mobile-menu-btn {
-          display: flex;
-        }
-        .header-inner {
-          padding: 0 12px;
-        }
-        .brand-wrap {
-          gap: 8px;
-        }
-        .beta-badge {
-          font-size: 9px;
-          padding: 3px 6px;
-        }
         .maint-main {
           padding: 20px 12px 44px;
         }
@@ -486,51 +286,7 @@ const currentYear = new Date().getFullYear();
     </style>
   </head>
   <body>
-    <!-- ── CABEÇALHO ─────────────────────────────────────────────── -->
-    <header class="site-header">
-      <div class="header-inner">
-        <div class="brand-wrap">
-          <a href="/" class="brand" aria-label="Autocarros de Braga">
-            <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
-          </a>
-          <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
-        </div>
-
-        <nav class="desktop-nav" aria-label="Navegação principal">
-          <a href="/percursos" class="nav-link">Percursos</a>
-          <a href="/arquivo" class="nav-link">Arquivo</a>
-          <a href="/radar-adb" class="nav-link">Radar</a>
-          <a href="/sobre" class="nav-link">Sobre</a>
-        </nav>
-
-        <a href="/lista-do-dia" class="header-cta">
-          Lista do Dia
-        </a>
-
-        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
-          <svg id="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-          <svg id="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- DRAWER MOBILE -->
-    <div class="mobile-drawer" id="mobile-drawer">
-      <nav class="mobile-nav" aria-label="Navegação mobile">
-        <a href="/percursos" class="mobile-link">Percursos</a>
-        <a href="/arquivo" class="mobile-link">Arquivo</a>
-        <a href="/radar-adb" class="mobile-link">Radar</a>
-        <a href="/sobre" class="mobile-link">Sobre</a>
-        <a href="/lista-do-dia" class="mobile-cta">Lista do Dia</a>
-      </nav>
-    </div>
+    <Navbar />
 
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
     <main class="maint-main">
@@ -604,31 +360,5 @@ const currentYear = new Date().getFullYear();
         <span class="credits">Desenvolvido pelos <strong>AdB</strong>.</span>
       </div>
     </footer>
-
-    <script is:inline>
-      // Menu Expansível (Mobile)
-      const mobileBtn = document.getElementById('mobile-menu-btn');
-      const mobileDrawer = document.getElementById('mobile-drawer');
-      const iconOpen = document.getElementById('icon-open');
-      const iconClose = document.getElementById('icon-close');
-
-      function setMobileOpen(open) {
-        mobileDrawer?.classList.toggle('open', open);
-        mobileBtn?.setAttribute('aria-expanded', String(open));
-        if (iconOpen) iconOpen.style.display = open ? 'none' : '';
-        if (iconClose) iconClose.style.display = open ? '' : 'none';
-        document.body.style.overflow = open ? 'hidden' : '';
-      }
-
-      mobileBtn?.addEventListener('click', () => {
-        setMobileOpen(!mobileDrawer.classList.contains('open'));
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          setMobileOpen(false);
-        }
-      });
-    </script>
   </body>
 </html>
