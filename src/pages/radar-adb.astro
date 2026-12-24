@@ -215,17 +215,43 @@ import Footer from '@/components/Footer.astro';
         gap: 6px;
       }
 
+      /* Linha fixa para o logo Radar AdB + badge da categoria (sem quebra) */
       .article-brand-row {
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
+        flex-wrap: nowrap;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
       }
 
       .article-brand-svg {
-        height: 15px;
+        height: 14px;
         width: auto;
         display: block;
+        flex-shrink: 0;
+      }
+
+      .article-brand-row .cat-badge {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Ajuste compacto nos cartões mais estreitos ("Ler também" e grelha) */
+      .related-grid .article-brand-svg,
+      .articles-grid .article-brand-svg {
+        height: 12px;
+      }
+      .related-grid .cat-badge,
+      .articles-grid .cat-badge {
+        font-size: 9.5px;
+        letter-spacing: 0.6px;
+        padding: 4px 8px;
+      }
+      .related-grid .card-body {
+        padding: 16px 16px 16px;
       }
 
       .article-meta-line {
