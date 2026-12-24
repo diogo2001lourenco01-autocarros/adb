@@ -1,0 +1,531 @@
+---
+import '@/styles/globals.css';
+import Navbar from '@/components/Navbar.astro';
+
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Sobre — Autocarros de Braga</title>
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.42);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.72);
+        --text-dim: rgba(255, 255, 255, 0.45);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        position: relative;
+        min-height: 100vh;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      /* Fundo fixo com o mapa de Braga */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .sobre-main,
+      .site-footer {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── CONTEÚDO PRINCIPAL ────────────────────────────────────── */
+      .sobre-main {
+        max-width: 960px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 36px 24px 64px;
+        flex: 1;
+      }
+
+      .sobre-head {
+        margin-bottom: 26px;
+        border-bottom: 1px solid var(--border-subtle);
+        padding-bottom: 18px;
+      }
+
+      .sobre-badge {
+        display: inline-flex;
+        align-items: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 999px;
+        padding: 5px 12px;
+        margin-bottom: 12px;
+      }
+
+      .sobre-head h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 32px;
+        line-height: 1.15;
+        margin-bottom: 8px;
+      }
+
+      .sobre-head p {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .sobre-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .info-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 24px 26px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      }
+
+      .info-card.highlight {
+        background: linear-gradient(145deg, rgba(2, 124, 183, 0.16), rgba(19, 35, 51, 0.96));
+        border-color: var(--adb-blue-border);
+      }
+
+      .info-card h2 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 19px;
+        color: #fff;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .info-card h2 svg {
+        color: var(--adb-blue-light);
+        flex-shrink: 0;
+      }
+
+      .info-card p {
+        font-size: 14.5px;
+        line-height: 1.65;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+      }
+
+      .info-card p:last-child {
+        margin-bottom: 0;
+      }
+
+      .info-card strong {
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
+      }
+
+      .info-card ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 10px 0 12px;
+        padding-left: 2px;
+      }
+
+      .info-card li {
+        font-size: 14.5px;
+        line-height: 1.55;
+        color: var(--text-muted);
+        padding-left: 16px;
+        position: relative;
+      }
+
+      .info-card li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 9px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--adb-blue-light);
+      }
+
+      .info-card a {
+        color: var(--adb-blue-light);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        transition: color 0.15s ease;
+      }
+
+      .info-card a:hover {
+        color: #fff;
+      }
+
+      .contact-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .contact-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        color: #fff !important;
+        text-decoration: none !important;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        padding: 9px 15px;
+        border-radius: 9px;
+        transition: background 0.15s ease, transform 0.15s ease;
+      }
+
+      .contact-btn:hover {
+        background: var(--adb-blue);
+        transform: translateY(-1px);
+      }
+
+      .legal-updated {
+        margin-top: 22px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+
+      /* ── RODAPÉ ──────────────────────────────────────────────────── */
+      .site-footer {
+        background: #09121a;
+        border-top: 1px solid var(--border-subtle);
+        margin-top: auto;
+      }
+
+      .footer-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 24px 28px;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        gap: 32px;
+      }
+
+      .footer-brand img {
+        height: 28px;
+        width: auto;
+        margin-bottom: 12px;
+      }
+      .footer-slogan {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        color: var(--adb-blue);
+        margin-bottom: 8px;
+      }
+      .footer-desc {
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--text-dim);
+        max-width: 340px;
+      }
+
+      .footer-col h4 {
+        font-family: 'DINBlack';
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.72);
+        margin-bottom: 12px;
+      }
+      .footer-col ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .footer-col a {
+        color: var(--text-dim);
+        text-decoration: none;
+        font-size: 13.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: color 0.15s;
+      }
+      .footer-col a:hover {
+        color: #fff;
+      }
+      .footer-col svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .footer-bottom {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 18px 24px 24px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+      .credits strong {
+        color: rgba(255, 255, 255, 0.72);
+        font-family: 'DINMedium';
+      }
+
+      /* ── RESPONSIVO ──────────────────────────────────────────────── */
+      @media (max-width: 960px) {
+        .footer-inner {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .sobre-main {
+          padding: 24px 12px 48px;
+        }
+        .sobre-head h1 {
+          font-size: 26px;
+        }
+        .info-card {
+          padding: 18px 18px;
+        }
+        .info-card h2 {
+          font-size: 17px;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr;
+          gap: 24px;
+          padding: 32px 12px 24px;
+        }
+        .footer-bottom {
+          flex-direction: column;
+          text-align: center;
+          padding: 16px 12px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="sobre" />
+
+    <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
+    <main class="sobre-main">
+      <div class="sobre-head">
+        <span class="sobre-badge">Informação Institucional &amp; Legal</span>
+        <h1>Sobre os Autocarros de Braga</h1>
+        <p>
+          Projeto independente dedicado à documentação, divulgação e análise da rede de transportes urbanos de Braga.
+        </p>
+      </div>
+
+      <div class="sobre-grid">
+        <!-- 1. Natureza do projeto -->
+        <section class="info-card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            Natureza do Projeto
+          </h2>
+          <p>
+            O portal <strong>Autocarros de Braga (AdB)</strong> é uma iniciativa independente, de caráter comunitário, informativo e <strong>sem fins comerciais</strong>. Este site <strong>não é oficial</strong> e não mantém qualquer vínculo, patrocínio ou representação institucional perante a operadora Transportes Urbanos de Braga (TUB) ou o Município de Braga.
+          </p>
+          <p>
+            Todas as marcas, nomes comerciais, logótipos e designações oficiais eventualmente referidos pertencem aos respetivos titulares, sendo utilizados apenas para fins descritivos e de identificação.
+          </p>
+        </section>
+
+        <!-- 2. Utilização de Dados GTFS -->
+        <section class="info-card highlight">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+            Utilização de Dados GTFS dos TUB
+          </h2>
+          <p>
+            A informação de percursos, paragens e registos diários de alocação apresentada nas páginas <a href="/percursos">Percursos</a> e <a href="/lista-do-dia">Lista do Dia</a> utiliza dados em formato aberto <strong>GTFS</strong> (<em>General Transit Feed Specification</em>) disponibilizados publicamente pelos Transportes Urbanos de Braga (TUB).
+          </p>
+          <ul>
+            <li>A recolha, tratamento e apresentação destes dados destinam-se exclusivamente a <strong>fins informativos, estatísticos, culturais e de investigação</strong> sobre a mobilidade urbana em Braga.</li>
+            <li>A utilização dos dados é efetuada <strong>sem qualquer finalidade comercial</strong> ou lucrativa, ao abrigo das normas legais aplicáveis à reutilização de informação e dados abertos.</li>
+            <li>Os estados dos veículos (<em>ativo</em>, <em>em reparação</em> ou <em>abatido</em>) no <a href="/arquivo">Arquivo Fotográfico</a> são complementados com observações no terreno e consultas ao portal <a href="https://www.transportes-xxi.net/veiculos/" target="_blank" rel="noopener noreferrer">Transportes XXI</a>.</li>
+          </ul>
+          <p>
+            Para horários oficiais, avisos de serviço em tempo real ou informações vinculativas, consulte sempre os canais oficiais dos TUB.
+          </p>
+        </section>
+
+        <!-- 3. Direitos de Autor e Propriedade Intelectual -->
+        <section class="info-card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M14.83 14.83a4 4 0 1 1 0-5.66"></path>
+            </svg>
+            Direitos de Autor e Propriedade Intelectual
+          </h2>
+          <p>
+            Salvo indicação em contrário, todas as fotografias presentes no <a href="/arquivo">Arquivo Fotográfico</a>, bem como os textos originais publicados no <a href="/radar-adb">Radar AdB</a> e os elementos gráficos desenvolvidos pelo projeto, encontram-se protegidos ao abrigo do Código do Direito de Autor e dos Direitos Conexos.
+          </p>
+          <p>
+            Não é permitida a reprodução, distribuição, modificação ou utilização comercial das imagens e conteúdos deste portal sem autorização prévia e expressa dos Autocarros de Braga. A partilha de links diretos para as páginas do site é sempre bem-vinda.
+          </p>
+        </section>
+
+        <!-- 4. Limitação de Responsabilidade & Privacidade -->
+        <section class="info-card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Responsabilidade e Privacidade
+          </h2>
+          <p>
+            O portal encontra-se em <strong>versão beta</strong> e os dados exibidos são atualizados automaticamente sempre que possível. Apesar do esforço para garantir rigor e fiabilidade, não nos responsabilizamos por eventuais atrasos, omissões, falhas técnicas temporárias ou divergências entre a informação mostrada e a operação real na via pública.
+          </p>
+          <p>
+            Este site não recolhe dados pessoais dos visitantes para fins de publicidade nem vende informação a terceiros.
+          </p>
+        </section>
+
+        <!-- 5. Contacto -->
+        <section class="info-card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Contacto e Pedidos
+          </h2>
+          <p>
+            Para pedidos de utilização de fotografias, correções de dados, sugestões ou esclarecimentos legais, pode entrar em contacto connosco através das nossas páginas oficiais nas redes sociais:
+          </p>
+          <div class="contact-actions">
+            <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener noreferrer" class="contact-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"></path></svg>
+              Facebook
+            </a>
+            <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener noreferrer" class="contact-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.266.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
+              Instagram
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <p class="legal-updated">Última atualização: {currentYear}.</p>
+    </main>
+
+    <!-- ── RODAPÉ ────────────────────────────────────────────────── -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
+          <div class="footer-slogan">A cidade passa por aqui.</div>
+          <p class="footer-desc">
+            Projeto independente. Página não oficial da operadora.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Navegação</h4>
+          <ul>
+            <li><a href="/lista-do-dia">Consultar Lista do Dia</a></li>
+            <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
+            <li><a href="/percursos">Consultar Percursos</a></li>
+            <li><a href="/radar-adb">Ler Radar AdB</a></li>
+            <li><a href="/sobre">Sobre</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Siga-nos</h4>
+          <ul>
+            <li>
+              <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"></path></svg>
+                Facebook
+              </a>
+            </li>
+            <li>
+              <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.266.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
+                Instagram
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; {currentYear} Autocarros de Braga. Todos os direitos reservados.</span>
+        <span class="credits">Desenvolvido pelos <strong>AdB</strong>.</span>
+      </div>
+    </footer>
+  </body>
+</html>
