@@ -1,8 +1,10 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+
+export const prerender = true;
 
 export async function getStaticPaths() {
   const articles = await getCollection('radar');
@@ -12,11 +14,13 @@ export async function getStaticPaths() {
   }));
 }
 
-interface Props {
-  entry: CollectionEntry<'radar'>;
+const { slug } = Astro.params;
+const entry = Astro.props.entry ?? (slug ? await getEntry('radar', slug) : undefined);
+
+if (!entry) {
+  return Astro.redirect('/radar-adb');
 }
 
-const { entry } = Astro.props;
 const { Content, headings } = await entry.render();
 
 function formatDatePt(date: Date): string {
@@ -73,7 +77,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2);
 // URL absoluto da capa para Open Graph (Facebook/WhatsApp)
 const ogImage = entry.data.cover.startsWith('http')
   ? entry.data.cover
-  : new URL(entry.data.cover, Astro.url.origin).toString();
+  : new URL(entry.data.cover, Astro.site ?? 'https://autocarrosdebraga.pt').toString();
 
 // Artigos relacionados ("Ler também")
 const allArticles = await getCollection('radar');
