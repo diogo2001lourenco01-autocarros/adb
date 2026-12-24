@@ -181,6 +181,7 @@ const currentYear = new Date().getFullYear();
         border: 1px solid transparent;
         color: rgba(255, 255, 255, 0.88);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-weight: 500;
         font-size: 14px;
         padding: 8px 14px;
         border-radius: 8px;
@@ -195,6 +196,8 @@ const currentYear = new Date().getFullYear();
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
         color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
       }
 
       .chevron {
@@ -909,6 +912,43 @@ const currentYear = new Date().getFullYear();
         color: var(--text-muted);
       }
 
+      /* ── DISCLAIMER DA FONTE DOS DADOS ───────────────────────────── */
+      .data-disclaimer {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-top: 22px;
+        padding: 14px 18px;
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 12px;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .disclaimer-icon {
+        flex-shrink: 0;
+        color: var(--adb-blue-light);
+        margin-top: 2px;
+      }
+
+      .data-disclaimer strong {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        color: #fff;
+      }
+
+      .data-disclaimer a {
+        color: var(--adb-blue-light);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        transition: color 0.15s ease;
+      }
+
+      .data-disclaimer a:hover {
+        color: #fff;
+      }
+
       /* ── MODAL / BALÃO DE CONTEXTO DO ARQUIVO ────────────────────── */
       .info-modal {
         display: none;
@@ -1287,6 +1327,10 @@ const currentYear = new Date().getFullYear();
           gap: 10px;
           padding: 8px 0;
         }
+        .data-disclaimer {
+          padding: 12px 14px;
+          font-size: 13px;
+        }
         .nav-arrow {
           width: 36px;
           height: 36px;
@@ -1340,7 +1384,7 @@ const currentYear = new Date().getFullYear();
           <a href="/mapa" class="nav-link">Mapa</a>
           <a href="/pagtres" class="nav-link">Percursos</a>
           <a href="/pagum" class="nav-link active">Arquivo</a>
-          <a href="/blog-adb" class="nav-link">Blog</a>
+          <a href="/radar-adb" class="nav-link">Radar</a>
         </nav>
 
         <a href="/pagdois" class="header-cta">
@@ -1391,8 +1435,8 @@ const currentYear = new Date().getFullYear();
                 </a>
               </li>
               <li>
-                <a href="/blog-adb">
-                  <span class="mega-link-title">Ler Blog AdB</span>
+                <a href="/radar-adb">
+                  <span class="mega-link-title">Ler Radar AdB</span>
                   <span class="mega-link-desc">Artigos, novidades e história da rede</span>
                 </a>
               </li>
@@ -1435,7 +1479,7 @@ const currentYear = new Date().getFullYear();
         <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
         <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
-        <a href="/blog-adb" class="mobile-link">Blog AdB <span>→</span></a>
+        <a href="/radar-adb" class="mobile-link">Radar AdB <span>→</span></a>
       </div>
       <div class="mobile-section">
         <div class="mobile-section-title">Mais</div>
@@ -1599,6 +1643,21 @@ const currentYear = new Date().getFullYear();
           </dl>
         </div>
       </article>
+
+      <!-- Disclaimer sobre a fonte dos dados -->
+      <aside class="data-disclaimer" aria-label="Nota sobre a fonte dos dados">
+        <div class="disclaimer-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </div>
+        <p>
+          <strong>Nota sobre os dados:</strong> Os estados de veículo <em>ativo</em> ou <em>abatido</em> estão em constante monitorização. A informação apresentada tem por base observações <em>in loco</em> (no terreno), a análise de dados da Lista do Dia e pesquisas na base de dados disponível no portal
+          <a href="https://www.transportes-xxi.net/veiculos/" target="_blank" rel="noopener noreferrer">Transportes XXI</a>.
+        </p>
+      </aside>
     </main>
 
     <!-- ── JANELA FLUTUANTE (LIGHTBOX) ───────────────────────────── -->
@@ -1693,7 +1752,7 @@ const currentYear = new Date().getFullYear();
             <li><a href="/pagdois">Consultar Lista do Dia</a></li>
             <li><a href="/pagum">Ver arquivo fotográfico</a></li>
             <li><a href="/pagtres">Consultar Percursos</a></li>
-            <li><a href="/blog-adb">Ler Blog AdB</a></li>
+            <li><a href="/radar-adb">Ler Radar AdB</a></li>
           </ul>
         </div>
 
