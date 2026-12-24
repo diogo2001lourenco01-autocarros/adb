@@ -96,7 +96,6 @@ import Footer from '@/components/Footer.astro';
         padding-bottom: 16px;
       }
 
-      /* Título com radaradb.svg nas mesmas proporções das outras páginas */
       .blog-title-group {
         display: flex;
         align-items: center;
@@ -209,7 +208,6 @@ import Footer from '@/components/Footer.astro';
       .cat-badge.cat-novidades { background: #d62828; }
       .cat-badge.cat-institucional { background: #00a3ad; }
 
-      /* Meta em pilha: (Logo SVG + Badge Categoria) -> Data em baixo */
       .article-meta-stack {
         display: flex;
         flex-direction: column;
@@ -230,7 +228,20 @@ import Footer from '@/components/Footer.astro';
         display: block;
       }
 
-      /* ── ARTIGO EM DESTAQUE (CAPA ESTILO JORNAL ONLINE) ──────────── */
+      .article-meta-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .article-meta-sep {
+        opacity: 0.5;
+      }
+
+      /* ── ARTIGO EM DESTAQUE ──────────────────────────────────────── */
       .hero-article {
         display: grid;
         grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -276,12 +287,6 @@ import Footer from '@/components/Footer.astro';
         gap: 14px;
       }
 
-      .article-date {
-        font-size: 12.5px;
-        color: var(--text-dim);
-        font-variant-numeric: tabular-nums;
-      }
-
       .hero-title {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 28px;
@@ -313,7 +318,6 @@ import Footer from '@/components/Footer.astro';
         color: var(--adb-blue-light);
       }
 
-      /* Referência discreta (igual ao Ref do Arquivo) */
       .article-ref {
         font-size: 11px;
         color: var(--text-dim);
@@ -394,13 +398,23 @@ import Footer from '@/components/Footer.astro';
         color: var(--text-muted);
       }
 
-      /* ── PÁGINA DE LEITURA DO ARTIGO (SEM MODAL) ─────────────────── */
+      /* ── PÁGINA DE LEITURA DO ARTIGO ─────────────────────────────── */
       .article-view {
         max-width: 860px;
         margin: 0 auto;
       }
 
-      .back-btn {
+      .article-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+
+      .back-btn,
+      .share-btn {
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -412,10 +426,10 @@ import Footer from '@/components/Footer.astro';
         padding: 8px 15px;
         border-radius: 9px;
         cursor: pointer;
-        margin-bottom: 18px;
         transition: all 0.15s ease;
       }
-      .back-btn:hover {
+      .back-btn:hover,
+      .share-btn:hover {
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
         color: #fff;
@@ -441,6 +455,7 @@ import Footer from '@/components/Footer.astro';
         object-fit: cover;
         object-position: center;
         display: block;
+        cursor: zoom-in;
       }
 
       .article-page-content {
@@ -489,8 +504,30 @@ import Footer from '@/components/Footer.astro';
         max-width: 100%;
         height: auto;
         border-radius: 10px;
-        margin: 16px 0;
+        margin: 18px 0;
         display: block;
+        cursor: zoom-in;
+        transition: filter 0.15s ease;
+      }
+      .article-page-body img:hover {
+        filter: brightness(1.06);
+      }
+      /* Figuras com legenda dentro dos artigos */
+      .article-page-body figure,
+      .article-page-body .article-figure {
+        margin: 22px 0;
+      }
+      .article-page-body figure img,
+      .article-page-body .article-figure img {
+        margin: 0;
+        width: 100%;
+      }
+      .article-page-body figcaption {
+        margin-top: 8px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--text-dim);
+        text-align: center;
       }
       .article-page-body a {
         color: var(--adb-blue-light);
@@ -498,7 +535,6 @@ import Footer from '@/components/Footer.astro';
         text-underline-offset: 2px;
       }
 
-      /* Rodapé discreto dentro do artigo (com o Ref) */
       .article-page-footer {
         margin-top: 28px;
         padding-top: 14px;
@@ -513,12 +549,111 @@ import Footer from '@/components/Footer.astro';
         font-variant-numeric: tabular-nums;
       }
 
+      /* ── SECÇÃO "LER TAMBÉM" ─────────────────────────────────────── */
+      .related-section {
+        margin-top: 34px;
+      }
+      .related-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--adb-blue-light);
+        margin-bottom: 14px;
+      }
+      .related-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      /* ── TOAST DE PARTILHA / CÓPIA ───────────────────────────────── */
+      .adb-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #132333;
+        color: #fff;
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .adb-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ── LIGHTBOX DE IMAGENS DO ARTIGO ───────────────────────────── */
+      .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        background: rgba(5, 10, 16, 0.94);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 16px 24px;
+      }
+      .lightbox.open {
+        display: flex;
+      }
+      .lightbox-close {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .lightbox-close:hover {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue-light);
+      }
+      .lightbox img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100vh - 140px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      }
+      .lightbox-caption {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.82);
+        max-width: 900px;
+        line-height: 1.45;
+      }
+
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 960px) {
         .hero-article {
           grid-template-columns: 1fr;
         }
-        .articles-grid {
+        .articles-grid,
+        .related-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
@@ -539,7 +674,8 @@ import Footer from '@/components/Footer.astro';
         .hero-title {
           font-size: 22px;
         }
-        .articles-grid {
+        .articles-grid,
+        .related-grid {
           grid-template-columns: 1fr;
         }
         .article-page-content {
@@ -590,15 +726,28 @@ import Footer from '@/components/Footer.astro';
         <div class="articles-grid" id="articles-grid"></div>
       </div>
 
-      <!-- VISTA: PÁGINA DO ARTIGO (SEM MODAL) -->
+      <!-- VISTA: PÁGINA DO ARTIGO -->
       <div id="article-view" class="article-view" style="display:none">
-        <button type="button" class="back-btn" id="btn-back">
-          ← Voltar ao Radar
-        </button>
+        <div class="article-topbar">
+          <button type="button" class="back-btn" id="btn-back">
+            ← Voltar ao Radar
+          </button>
+
+          <button type="button" class="share-btn" id="btn-share" aria-label="Partilhar artigo">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            Partilhar
+          </button>
+        </div>
 
         <article class="article-page-card">
           <div class="article-page-cover">
-            <img id="page-cover-img" src="" alt="" />
+            <img id="page-cover-img" src="" alt="" title="Clica para ampliar" />
           </div>
 
           <div class="article-page-content">
@@ -607,7 +756,11 @@ import Footer from '@/components/Footer.astro';
                 <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
                 <span class="cat-badge" id="page-category">—</span>
               </div>
-              <span class="article-date" id="page-date"></span>
+              <div class="article-meta-line">
+                <span id="page-date"></span>
+                <span class="article-meta-sep" id="page-meta-sep">·</span>
+                <span id="page-reading-time"></span>
+              </div>
             </div>
 
             <h1 class="article-page-title" id="page-title"></h1>
@@ -620,8 +773,26 @@ import Footer from '@/components/Footer.astro';
             </div>
           </div>
         </article>
+
+        <!-- Secção Ler também -->
+        <section class="related-section" id="related-section" style="display:none">
+          <h2 class="related-title">Ler também</h2>
+          <div class="related-grid" id="related-grid"></div>
+        </section>
       </div>
     </main>
+
+    <!-- Lightbox das imagens -->
+    <div class="lightbox" id="radar-lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+      <button type="button" class="lightbox-close" id="radar-lb-close" aria-label="Fechar janela">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <img id="radar-lb-img" src="" alt="Imagem ampliada" />
+      <div class="lightbox-caption" id="radar-lb-caption"></div>
+    </div>
 
     <Footer />
 
@@ -698,6 +869,14 @@ import Footer from '@/components/Footer.astro';
         return Date.UTC(y, Number(month) - 1, Number(day));
       }
 
+      function estimateReadingTime(htmlOrText = '') {
+        const text = String(htmlOrText).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!text) return '1 min de leitura';
+        const words = text.split(' ').filter(Boolean).length;
+        const minutes = Math.max(1, Math.round(words / 200));
+        return `${minutes} min de leitura`;
+      }
+
       function getCategoryClass(cat = '') {
         const norm = normalizeKey(cat);
         if (norm.includes('rede') || norm.includes('linha')) return 'cat-rede';
@@ -708,7 +887,21 @@ import Footer from '@/components/Footer.astro';
         return '';
       }
 
-      // Tenta automaticamente os dois caminhos possíveis para a pasta de artigos
+      let toastTimer;
+      function showToast(msg) {
+        let toast = document.getElementById('adb-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'adb-toast';
+          toast.className = 'adb-toast';
+          document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+      }
+
       const POSSIBLE_BASES = ['/static/artigos', '/static/images/artigos'];
       let ARTICLES_BASE = '/static/artigos';
 
@@ -726,7 +919,6 @@ import Footer from '@/components/Footer.astro';
         throw new Error('Ficheiro não encontrado em /static/artigos nem em /static/images/artigos');
       }
 
-      // Garante que qualquer imagem encontra a extensão/pasta correta automaticamente
       function handleImgError(img, id) {
         const step = Number(img.dataset.retry || 0);
         const candidates = [
@@ -749,7 +941,6 @@ import Footer from '@/components/Footer.astro';
         if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('/')) {
           return clean;
         }
-        // Se vier sem extensão de imagem, adiciona .jpg
         if (!/\.(jpe?g|png|webp|gif|svg|html)$/i.test(clean)) {
           return `${ARTICLES_BASE}/${clean}.jpg`;
         }
@@ -757,6 +948,7 @@ import Footer from '@/components/Footer.astro';
       }
 
       let articles = [];
+      let activeArticle = null;
       let activeCategory = 'Todas';
       let searchQuery = '';
 
@@ -770,19 +962,85 @@ import Footer from '@/components/Footer.astro';
       const gridContainer = document.getElementById('articles-grid');
 
       const btnBack = document.getElementById('btn-back');
+      const btnShare = document.getElementById('btn-share');
       const pageCoverImg = document.getElementById('page-cover-img');
       const pageCat = document.getElementById('page-category');
       const pageDate = document.getElementById('page-date');
+      const pageMetaSep = document.getElementById('page-meta-sep');
+      const pageReadingTime = document.getElementById('page-reading-time');
       const pageTitle = document.getElementById('page-title');
       const pageBody = document.getElementById('page-body');
       const pageRef = document.getElementById('page-ref');
+      const relatedSection = document.getElementById('related-section');
+      const relatedGrid = document.getElementById('related-grid');
 
-      // Extrai o título (1ª linha/parágrafo) e o corpo restante de um HTML
+      // Lightbox
+      const lightbox = document.getElementById('radar-lightbox');
+      const lbClose = document.getElementById('radar-lb-close');
+      const lbImg = document.getElementById('radar-lb-img');
+      const lbCaption = document.getElementById('radar-lb-caption');
+
+      function openLightbox(src, caption = '') {
+        if (!src || !lightbox || !lbImg) return;
+        lbImg.src = src;
+        lbImg.alt = caption || 'Imagem ampliada';
+        if (lbCaption) {
+          lbCaption.textContent = caption;
+          lbCaption.style.display = caption ? '' : 'none';
+        }
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox?.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      lbClose?.addEventListener('click', closeLightbox);
+      lightbox?.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox?.classList.contains('open')) {
+          closeLightbox();
+        }
+      });
+
+      pageCoverImg?.addEventListener('click', () => {
+        openLightbox(pageCoverImg.src, pageCoverImg.alt || '');
+      });
+
+      pageBody?.addEventListener('click', (e) => {
+        const img = e.target.closest('img');
+        if (!img) return;
+        const fig = img.closest('figure');
+        const cap = fig?.querySelector('figcaption')?.textContent?.trim() || img.alt || '';
+        openLightbox(img.src, cap);
+      });
+
+      // Partilhar / Copiar link
+      btnShare?.addEventListener('click', async () => {
+        const url = window.location.href;
+        const title = activeArticle?.titulo || 'Radar AdB';
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, url });
+            return;
+          } catch (_) {}
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('Link copiado!');
+        } catch (_) {
+          showToast('Não foi possível copiar o link.');
+        }
+      });
+
       function extractTitleAndBody(rawHtml, fallbackTitle) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(rawHtml, 'text/html');
 
-        // Corrige caminhos relativos de imagens dentro do artigo
         doc.querySelectorAll('img').forEach((img) => {
           const src = img.getAttribute('src') || '';
           if (src && !src.startsWith('http') && !src.startsWith('/')) {
@@ -799,7 +1057,6 @@ import Footer from '@/components/Footer.astro';
 
         const bodyHtml = doc.body.innerHTML.trim();
 
-        // Excerto curto a partir do primeiro parágrafo restante
         const tempDoc = parser.parseFromString(bodyHtml, 'text/html');
         const firstP = tempDoc.body.querySelector('p');
         let excerpt = firstP ? firstP.textContent.trim() : '';
@@ -837,6 +1094,48 @@ import Footer from '@/components/Footer.astro';
         });
       }
 
+      function buildCardHTML(a) {
+        const catCls = getCategoryClass(a.categoria);
+        return `
+          <article class="article-card" data-slug="${a.slug}" tabindex="0" role="button" aria-label="Ler artigo: ${a.titulo}">
+            <div class="card-cover-wrap">
+              <img src="${a.capa}" alt="${a.titulo}" loading="lazy" onerror="handleImgError(this, '${a.id}')" />
+            </div>
+            <div class="card-body">
+              <div class="article-meta-stack">
+                <div class="article-brand-row">
+                  <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                  <span class="cat-badge ${catCls}">${a.categoria || 'Artigo'}</span>
+                </div>
+                <div class="article-meta-line">
+                  ${a.data ? `<span>${a.data}</span><span class="article-meta-sep">·</span>` : ''}
+                  <span>${a.readingTime}</span>
+                </div>
+              </div>
+              <h3 class="card-title">${a.titulo}</h3>
+              ${a.resumo ? `<p class="card-excerpt">${a.resumo}</p>` : ''}
+              <div class="card-footer-row">
+                <span class="read-more">Ler artigo →</span>
+                <span class="article-ref">${a.id}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function bindSlugClicks(container) {
+        container.querySelectorAll('[data-slug]').forEach((el) => {
+          const open = () => openArticle(el.dataset.slug, true);
+          el.addEventListener('click', open);
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              open();
+            }
+          });
+        });
+      }
+
       function renderArticles() {
         const filtered = getFilteredArticles();
 
@@ -863,7 +1162,10 @@ import Footer from '@/components/Footer.astro';
                   <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
                   <span class="cat-badge ${heroCatCls}">${hero.categoria || 'Artigo'}</span>
                 </div>
-                ${hero.data ? `<span class="article-date">${hero.data}</span>` : ''}
+                <div class="article-meta-line">
+                  ${hero.data ? `<span>${hero.data}</span><span class="article-meta-sep">·</span>` : ''}
+                  <span>${hero.readingTime}</span>
+                </div>
               </div>
               <h2 class="hero-title">${hero.titulo}</h2>
               ${hero.resumo ? `<p class="hero-excerpt">${hero.resumo}</p>` : ''}
@@ -875,48 +1177,33 @@ import Footer from '@/components/Footer.astro';
           </article>
         `;
 
-        gridContainer.innerHTML = rest.map((a) => {
-          const catCls = getCategoryClass(a.categoria);
-          return `
-            <article class="article-card" data-slug="${a.slug}" tabindex="0" role="button" aria-label="Ler artigo: ${a.titulo}">
-              <div class="card-cover-wrap">
-                <img src="${a.capa}" alt="${a.titulo}" loading="lazy" onerror="handleImgError(this, '${a.id}')" />
-              </div>
-              <div class="card-body">
-                <div class="article-meta-stack">
-                  <div class="article-brand-row">
-                    <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
-                    <span class="cat-badge ${catCls}">${a.categoria || 'Artigo'}</span>
-                  </div>
-                  ${a.data ? `<span class="article-date">${a.data}</span>` : ''}
-                </div>
-                <h3 class="card-title">${a.titulo}</h3>
-                ${a.resumo ? `<p class="card-excerpt">${a.resumo}</p>` : ''}
-                <div class="card-footer-row">
-                  <span class="read-more">Ler artigo →</span>
-                  <span class="article-ref">${a.id}</span>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('');
+        gridContainer.innerHTML = rest.map(buildCardHTML).join('');
+        bindSlugClicks(heroContainer);
+        bindSlugClicks(gridContainer);
+      }
 
-        document.querySelectorAll('[data-slug]').forEach((el) => {
-          const open = () => openArticle(el.dataset.slug, true);
-          el.addEventListener('click', open);
-          el.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              open();
-            }
-          });
-        });
+      function renderRelated(currentArt) {
+        const others = articles.filter((a) => a.id !== currentArt.id);
+        const sameCat = others.filter((a) => a.categoria === currentArt.categoria);
+        const diffCat = others.filter((a) => a.categoria !== currentArt.categoria);
+        const picks = [...sameCat, ...diffCat].slice(0, 3);
+
+        if (picks.length === 0) {
+          relatedSection.style.display = 'none';
+          relatedGrid.innerHTML = '';
+          return;
+        }
+
+        relatedGrid.innerHTML = picks.map(buildCardHTML).join('');
+        relatedSection.style.display = '';
+        bindSlugClicks(relatedGrid);
       }
 
       function openArticle(slugOrId, pushHistory = true) {
         const art = articles.find((a) => a.slug === slugOrId || a.id === slugOrId);
         if (!art) return;
 
+        activeArticle = art;
         pageCoverImg.onerror = () => handleImgError(pageCoverImg, art.id);
         pageCoverImg.dataset.retry = '0';
         pageCoverImg.src = art.capa;
@@ -924,9 +1211,13 @@ import Footer from '@/components/Footer.astro';
         pageCat.textContent = art.categoria || 'Artigo';
         pageCat.className = `cat-badge ${getCategoryClass(art.categoria)}`.trim();
         pageDate.textContent = art.data || '';
+        pageMetaSep.style.display = art.data ? '' : 'none';
+        pageReadingTime.textContent = art.readingTime;
         pageTitle.textContent = art.titulo;
         pageBody.innerHTML = art.bodyHtml || `<p>${art.resumo || ''}</p>`;
         pageRef.textContent = `Ref: ${art.id}`;
+
+        renderRelated(art);
 
         document.title = `${art.titulo} — Radar AdB`;
         listView.style.display = 'none';
@@ -939,6 +1230,7 @@ import Footer from '@/components/Footer.astro';
       }
 
       function showListView(pushHistory = true) {
+        activeArticle = null;
         articleView.style.display = 'none';
         listView.style.display = '';
         document.title = 'Radar AdB — Autocarros de Braga';
@@ -1006,7 +1298,6 @@ import Footer from '@/components/Footer.astro';
             });
           }
 
-          // Carrega o HTML de cada artigo para extrair o título da 1ª linha e o excerto
           articles = await Promise.all(
             rawItems.map(async (item) => {
               let titulo = item.tituloCsv;
@@ -1035,11 +1326,11 @@ import Footer from '@/components/Footer.astro';
                 resumo,
                 capa: item.capa,
                 bodyHtml,
+                readingTime: estimateReadingTime(bodyHtml || resumo),
               };
             })
           );
 
-          // Ordenar do mais recente para o mais antigo (ou por ID decrescente)
           articles.sort((a, b) => {
             const dateDiff = parsePtDateToMs(b.data) - parsePtDateToMs(a.data);
             if (dateDiff !== 0) return dateDiff;
