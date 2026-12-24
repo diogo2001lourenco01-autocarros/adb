@@ -12,10 +12,33 @@ const day = String(d.getDate()).padStart(2, '0');
 const today = `${year}-${month}-${day}`;
 
 const queryDate = Astro.url.searchParams.get('date') || today;
+const queryBus = (Astro.url.searchParams.get('bus') || '').trim();
 
 let initialAllocations = {};
 let minDate = null;
 let maxDate = today;
+
+// Histórico dos últimos 30 dias para o veículo pesquisado
+let busHistory = [];
+let busHistoryActiveDays = 0;
+
+function getLast30DaysIso(baseIso) {
+  const days = [];
+  const [y, m, dd] = baseIso.split('-').map(Number);
+  const base = new Date(Date.UTC(y, m - 1, dd));
+  for (let i = 0; i < 30; i++) {
+    const dt = new Date(base);
+    dt.setUTCDate(base.getUTCDate() - i);
+    days.push(dt.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+function formatPtDate(iso) {
+  if (!iso || typeof iso !== 'string' || !iso.includes('-')) return iso || '—';
+  const [y, m, dd] = iso.split('-');
+  return `${dd}/${m}/${y}`;
+}
 
 if (env?.DB) {
   try {
@@ -50,15 +73,42 @@ if (env?.DB) {
         lastSeen: row.last_seen,
       });
     }
+
+    // Se houver um veículo pesquisado, carrega o histórico dos últimos 30 dias
+    if (queryBus) {
+      const last30 = getLast30DaysIso(today);
+      const startDate = last30[last30.length - 1];
+
+      const histRows = await env.DB.prepare(`
+        SELECT date, line_id
+        FROM vehicle_daily_alloc
+        WHERE bus_id = ?
+          AND date >= ?
+          AND date <= ?
+          AND line_id IS NOT NULL
+        ORDER BY date DESC, line_id ASC
+      `).bind(queryBus, startDate, today).all();
+
+      const byDate = new Map();
+      for (const r of histRows.results) {
+        if (!byDate.has(r.date)) byDate.set(r.date, new Set());
+        byDate.get(r.date).add(String(r.line_id));
+      }
+
+      busHistory = last30.map((iso) => {
+        const linesSet = byDate.get(iso);
+        const lines = linesSet ? Array.from(linesSet).sort((a, b) => Number(a) - Number(b)) : [];
+        if (lines.length > 0) busHistoryActiveDays++;
+        return {
+          iso,
+          pt: formatPtDate(iso),
+          lines,
+        };
+      });
+    }
   } catch (err) {
     console.error("SSR Allocation fetch error:", err);
   }
-}
-
-function formatPtDate(iso) {
-  if (!iso || typeof iso !== 'string' || !iso.includes('-')) return iso || '—';
-  const [y, m, dd] = iso.split('-');
-  return `${dd}/${m}/${y}`;
 }
 ---
 
@@ -248,6 +298,8 @@ function formatPtDate(iso) {
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
         color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
       }
 
       .chevron {
@@ -488,6 +540,182 @@ function formatPtDate(iso) {
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 999px;
         padding: 5px 12px;
+      }
+
+      /* ── HISTÓRICO DO VEÍCULO (ÚLTIMOS 30 DIAS) ──────────────────── */
+      .vehicle-history-box {
+        margin-bottom: 22px;
+      }
+
+      .vh-form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .vh-input-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 220px;
+      }
+
+      .vh-search-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        pointer-events: none;
+      }
+
+      #vh-search-input {
+        width: 100%;
+        height: 40px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 0 14px 0 40px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      #vh-search-input::placeholder {
+        color: var(--text-dim);
+      }
+      #vh-search-input:focus {
+        border-color: var(--adb-blue-border);
+        background: var(--bg-surface-hover);
+      }
+
+      .vh-submit-btn {
+        height: 40px;
+        background: var(--adb-blue);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 0 18px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: filter 0.15s, transform 0.15s;
+      }
+      .vh-submit-btn:hover {
+        filter: brightness(1.12);
+        transform: translateY(-1px);
+      }
+
+      .vh-clear-btn {
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-muted);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 0 14px;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+      }
+      .vh-clear-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+
+      .vh-results-panel {
+        margin-top: 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      }
+
+      .vh-results-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 14px 18px;
+        background: rgba(9, 18, 26, 0.55);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .vh-vehicle-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .vh-label {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+      }
+
+      .vh-summary {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .vh-list {
+        max-height: 420px;
+        overflow-y: auto;
+      }
+      .vh-list::-webkit-scrollbar { width: 6px; }
+      .vh-list::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 4px;
+      }
+
+      .vh-row {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        transition: background 0.12s;
+      }
+      .vh-row:last-child {
+        border-bottom: none;
+      }
+      .vh-row:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .vh-date-link {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: #fff;
+        text-decoration: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .vh-date-link:hover {
+        color: var(--adb-blue-light);
+      }
+
+      .vh-services {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .vh-empty-day {
+        font-size: 13px;
+        color: var(--text-dim);
       }
 
       .lista-card {
@@ -1043,6 +1271,12 @@ function formatPtDate(iso) {
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        transition: background 0.15s ease, filter 0.15s ease;
+      }
+      a.bus-badge:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        filter: brightness(1.15);
       }
 
       /* Cores do contorno por tipo de propulsão */
@@ -1212,6 +1446,14 @@ function formatPtDate(iso) {
         .lista-title-svg {
           height: 24px;
         }
+        .vh-submit-btn,
+        .vh-clear-btn {
+          flex: 1;
+        }
+        .vh-row {
+          grid-template-columns: 98px 1fr;
+          padding: 9px 14px;
+        }
         .lista-toolbar {
           padding: 14px;
         }
@@ -1326,6 +1568,7 @@ function formatPtDate(iso) {
           <a href="/mapa" class="nav-link">Mapa</a>
           <a href="/pagtres" class="nav-link">Percursos</a>
           <a href="/pagum" class="nav-link">Arquivo</a>
+          <a href="/radar-adb" class="nav-link">Radar</a>
         </nav>
 
         <a href="/pagdois" class="header-cta">
@@ -1376,9 +1619,9 @@ function formatPtDate(iso) {
                 </a>
               </li>
               <li>
-                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Facebook Oficial</span>
-                  <span class="mega-link-desc">Novidades e partilhas da página</span>
+                <a href="/radar-adb">
+                  <span class="mega-link-title">Ler Radar AdB</span>
+                  <span class="mega-link-desc">Artigos, novidades e história da rede</span>
                 </a>
               </li>
             </ul>
@@ -1388,15 +1631,15 @@ function formatPtDate(iso) {
             <h4>Redes & Recursos</h4>
             <ul class="mega-list">
               <li>
-                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Instagram</span>
-                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
+                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Facebook Oficial</span>
+                  <span class="mega-link-desc">Novidades e partilhas da página</span>
                 </a>
               </li>
               <li>
-                <a href="/adp">
-                  <span class="mega-link-title">Tempo Real Porto (Teste)</span>
-                  <span class="mega-link-desc">Acesso ao módulo independente STCP</span>
+                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
+                  <span class="mega-link-title">Instagram</span>
+                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
                 </a>
               </li>
             </ul>
@@ -1420,6 +1663,7 @@ function formatPtDate(iso) {
         <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
         <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
         <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
+        <a href="/radar-adb" class="mobile-link">Radar AdB <span>→</span></a>
       </div>
       <div class="mobile-section">
         <div class="mobile-section-title">Mais</div>
@@ -1442,6 +1686,77 @@ function formatPtDate(iso) {
           <span class="day-type-badge" id="day-type-badge"></span>
         </div>
       </div>
+
+      <!-- ── HISTÓRICO DO VEÍCULO (ÚLTIMOS 30 DIAS) ──────────────── -->
+      <section class="vehicle-history-box" aria-label="Pesquisar histórico de veículo nos últimos 30 dias">
+        <form class="vh-form" method="get" action="/pagdois">
+          <input type="hidden" name="date" value={queryDate} />
+          <div class="vh-input-wrap">
+            <svg class="vh-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="vh-search-input"
+              name="bus"
+              value={queryBus}
+              placeholder="Histórico de um veículo (ex: 418, 912, 1005)..."
+              autocomplete="off"
+              inputmode="numeric"
+              aria-label="Número de frota do veículo"
+            />
+          </div>
+          <button type="submit" class="vh-submit-btn">Ver últimos 30 dias</button>
+          {queryBus && (
+            <a href={`/pagdois?date=${encodeURIComponent(queryDate)}`} class="vh-clear-btn">Limpar</a>
+          )}
+        </form>
+
+        {queryBus && (
+          <div class="vh-results-panel" id="vh-results-panel">
+            <div class="vh-results-head">
+              <div class="vh-vehicle-title">
+                <span class="vh-label">Histórico (últimos 30 dias)</span>
+                <span class="bus-badge" id="vh-badge-id" data-bus={queryBus}>{queryBus}</span>
+              </div>
+              <span class="vh-summary">
+                {busHistoryActiveDays === 0
+                  ? 'Sem registos nos últimos 30 dias'
+                  : `${busHistoryActiveDays} ${busHistoryActiveDays === 1 ? 'dia com serviço' : 'dias com serviço'}`}
+              </span>
+            </div>
+
+            <div class="vh-list" id="vh-list">
+              {busHistory.length === 0 ? (
+                <div class="vh-row">
+                  <span class="vh-empty-day">—</span>
+                  <div class="vh-services">
+                    <span class="vh-empty-day">Sem registos</span>
+                  </div>
+                </div>
+              ) : (
+                busHistory.map((dayItem) => (
+                  <div class="vh-row">
+                    <a href={`/pagdois?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link" title={`Ver Lista do Dia de ${dayItem.pt}`}>
+                      {dayItem.pt}
+                    </a>
+                    <div class="vh-services" data-lines={dayItem.lines.join(',')}>
+                      {dayItem.lines.length === 0 ? (
+                        <span class="vh-empty-day">Sem registos</span>
+                      ) : (
+                        dayItem.lines.map((ln) => (
+                          <span class="lr-badge" data-hist-line={ln}>{ln}</span>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       <section class="lista-card">
         <div class="lista-toolbar">
@@ -1587,6 +1902,7 @@ function formatPtDate(iso) {
             <li><a href="/pagdois">Consultar Lista do Dia</a></li>
             <li><a href="/pagum">Ver arquivo fotográfico</a></li>
             <li><a href="/pagtres">Consultar Percursos</a></li>
+            <li><a href="/radar-adb">Ler Radar AdB</a></li>
           </ul>
         </div>
 
@@ -1615,12 +1931,13 @@ function formatPtDate(iso) {
       </div>
     </footer>
 
-    <script is:inline define:vars={{ initialAllocations, queryDate, today, minDate, maxDate }}>
+    <script is:inline define:vars={{ initialAllocations, queryDate, today, minDate, maxDate, queryBus }}>
       window.INITIAL_ALLOCATIONS = initialAllocations;
       window.QUERY_DATE = queryDate;
       window.TODAY_DATE = today;
       window.MIN_DATE = minDate;
       window.MAX_DATE = maxDate || today;
+      window.QUERY_BUS = queryBus || '';
     </script>
 
     <script is:inline>
@@ -1702,6 +2019,16 @@ function formatPtDate(iso) {
         { name: 'Urbanas e Circulares', className: 'term-circulares', darkText: false, lines: [943] },
       ];
 
+      // Mapa rápido linha -> estilo (para colorir os badges no histórico de 30 dias)
+      const LINE_META_MAP = new Map();
+      [...ESPECIAIS, ...WEEKDAY_DIURNAS, ...WEEKEND_DIURNAS, ...NOTURNAS].forEach((grp) => {
+        grp.lines.forEach((ln) => {
+          if (!LINE_META_MAP.has(String(ln))) {
+            LINE_META_MAP.set(String(ln), { className: grp.className, darkText: grp.darkText });
+          }
+        });
+      });
+
       // Linhas sem percurso definido no GTFS estático
       const NO_ROUTE_LINES = new Set(['44', '122', '700']);
       let toastTimer;
@@ -1744,6 +2071,20 @@ function formatPtDate(iso) {
         if (!type) return '';
         return `fuel-${type}`;
       }
+
+      // Aplica as cores nos badges do histórico SSR (veículo e linhas)
+      const vhBadge = document.getElementById('vh-badge-id');
+      if (vhBadge) {
+        const busVal = vhBadge.dataset.bus || vhBadge.textContent || '';
+        const fCls = getFuelClass(busVal);
+        if (fCls) vhBadge.classList.add(fCls);
+      }
+
+      document.querySelectorAll('[data-hist-line]').forEach((el) => {
+        const ln = el.dataset.histLine;
+        const meta = LINE_META_MAP.get(String(ln)) || { className: 'term-atravessam', darkText: false };
+        el.outerHTML = buildLineBadgeHTML(ln, meta.className, meta.darkText);
+      });
 
       // ── FERIADOS (NACIONAIS + SÃO JOÃO DE BRAGA) ───────────────────
       function getEasterDate(year) {
@@ -1892,7 +2233,8 @@ function formatPtDate(iso) {
 
         picker.value = newDate;
         updateDayButtons();
-        window.history.pushState({}, '', '?date=' + newDate);
+        const busParam = window.QUERY_BUS ? `&bus=${encodeURIComponent(window.QUERY_BUS)}` : '';
+        window.history.pushState({}, '', `?date=${newDate}${busParam}`);
         fetchAlloc(newDate);
 
         clearTimeout(pollTimer);
@@ -1922,7 +2264,7 @@ function formatPtDate(iso) {
       function buildBusBadgesHTML(buses) {
         return sortBusesNumeric(buses).map((b) => {
           const fuelClass = getFuelClass(b.busId);
-          return `<span class="bus-badge ${fuelClass}">${b.busId}</span>`;
+          return `<a href="/pagdois?date=${encodeURIComponent(picker.value)}&bus=${encodeURIComponent(b.busId)}" class="bus-badge ${fuelClass}" title="Ver histórico de 30 dias do veículo ${b.busId}">${b.busId}</a>`;
         }).join('');
       }
 
