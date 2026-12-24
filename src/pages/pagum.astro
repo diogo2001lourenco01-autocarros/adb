@@ -831,7 +831,7 @@ const currentYear = new Date().getFullYear();
         border: none;
       }
 
-      /* Aviso temporário (Toast) para linhas sem percurso no GTFS */
+      /* Aviso temporário (Toast) para linhas sem percurso ou viatura abatida */
       .line-toast {
         position: fixed;
         bottom: 24px;
@@ -874,6 +874,18 @@ const currentYear = new Date().getFullYear();
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
+      }
+      a.bus-badge {
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.15s ease, filter 0.15s ease;
+      }
+      a.bus-badge:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        filter: brightness(1.15);
+      }
+      a.bus-badge.is-decommissioned {
+        cursor: not-allowed;
       }
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
@@ -1568,7 +1580,7 @@ const currentYear = new Date().getFullYear();
               <dt class="meta-label">Veículo</dt>
               <dd class="meta-val">
                 <div class="vehicle-meta-group">
-                  <span class="bus-badge" id="meta-veiculo">-</span>
+                  <a href="/pagdois" class="bus-badge" id="meta-veiculo" title="Ver histórico de 30 dias">-</a>
                   <span class="status-badge is-empty" id="meta-estado"></span>
                 </div>
               </dd>
@@ -2037,6 +2049,22 @@ const currentYear = new Date().getFullYear();
         dataCaptura: document.getElementById('meta-captura'),
       };
 
+      // Intercetar clique no badge do veículo (histórico 30 dias / aviso abatido)
+      fields.veiculo?.addEventListener('click', (e) => {
+        const busVal = (fields.veiculo.dataset.bus || '').trim();
+        const isAbatido = fields.veiculo.dataset.abatido === 'true';
+
+        if (!busVal || busVal === '-') {
+          e.preventDefault();
+          return;
+        }
+
+        if (isAbatido) {
+          e.preventDefault();
+          showLineToast('Viatura abatida');
+        }
+      });
+
       // Intercetar clique no badge da linha se for especial (sem percurso)
       fields.linha?.addEventListener('click', (e) => {
         const lineVal = (fields.linha.dataset.line || '').trim().toUpperCase();
@@ -2224,8 +2252,22 @@ const currentYear = new Date().getFullYear();
         if (metaCounterEl) metaCounterEl.textContent = counterText;
 
         if (fields.veiculo) {
-          fields.veiculo.textContent = item.veiculo || '-';
-          fields.veiculo.className = `bus-badge ${getFuelClass(item.veiculo)}`.trim();
+          const busVal = (item.veiculo || '-').trim();
+          const estadoNorm = normalizeSearch(item.estado || '');
+          const isAbatido = estadoNorm.includes('abat');
+
+          fields.veiculo.textContent = busVal;
+          fields.veiculo.dataset.bus = busVal;
+          fields.veiculo.dataset.abatido = String(isAbatido);
+          fields.veiculo.className = `bus-badge ${getFuelClass(busVal)}${isAbatido ? ' is-decommissioned' : ''}`.trim();
+
+          if (!busVal || busVal === '-' || isAbatido) {
+            fields.veiculo.href = '#';
+            fields.veiculo.title = isAbatido ? 'Viatura abatida' : '';
+          } else {
+            fields.veiculo.href = `/pagdois?bus=${encodeURIComponent(busVal)}`;
+            fields.veiculo.title = `Ver histórico de 30 dias do veículo ${busVal}`;
+          }
         }
 
         if (fields.estado) {
