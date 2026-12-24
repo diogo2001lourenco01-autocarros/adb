@@ -205,7 +205,7 @@ if (env?.DB) {
         z-index: 1;
       }
 
-      /* ── CABEÇALHO & SUPER MENU ──────────────────────────────────── */
+      /* ── CABEÇALHO ───────────────────────────────────────────────── */
       .site-header {
         position: sticky;
         top: 0;
@@ -271,19 +271,14 @@ if (env?.DB) {
         gap: 6px;
       }
 
-      .nav-item {
-        position: relative;
-      }
-
-      .nav-link,
-      .nav-trigger {
+      .nav-link {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
         background: none;
         border: 1px solid transparent;
         color: rgba(255, 255, 255, 0.88);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-weight: 500;
         font-size: 14px;
         padding: 8px 14px;
         border-radius: 8px;
@@ -292,21 +287,12 @@ if (env?.DB) {
         transition: background 0.15s, color 0.15s, border-color 0.15s;
       }
       .nav-link:hover,
-      .nav-link.active,
-      .nav-trigger:hover,
-      .nav-trigger[aria-expanded='true'] {
+      .nav-link.active {
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
         color: #fff;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-weight: 900;
-      }
-
-      .chevron {
-        transition: transform 0.2s ease;
-      }
-      .nav-trigger[aria-expanded='true'] .chevron {
-        transform: rotate(180deg);
       }
 
       .header-cta {
@@ -345,108 +331,6 @@ if (env?.DB) {
         border-color: var(--adb-blue-border);
       }
 
-      /* ── SUPER MENU (DESKTOP) ────────────────────────────────────── */
-      .mega-menu {
-        display: none;
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 100%;
-        background: #0f1e2c;
-        border-bottom: 1px solid var(--border-subtle);
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
-      }
-      .mega-menu.open {
-        display: block;
-        animation: slideDown 0.18s ease-out;
-      }
-      @keyframes slideDown {
-        from { opacity: 0; transform: translateY(-6px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      .mega-inner {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 28px 24px 32px;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr) 260px;
-        gap: 28px;
-      }
-
-      .mega-col h4 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1.2px;
-        color: var(--adb-blue-light);
-        margin-bottom: 12px;
-      }
-
-      .mega-list {
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .mega-list a {
-        display: block;
-        padding: 8px 10px;
-        margin: 0 -10px;
-        border-radius: 8px;
-        text-decoration: none;
-        transition: background 0.15s;
-      }
-      .mega-list a:hover {
-        background: rgba(255, 255, 255, 0.05);
-      }
-      .mega-link-title {
-        display: block;
-        font-size: 14px;
-        color: #fff;
-        margin-bottom: 2px;
-      }
-      .mega-link-desc {
-        display: block;
-        font-size: 12px;
-        color: var(--text-dim);
-      }
-
-      .mega-highlight {
-        background: linear-gradient(145deg, rgba(2, 124, 183, 0.22), rgba(13, 25, 36, 0.9));
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 14px;
-        padding: 18px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      .mega-highlight span {
-        font-family: 'DINBlack';
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: var(--adb-blue-light);
-      }
-      .mega-highlight p {
-        font-size: 13.5px;
-        line-height: 1.5;
-        color: rgba(255, 255, 255, 0.85);
-      }
-      .mega-highlight a {
-        color: #fff;
-        font-family: 'DINBlack';
-        font-size: 13px;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .mega-highlight a:hover {
-        color: var(--adb-blue-light);
-      }
-
       /* ── DRAWER MOBILE ───────────────────────────────────────────── */
       .mobile-drawer {
         display: none;
@@ -456,38 +340,52 @@ if (env?.DB) {
         backdrop-filter: blur(12px);
         z-index: 190;
         overflow-y: auto;
-        padding: 20px 20px 40px;
+        padding: 20px;
       }
       .mobile-drawer.open {
         display: block;
       }
-      .mobile-section {
-        margin-bottom: 22px;
-      }
-      .mobile-section-title {
-        font-family: 'DINBlack';
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1.1px;
-        color: var(--adb-blue-light);
-        margin-bottom: 10px;
-        padding-left: 8px;
+      .mobile-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
       .mobile-link {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: 12px 12px;
+        padding: 12px 14px;
         border-radius: 10px;
-        color: #fff;
+        color: rgba(255, 255, 255, 0.88);
         text-decoration: none;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 15px;
         border: 1px solid transparent;
-        margin-bottom: 4px;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
       }
-      .mobile-link:hover {
+      .mobile-link:hover,
+      .mobile-link.active {
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
+      }
+      .mobile-cta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 8px;
+        padding: 13px 16px;
+        border-radius: 10px;
+        background: var(--adb-blue);
+        color: #fff;
+        text-decoration: none;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        transition: filter 0.15s;
+      }
+      .mobile-cta:hover {
+        filter: brightness(1.12);
       }
 
       /* ── LISTA DO DIA (ESPAÇAMENTO IGUAL AO ARQUIVO) ─────────────── */
@@ -1411,12 +1309,6 @@ if (env?.DB) {
 
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 960px) {
-        .mega-inner {
-          grid-template-columns: repeat(2, 1fr);
-        }
-        .mega-highlight {
-          grid-column: 1 / -1;
-        }
         .footer-inner {
           grid-template-columns: 1fr 1fr;
         }
@@ -1544,34 +1436,20 @@ if (env?.DB) {
     <header class="site-header">
       <div class="header-inner">
         <div class="brand-wrap">
-          <a href="/manutencao" class="brand" aria-label="Autocarros de Braga">
+          <a href="/" class="brand" aria-label="Autocarros de Braga">
             <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
           </a>
           <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
         </div>
 
         <nav class="desktop-nav" aria-label="Navegação principal">
-          <div class="nav-item">
-            <button
-              type="button"
-              class="nav-trigger"
-              id="mega-trigger"
-              aria-expanded="false"
-              aria-controls="mega-menu"
-            >
-              Explorar
-              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </button>
-          </div>
-          <a href="/mapa" class="nav-link">Mapa</a>
-          <a href="/pagtres" class="nav-link">Percursos</a>
-          <a href="/pagum" class="nav-link">Arquivo</a>
+          <a href="/percursos" class="nav-link">Percursos</a>
+          <a href="/arquivo" class="nav-link">Arquivo</a>
           <a href="/radar-adb" class="nav-link">Radar</a>
+          <a href="/sobre" class="nav-link">Sobre</a>
         </nav>
 
-        <a href="/pagdois" class="header-cta">
+        <a href="/lista-do-dia" class="header-cta">
           Lista do Dia
         </a>
 
@@ -1587,90 +1465,17 @@ if (env?.DB) {
           </svg>
         </button>
       </div>
-
-      <!-- SUPER MENU (DESKTOP) -->
-      <div class="mega-menu" id="mega-menu" role="region" aria-label="Super menu">
-        <div class="mega-inner">
-          <div class="mega-col">
-            <h4>Operação & Frota</h4>
-            <ul class="mega-list">
-              <li>
-                <a href="/pagdois">
-                  <span class="mega-link-title">Consultar Lista do Dia</span>
-                  <span class="mega-link-desc">Veículos alocados e em serviço hoje</span>
-                </a>
-              </li>
-              <li>
-                <a href="/pagtres">
-                  <span class="mega-link-title">Consultar Percursos</span>
-                  <span class="mega-link-desc">Percursos e numeração da rede urbana</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mega-col">
-            <h4>Comunidade & Memória</h4>
-            <ul class="mega-list">
-              <li>
-                <a href="/pagum">
-                  <span class="mega-link-title">Ver Arquivo Fotográfico</span>
-                  <span class="mega-link-desc">Registos históricos e frota atual</span>
-                </a>
-              </li>
-              <li>
-                <a href="/radar-adb">
-                  <span class="mega-link-title">Ler Radar AdB</span>
-                  <span class="mega-link-desc">Artigos, novidades e história da rede</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mega-col">
-            <h4>Redes & Recursos</h4>
-            <ul class="mega-list">
-              <li>
-                <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Facebook Oficial</span>
-                  <span class="mega-link-desc">Novidades e partilhas da página</span>
-                </a>
-              </li>
-              <li>
-                <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener">
-                  <span class="mega-link-title">Instagram</span>
-                  <span class="mega-link-desc">@autocarrosdebragaadb</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mega-highlight">
-            <div>
-              <span>Em destaque</span>
-              <p>Explora a rede de Braga com dados organizados por linha, veículo e registos fotográficos da cidade.</p>
-            </div>
-            <a href="/mapa">Aceder ao mapa →</a>
-          </div>
-        </div>
-      </div>
     </header>
 
     <!-- DRAWER MOBILE -->
     <div class="mobile-drawer" id="mobile-drawer">
-      <div class="mobile-section">
-        <div class="mobile-section-title">Funcionalidades</div>
-        <a href="/pagdois" class="mobile-link">Consultar Lista do Dia <span>→</span></a>
-        <a href="/pagtres" class="mobile-link">Consultar Percursos <span>→</span></a>
-        <a href="/pagum" class="mobile-link">Ver Arquivo Fotográfico <span>→</span></a>
-        <a href="/radar-adb" class="mobile-link">Radar AdB <span>→</span></a>
-      </div>
-      <div class="mobile-section">
-        <div class="mobile-section-title">Mais</div>
-        <a href="https://www.facebook.com/AutocarrosDeBraga" target="_blank" rel="noopener" class="mobile-link">Facebook <span>↗</span></a>
-        <a href="https://www.instagram.com/autocarrosdebragaadb/" target="_blank" rel="noopener" class="mobile-link">Instagram <span>↗</span></a>
-        <a href="/adp" class="mobile-link">Tempo Real Porto (Teste) <span>→</span></a>
-      </div>
+      <nav class="mobile-nav" aria-label="Navegação mobile">
+        <a href="/percursos" class="mobile-link">Percursos</a>
+        <a href="/arquivo" class="mobile-link">Arquivo</a>
+        <a href="/radar-adb" class="mobile-link">Radar</a>
+        <a href="/sobre" class="mobile-link">Sobre</a>
+        <a href="/lista-do-dia" class="mobile-cta">Lista do Dia</a>
+      </nav>
     </div>
 
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
@@ -1689,7 +1494,7 @@ if (env?.DB) {
 
       <!-- ── HISTÓRICO DO VEÍCULO (ÚLTIMOS 30 DIAS) ──────────────── -->
       <section class="vehicle-history-box" aria-label="Pesquisar histórico de veículo nos últimos 30 dias">
-        <form class="vh-form" method="get" action="/pagdois">
+        <form class="vh-form" method="get" action="/lista-do-dia">
           <input type="hidden" name="date" value={queryDate} />
           <div class="vh-input-wrap">
             <svg class="vh-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1709,7 +1514,7 @@ if (env?.DB) {
           </div>
           <button type="submit" class="vh-submit-btn">Ver últimos 30 dias</button>
           {queryBus && (
-            <a href={`/pagdois?date=${encodeURIComponent(queryDate)}`} class="vh-clear-btn">Limpar</a>
+            <a href={`/lista-do-dia?date=${encodeURIComponent(queryDate)}`} class="vh-clear-btn">Limpar</a>
           )}
         </form>
 
@@ -1738,7 +1543,7 @@ if (env?.DB) {
               ) : (
                 busHistory.map((dayItem) => (
                   <div class="vh-row">
-                    <a href={`/pagdois?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link" title={`Ver Lista do Dia de ${dayItem.pt}`}>
+                    <a href={`/lista-do-dia?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link" title={`Ver Lista do Dia de ${dayItem.pt}`}>
                       {dayItem.pt}
                     </a>
                     <div class="vh-services" data-lines={dayItem.lines.join(',')}>
@@ -1899,10 +1704,11 @@ if (env?.DB) {
         <div class="footer-col">
           <h4>Navegação</h4>
           <ul>
-            <li><a href="/pagdois">Consultar Lista do Dia</a></li>
-            <li><a href="/pagum">Ver arquivo fotográfico</a></li>
-            <li><a href="/pagtres">Consultar Percursos</a></li>
+            <li><a href="/lista-do-dia">Consultar Lista do Dia</a></li>
+            <li><a href="/arquivo">Ver arquivo fotográfico</a></li>
+            <li><a href="/percursos">Consultar Percursos</a></li>
             <li><a href="/radar-adb">Ler Radar AdB</a></li>
+            <li><a href="/sobre">Sobre</a></li>
           </ul>
         </div>
 
@@ -1941,26 +1747,6 @@ if (env?.DB) {
     </script>
 
     <script is:inline>
-      // Super Menu (Desktop)
-      const megaTrigger = document.getElementById('mega-trigger');
-      const megaMenu = document.getElementById('mega-menu');
-
-      function setMegaOpen(open) {
-        megaMenu?.classList.toggle('open', open);
-        megaTrigger?.setAttribute('aria-expanded', String(open));
-      }
-
-      megaTrigger?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setMegaOpen(!megaMenu.classList.contains('open'));
-      });
-
-      document.addEventListener('click', (e) => {
-        if (megaMenu?.classList.contains('open') && !megaMenu.contains(e.target) && e.target !== megaTrigger) {
-          setMegaOpen(false);
-        }
-      });
-
       // Menu Expansível (Mobile)
       const mobileBtn = document.getElementById('mobile-menu-btn');
       const mobileDrawer = document.getElementById('mobile-drawer');
@@ -1981,7 +1767,6 @@ if (env?.DB) {
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          setMegaOpen(false);
           setMobileOpen(false);
         }
       });
@@ -2049,12 +1834,12 @@ if (env?.DB) {
         }, 2500);
       }
 
-      // Helper para gerar o link clicável do badge para /pagtres (ou toast nas especiais)
+      // Helper para gerar o link clicável do badge para /percursos (ou toast nas especiais)
       function buildLineBadgeHTML(lineNum, className, darkText) {
         if (NO_ROUTE_LINES.has(String(lineNum))) {
           return `<button type="button" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" onclick="showLineToast('Percurso indisponível!')" title="Percurso indisponível">${lineNum}</button>`;
         }
-        return `<a href="/pagtres?linha=${encodeURIComponent(lineNum)}" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" title="Ver percurso da linha ${lineNum}">${lineNum}</a>`;
+        return `<a href="/percursos?linha=${encodeURIComponent(lineNum)}" class="lr-badge ${className}${darkText ? ' text-dark' : ''}" title="Ver percurso da linha ${lineNum}">${lineNum}</a>`;
       }
 
       // ── CLASSIFICAÇÃO DE COMBUSTÍVEL DOS VEÍCULOS ──────────────────
@@ -2264,7 +2049,7 @@ if (env?.DB) {
       function buildBusBadgesHTML(buses) {
         return sortBusesNumeric(buses).map((b) => {
           const fuelClass = getFuelClass(b.busId);
-          return `<a href="/pagdois?date=${encodeURIComponent(picker.value)}&bus=${encodeURIComponent(b.busId)}" class="bus-badge ${fuelClass}" title="Ver histórico de 30 dias do veículo ${b.busId}">${b.busId}</a>`;
+          return `<a href="/lista-do-dia?date=${encodeURIComponent(picker.value)}&bus=${encodeURIComponent(b.busId)}" class="bus-badge ${fuelClass}" title="Ver histórico de 30 dias do veículo ${b.busId}">${b.busId}</a>`;
         }).join('');
       }
 
