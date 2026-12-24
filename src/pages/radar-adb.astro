@@ -38,6 +38,21 @@ import Footer from '@/components/Footer.astro';
         --text-muted: rgba(255, 255, 255, 0.72);
         --text-dim: rgba(255, 255, 255, 0.45);
         --border-subtle: rgba(255, 255, 255, 0.09);
+
+        /* Cores dos terminais no centro (badges inline nos artigos) */
+        --term-central: #d62828;
+        --term-agrolongo: #0067b8;
+        --term-raio: #1f9d3a;
+        --term-liberdade: #f28500;
+        --term-norton: #7e42b2;
+        --term-25abril: #f5cb00;
+        --term-atravessam: #1b242c;
+        --term-circulares: #00a3ad;
+
+        /* Paleta de combustíveis (badges inline nos artigos) */
+        --fuel-diesel: #D99A45;
+        --fuel-electric: #39BCE0;
+        --fuel-gnv: #55C58A;
       }
 
       *, *::before, *::after {
@@ -502,6 +517,44 @@ import Footer from '@/components/Footer.astro';
         border-bottom: 1px solid var(--border-subtle);
       }
 
+      /* ── ÍNDICE AUTOMÁTICO ("NESTE ARTIGO") ──────────────────────── */
+      .article-toc {
+        background: rgba(9, 18, 26, 0.45);
+        border: 1px solid var(--border-subtle);
+        border-left: 3px solid var(--adb-blue);
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 24px;
+      }
+      .article-toc-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--adb-blue-light);
+        margin-bottom: 8px;
+      }
+      .article-toc ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+      }
+      .article-toc a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 14px;
+        line-height: 1.35;
+        transition: color 0.15s ease;
+      }
+      .article-toc a:hover {
+        color: #fff;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
       .article-page-body {
         font-size: 16.5px;
         line-height: 1.75;
@@ -514,8 +567,9 @@ import Footer from '@/components/Footer.astro';
       .article-page-body h3 {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         color: #fff;
-        margin: 24px 0 10px;
+        margin: 26px 0 10px;
         line-height: 1.25;
+        scroll-margin-top: 90px; /* evita ficar escondido atrás da Navbar sticky */
       }
       .article-page-body h2 { font-size: 22px; }
       .article-page-body h3 { font-size: 18px; color: var(--adb-blue-light); }
@@ -538,6 +592,7 @@ import Footer from '@/components/Footer.astro';
       .article-page-body img:hover {
         filter: brightness(1.06);
       }
+
       /* Figuras com legenda dentro dos artigos */
       .article-page-body figure,
       .article-page-body .article-figure {
@@ -555,11 +610,119 @@ import Footer from '@/components/Footer.astro';
         color: var(--text-dim);
         text-align: center;
       }
-      .article-page-body a {
+
+      /* Caixa de destaque ("Sabias que?" / notas) */
+      .article-page-body .article-callout {
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        border-left: 4px solid var(--adb-blue);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 22px 0;
+        font-size: 15px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.9);
+      }
+      .article-page-body .article-callout strong {
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+      .article-page-body .article-callout p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Citação */
+      .article-page-body blockquote {
+        background: rgba(9, 18, 26, 0.42);
+        border-left: 4px solid var(--adb-blue-light);
+        border-radius: 0 10px 10px 0;
+        padding: 14px 20px;
+        margin: 22px 0;
+        font-size: 16px;
+        font-style: italic;
+        color: var(--text-muted);
+      }
+      .article-page-body blockquote p:last-child {
+        margin-bottom: 0;
+      }
+
+      .article-page-body a:not(.lr-badge):not(.bus-badge) {
         color: var(--adb-blue-light);
         text-decoration: underline;
         text-underline-offset: 2px;
       }
+
+      /* ── BADGES INLINE DE LINHAS E VEÍCULOS NOS ARTIGOS ──────────── */
+      .article-page-body .lr-badge {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        width: 38px;
+        height: 23px;
+        border-radius: 5px;
+        text-align: center;
+        color: #fff;
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        vertical-align: middle;
+        margin: 0 2px;
+        transition: filter 0.15s ease;
+      }
+      .article-page-body .lr-badge:hover {
+        filter: brightness(1.18);
+      }
+      .article-page-body .term-central { background-color: var(--term-central); }
+      .article-page-body .term-agrolongo { background-color: var(--term-agrolongo); }
+      .article-page-body .term-raio { background-color: var(--term-raio); }
+      .article-page-body .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .article-page-body .term-norton { background-color: var(--term-norton); }
+      .article-page-body .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .article-page-body .term-atravessam {
+        background-color: var(--term-atravessam);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+      .article-page-body .term-circulares { background-color: var(--term-circulares); }
+      .article-page-body .term-especiais {
+        background-color: #ffffff;
+        color: #000000;
+        border: none;
+      }
+
+      .article-page-body .bus-badge {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        height: 23px;
+        padding: 0 7px;
+        border-radius: 5px;
+        text-align: center;
+        background-color: transparent;
+        color: #fff;
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        vertical-align: middle;
+        margin: 0 2px;
+        transition: background 0.15s ease, filter 0.15s ease;
+      }
+      .article-page-body .bus-badge:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        filter: brightness(1.15);
+      }
+      .article-page-body .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
+      .article-page-body .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
+      .article-page-body .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
       .article-page-footer {
         margin-top: 28px;
@@ -791,6 +954,12 @@ import Footer from '@/components/Footer.astro';
 
             <h1 class="article-page-title" id="page-title"></h1>
 
+            <!-- Índice automático gerado quando há 2+ subtítulos <h2> -->
+            <nav class="article-toc" id="article-toc" style="display:none" aria-label="Neste artigo">
+              <div class="article-toc-title">Neste artigo</div>
+              <ul id="article-toc-list"></ul>
+            </nav>
+
             <div class="article-page-body" id="page-body"></div>
 
             <div class="article-page-footer">
@@ -995,6 +1164,8 @@ import Footer from '@/components/Footer.astro';
       const pageMetaSep = document.getElementById('page-meta-sep');
       const pageReadingTime = document.getElementById('page-reading-time');
       const pageTitle = document.getElementById('page-title');
+      const pageToc = document.getElementById('article-toc');
+      const pageTocList = document.getElementById('article-toc-list');
       const pageBody = document.getElementById('page-body');
       const pageRef = document.getElementById('page-ref');
       const relatedSection = document.getElementById('related-section');
@@ -1062,6 +1233,38 @@ import Footer from '@/components/Footer.astro';
           showToast('Não foi possível copiar o link.');
         }
       });
+
+      // Gerar índice automático quando houver 2 ou mais <h2>
+      function buildArticleToc() {
+        if (!pageToc || !pageTocList || !pageBody) return;
+        const headings = Array.from(pageBody.querySelectorAll('h2')).filter(
+          (h) => h.textContent.trim().length > 0
+        );
+
+        if (headings.length < 2) {
+          pageToc.style.display = 'none';
+          pageTocList.innerHTML = '';
+          return;
+        }
+
+        const usedIds = new Set();
+        pageTocList.innerHTML = headings
+          .map((h, idx) => {
+            const text = h.textContent.trim();
+            let id = h.id || slugify(text) || `seccao-${idx + 1}`;
+            let uniqueId = id;
+            let n = 2;
+            while (usedIds.has(uniqueId)) {
+              uniqueId = `${id}-${n++}`;
+            }
+            usedIds.add(uniqueId);
+            h.id = uniqueId;
+            return `<li><a href="#${uniqueId}">${text}</a></li>`;
+          })
+          .join('');
+
+        pageToc.style.display = '';
+      }
 
       function extractTitleAndBody(rawHtml, fallbackTitle) {
         const parser = new DOMParser();
@@ -1243,6 +1446,7 @@ import Footer from '@/components/Footer.astro';
         pageBody.innerHTML = art.bodyHtml || `<p>${art.resumo || ''}</p>`;
         pageRef.textContent = `Ref: ${art.id}`;
 
+        buildArticleToc();
         renderRelated(art);
 
         document.title = `${art.titulo} — Radar AdB`;
