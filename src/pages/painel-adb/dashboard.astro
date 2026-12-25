@@ -505,8 +505,8 @@ if (runtimeEnv?.DB) {
                 <div class="field">
                   <label for="list-sort">Ordenar por</label>
                   <select id="list-sort">
-                    <option value="carro">Nº de Carro (crescente)</option>
-                    <option value="linha">Nº de Linha (crescente)</option>
+                    <option value="carro">Nº de Carro (agrupa linhas)</option>
+                    <option value="linha">Nº de Linha (agrupa carros)</option>
                   </select>
                 </div>
                 <div class="field">
@@ -522,10 +522,6 @@ if (runtimeEnv?.DB) {
               <label class="checkbox-row">
                 <input type="checkbox" id="list-official" checked />
                 Apenas linhas oficiais (ignorar linhas internas como 546)
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="list-dedupe" checked />
-                Remover registos repetidos no mesmo dia
               </label>
             </div>
 
@@ -829,7 +825,6 @@ if (runtimeEnv?.DB) {
         const listSort = document.getElementById('list-sort');
         const listSep = document.getElementById('list-sep');
         const listOfficial = document.getElementById('list-official');
-        const listDedupe = document.getElementById('list-dedupe');
         const listPreview = document.getElementById('list-preview');
         const listCount = document.getElementById('list-count');
         const btnFetchDay = document.getElementById('btn-fetch-day');
@@ -842,41 +837,62 @@ if (runtimeEnv?.DB) {
         }
 
         function formatItems(rawItems) {
-          const items = [];
-          const seen = new Set();
+          const sortBy = listSort.value;
+          const sep = listSep.value;
+
+          if (sortBy === 'carro') {
+            // Agrupa linhas por número de frota
+            const byBus = new Map();
+
+            for (const it of rawItems || []) {
+              const carro = String(it.carro || '').trim();
+              const linha = String(it.linha || '').trim();
+              if (!carro) continue;
+
+              if (!byBus.has(carro)) byBus.set(carro, new Set());
+              if (linha) byBus.get(carro).add(linha);
+            }
+
+            const sortedBuses = Array.from(byBus.keys()).sort(naturalCompare);
+            const lines = sortedBuses.map((carro) => {
+              const sortedLines = Array.from(byBus.get(carro)).sort(naturalCompare);
+              return `${carro}${sep}${sortedLines.join(', ')}`;
+            });
+
+            return { count: sortedBuses.length, output: lines.join('\n') };
+          }
+
+          // Modo ordenado por Nº de Linha (agrupa carros por linha)
+          const byLine = new Map();
 
           for (const it of rawItems || []) {
             const carro = String(it.carro || '').trim();
             const linha = String(it.linha || '').trim();
-            if (!carro) continue;
-            const key = `${carro}|${linha}`.toLowerCase();
-            if (listDedupe.checked && seen.has(key)) continue;
-            seen.add(key);
-            items.push({ carro, linha });
+            if (!linha || !carro) continue;
+
+            if (!byLine.has(linha)) byLine.set(linha, new Set());
+            byLine.get(linha).add(carro);
           }
 
-          const sortBy = listSort.value;
-          items.sort((a, b) => {
-            if (sortBy === 'linha') {
-              const d = naturalCompare(a.linha, b.linha);
-              return d !== 0 ? d : naturalCompare(a.carro, b.carro);
-            }
-            const d = naturalCompare(a.carro, b.carro);
-            return d !== 0 ? d : naturalCompare(a.linha, b.linha);
+          const sortedLineKeys = Array.from(byLine.keys()).sort(naturalCompare);
+          const lines = sortedLineKeys.map((linha) => {
+            const sortedBuses = Array.from(byLine.get(linha)).sort(naturalCompare);
+            return `${linha}${sep}${sortedBuses.join(', ')}`;
           });
 
-          const sep = listSep.value;
-          const output = items.map((it) => `${it.carro}${sep}${it.linha}`).join('\n');
-          return { count: items.length, output };
+          return { count: sortedLineKeys.length, output: lines.join('\n') };
         }
 
         function renderCurrentDay() {
           const { count, output } = formatItems(currentDayItems);
-          listCount.textContent = `${count} ${count === 1 ? 'registo' : 'registos'}`;
+          const label = listSort.value === 'carro'
+            ? (count === 1 ? 'veículo' : 'veículos')
+            : (count === 1 ? 'linha' : 'linhas');
+          listCount.textContent = `${count} ${label}`;
           listPreview.textContent = output || 'Sem registos para esta data.';
         }
 
-        [listSort, listSep, listDedupe].forEach((el) => {
+        [listSort, listSep].forEach((el) => {
           el?.addEventListener('change', renderCurrentDay);
         });
 
@@ -892,7 +908,7 @@ if (runtimeEnv?.DB) {
             if (!res.ok) throw new Error(data.error || 'Erro ao carregar dia');
             currentDayItems = data.days?.[d] || [];
             renderCurrentDay();
-            showToast(`${d}: ${currentDayItems.length} registos carregados.`);
+            showToast(`${d}: dados carregados.`);
           } catch (err) {
             showToast('Erro: ' + err.message);
           } finally {
