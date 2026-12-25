@@ -369,12 +369,26 @@ const busHistoryCols = [
       @media (min-width: 1024px) {
         .vh-list-columns {
           grid-template-columns: repeat(3, minmax(0, 1fr));
+          align-items: stretch;
         }
         .vh-col {
           border-right: 1px solid rgba(255, 255, 255, 0.06);
+          overflow: hidden;
         }
         .vh-col:last-child {
           border-right: none;
+        }
+        .vh-row {
+          min-height: 44px;
+          align-content: center;
+        }
+        .vh-services {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .vh-services::-webkit-scrollbar {
+          display: none;
         }
       }
 
