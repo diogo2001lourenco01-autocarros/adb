@@ -690,15 +690,19 @@ if (runtimeEnv?.DB) {
               <div id="arquivo-upload-result" class="hint" style="margin-top:10px;"></div>
             </div>
 
-            <!-- LINHA CSV PRONTA -->
+            <!-- LINHA CSV PRONTA + GUARDAR NO GITHUB -->
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">Linha CSV (separador ;)</h2>
               </div>
               <pre class="preview-box mono" id="arq-csv-preview" style="min-height:110px;"></pre>
               <div class="actions">
+                <button type="button" class="btn btn-success" id="btn-arq-save-gh">Guardar no CSV (GitHub)</button>
                 <button type="button" class="btn btn-primary" id="btn-arq-copy">Copiar linha CSV</button>
               </div>
+              <p class="hint" id="arq-save-hint">
+                Grava automaticamente no fim de <strong>src/data/Fotografias AdB.csv</strong>.
+              </p>
             </div>
           </div>
         </div>
@@ -1157,6 +1161,8 @@ if (runtimeEnv?.DB) {
         const arqPreview = document.getElementById('arq-csv-preview');
         const arquivoUpload = document.getElementById('arquivo-upload');
         const arquivoUploadResult = document.getElementById('arquivo-upload-result');
+        const btnArqSaveGh = document.getElementById('btn-arq-save-gh');
+        const arqSaveHint = document.getElementById('arq-save-hint');
 
         function buildArqCsv() {
           return arqEls.map((el) => String(el?.value || '').replace(/;/g, ',').trim()).join(';');
@@ -1193,6 +1199,35 @@ if (runtimeEnv?.DB) {
         document.getElementById('btn-arq-copy').addEventListener('click', async () => {
           await navigator.clipboard.writeText(buildArqCsv());
           showToast('Linha CSV copiada!');
+        });
+
+        btnArqSaveGh?.addEventListener('click', async () => {
+          const row = buildArqCsv();
+          const refVal = document.getElementById('arq-ref').value.trim();
+          if (!refVal) {
+            showToast('Preenche a Ref antes de guardar no CSV.');
+            return;
+          }
+          btnArqSaveGh.disabled = true;
+          btnArqSaveGh.textContent = 'A guardar...';
+          try {
+            const res = await fetch('/api/admin/append-arquivo-csv', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ row, ref: refVal }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao guardar CSV');
+            showToast(`Registo ${refVal} guardado no GitHub!`);
+            arqSaveHint.innerHTML = data.url
+              ? `Guardado com sucesso! <a href="${data.url}" target="_blank" style="color:#5ec0f5;">Consultar CSV no GitHub</a>`
+              : `Guardado em <strong>${data.path}</strong>.`;
+          } catch (err) {
+            showToast('Erro: ' + err.message);
+          } finally {
+            btnArqSaveGh.disabled = false;
+            btnArqSaveGh.textContent = 'Guardar no CSV (GitHub)';
+          }
         });
 
         arquivoUpload?.addEventListener('change', async (e) => {
