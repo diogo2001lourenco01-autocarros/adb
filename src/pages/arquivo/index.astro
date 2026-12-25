@@ -20,6 +20,34 @@ interface FotoCsvRow {
   searchBlob: string;
 }
 
+const LINE_GROUPS = [
+  { className: 'term-especiais', darkText: true, lines: [44, 122, 700] },
+  { className: 'term-central', darkText: false, lines: [3, 33, 72, 73, 81, 92, 93, 99, 315, 501, 900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
+  { className: 'term-agrolongo', darkText: false, lines: [14, 21, 32, 35, 46, 50, 54, 84] },
+  { className: 'term-raio', darkText: false, lines: [18, 38, 39, 57, 58, 70, 88, 97] },
+  { className: 'term-liberdade', darkText: true, lines: [12, 20, 34, 59, 60, 76, 83] },
+  { className: 'term-norton', darkText: false, lines: [6, 13, 23, 36, 37, 53] },
+  { className: 'term-25abril', darkText: true, lines: [8, 31, 63] },
+  { className: 'term-atravessam', darkText: false, lines: [2, 5, 7, 9, 19, 24, 45, 66, 80, 89, 90, 91, 95, 96, 907, 995] },
+  { className: 'term-circulares', darkText: false, lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98, 943] },
+];
+
+const LINE_META_MAP = new Map<string, { className: string; darkText: boolean }>();
+for (const grp of LINE_GROUPS) {
+  for (const ln of grp.lines) {
+    const key = String(ln);
+    if (!LINE_META_MAP.has(key)) {
+      LINE_META_MAP.set(key, { className: grp.className, darkText: grp.darkText });
+    }
+  }
+}
+
+const NO_ROUTE_LINES = new Set(['44', '122', '700']);
+
+function getLineMeta(linha: string) {
+  return LINE_META_MAP.get(String(linha).trim()) || null;
+}
+
 function parseCsvLinha(linha: string): string[] {
   const out: string[] = [];
   let atual = '';
@@ -39,9 +67,15 @@ function parseCsvLinha(linha: string): string[] {
   return out;
 }
 
+function limparCelula(valor?: string): string {
+  const v = (valor || '').trim();
+  if (!v || v.toLowerCase() === 'nenhuma') return '-';
+  return v;
+}
+
 function formatarMatriculaPt(mat?: string): string {
   const limpa = (mat || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  if (limpa.length !== 6) return (mat || '—').toUpperCase();
+  if (limpa.length !== 6) return (mat || '-').toUpperCase();
   return `${limpa.slice(0, 2)}-${limpa.slice(2, 4)}-${limpa.slice(4, 6)}`;
 }
 
@@ -101,16 +135,16 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
       const ref = (iRef >= 0 ? cols[iRef] || '' : '').trim();
       if (!ref) return null;
 
-      const veiculo = (iVeiculo >= 0 ? cols[iVeiculo] : '') || '0';
+      const veiculo = limparCelula(iVeiculo >= 0 ? cols[iVeiculo] : '');
       const estado = (iEstado >= 0 ? cols[iEstado] : '') || 'Ativo';
       const matricula = formatarMatriculaPt(iMatricula >= 0 ? cols[iMatricula] : '');
-      const modelo = (iModelo >= 0 ? cols[iModelo] : '') || '—';
-      const linhaNum = (iLinha >= 0 ? cols[iLinha] : '') || '—';
-      const bandeira = (iBandeira >= 0 ? cols[iBandeira] : '') || '—';
-      const local = (iLocal >= 0 ? cols[iLocal] : '') || '—';
-      const paragens = (iParagens >= 0 ? cols[iParagens] : '') || '—';
-      const observacoes = (iObs >= 0 ? cols[iObs] : '') || '—';
-      const data = (iData >= 0 ? cols[iData] : '') || '—';
+      const modelo = limparCelula(iModelo >= 0 ? cols[iModelo] : '');
+      const linhaNum = limparCelula(iLinha >= 0 ? cols[iLinha] : '');
+      const bandeira = limparCelula(iBandeira >= 0 ? cols[iBandeira] : '');
+      const local = limparCelula(iLocal >= 0 ? cols[iLocal] : '');
+      const paragens = limparCelula(iParagens >= 0 ? cols[iParagens] : '');
+      const observacoes = limparCelula(iObs >= 0 ? cols[iObs] : '');
+      const data = limparCelula(iData >= 0 ? cols[iData] : '');
 
       const searchBlob = [ref, veiculo, estado, matricula, modelo, linhaNum, bandeira, local, paragens, observacoes, data]
         .join(' ')
@@ -213,6 +247,15 @@ const slidesMeta = slides.map((s, idx) => ({
         --adb-blue-light: #4db8f0;
         --border-subtle: rgba(255, 255, 255, 0.12);
         --text-muted: rgba(255, 255, 255, 0.76);
+
+        --term-central: #d62828;
+        --term-agrolongo: #0067b8;
+        --term-raio: #1f9d3a;
+        --term-liberdade: #f28500;
+        --term-norton: #7e42b2;
+        --term-25abril: #f5cb00;
+        --term-atravessam: #1b242c;
+        --term-circulares: #00a3ad;
 
         --fuel-diesel: #D99A45;
         --fuel-electric: #39BCE0;
@@ -468,11 +511,22 @@ const slidesMeta = slides.map((s, idx) => ({
         justify-content: center;
         background: var(--bg-row);
       }
+
+      .specs-header {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #fff;
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
       .specs-panel {
         display: none;
         flex-direction: column;
         justify-content: center;
-        padding: 6px 0;
+        padding: 4px 0;
       }
       .specs-panel.is-active { display: flex; }
 
@@ -498,6 +552,7 @@ const slidesMeta = slides.map((s, idx) => ({
       }
       .spec-value {
         font-size: 14px;
+        line-height: 1.4;
         color: #fff;
         display: flex;
         align-items: center;
@@ -505,6 +560,42 @@ const slidesMeta = slides.map((s, idx) => ({
         flex-wrap: wrap;
         word-break: break-word;
       }
+
+      /* Espaço fixo para 2 linhas no campo Observações */
+      .spec-value--obs {
+        min-height: 2.8em;
+        align-items: center;
+      }
+
+      /* Badge de linha — igual à Lista do Dia / Percursos */
+      .lr-badge {
+        box-sizing: border-box;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        line-height: 1;
+        width: 38px;
+        height: 24px;
+        border-radius: 5px;
+        color: #fff;
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
+      .term-central { background-color: var(--term-central); }
+      .term-agrolongo { background-color: var(--term-agrolongo); }
+      .term-raio { background-color: var(--term-raio); }
+      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
+      .term-norton { background-color: var(--term-norton); }
+      .term-25abril { background-color: var(--term-25abril); color: #000000; }
+      .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
+      .term-circulares { background-color: var(--term-circulares); }
+      .term-especiais { background-color: #ffffff; color: #000000; border: none; }
 
       /* Badge de veículo — igual à Lista do Dia */
       .bus-badge {
@@ -699,9 +790,13 @@ const slidesMeta = slides.map((s, idx) => ({
           </div>
 
           <div class="tabela-specs">
+            <div class="specs-header">DETALHES DESTA FOTOGRAFIA</div>
+
             {slides.map((item, idx) => {
               const fuelClass = getFuelClass(item.veiculo);
               const abatido = isAbatido(item.estado);
+              const lineMeta = getLineMeta(item.linha);
+              const noRoute = NO_ROUTE_LINES.has(String(item.linha).trim());
 
               return (
                 <div class:list={['specs-panel', idx === 0 && 'is-active']} data-index={idx}>
@@ -760,7 +855,29 @@ const slidesMeta = slides.map((s, idx) => ({
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Linha</span>
-                    <div class="spec-value">{item.linha}</div>
+                    <div class="spec-value">
+                      {lineMeta ? (
+                        noRoute ? (
+                          <button
+                            type="button"
+                            class={`lr-badge ${lineMeta.className}${lineMeta.darkText ? ' text-dark' : ''}`}
+                            onclick="showArquivoToast('Percurso indisponível!')"
+                          >
+                            {item.linha}
+                          </button>
+                        ) : (
+                          <a
+                            href={`/percursos?linha=${encodeURIComponent(item.linha)}`}
+                            class={`lr-badge ${lineMeta.className}${lineMeta.darkText ? ' text-dark' : ''}`}
+                            title={`Ver percurso da linha ${item.linha}`}
+                          >
+                            {item.linha}
+                          </a>
+                        )
+                      ) : (
+                        <span>{item.linha}</span>
+                      )}
+                    </div>
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Bandeira</span>
@@ -776,7 +893,7 @@ const slidesMeta = slides.map((s, idx) => ({
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Observações</span>
-                    <div class="spec-value">{item.observacoes}</div>
+                    <div class="spec-value spec-value--obs">{item.observacoes}</div>
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Data de captura</span>
