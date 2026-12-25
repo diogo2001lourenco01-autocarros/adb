@@ -1,0 +1,415 @@
+---
+export const prerender = false;
+
+import fs from 'node:fs';
+import path from 'node:path';
+import '@/styles/globals.css';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import { enriquecerFoto, type FotoArquivo } from '@/lib/arquivo-frota';
+
+interface FotoItem {
+  id: string;
+  ficheiro: string;
+  numero_frota?: string;
+  matricula?: string;
+  linha?: string;
+  data?: string;
+  legenda?: string;
+}
+
+function parseCsvLinha(linha: string): string[] {
+  const out: string[] = [];
+  let atual = '';
+  let aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (ch === '"') {
+      aspas = !aspas;
+    } else if ((ch === ',' || ch === ';') && !aspas) {
+      out.push(atual.trim());
+      atual = '';
+    } else {
+      atual += ch;
+    }
+  }
+  out.push(atual.trim());
+  return out;
+}
+
+function inferirFrotaDoNome(ficheiro: string): string | undefined {
+  const base = path.basename(ficheiro, path.extname(ficheiro));
+  const m = base.match(/^web-(\d{1,4})\d{4,}$/i);
+  if (m) return String(Number(m[1]));
+  const m2 = base.match(/(?:^|[-_])(\d{1,4})(?:[-_]|$)/);
+  return m2 ? String(Number(m2[1])) : undefined;
+}
+
+function carregarFotosCsv(): FotoItem[] {
+  const candidatos = [
+    path.join(process.cwd(), 'public/images/fotos/Fotografias AdB.csv'),
+    path.join(process.cwd(), 'src/images/fotos/Fotografias AdB.csv'),
+  ];
+
+  const ficheiroCsv = candidatos.find((p) => fs.existsSync(p));
+  if (!ficheiroCsv) return [];
+
+  try {
+    const raw = fs.readFileSync(ficheiroCsv, 'utf-8').replace(/^\uFEFF/, '');
+    const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (linhas.length <= 1) return [];
+
+    const headers = parseCsvLinha(linhas[0]).map((h) => h.toLowerCase());
+    const idx = (nomes: string[]) => {
+      for (const n of nomes) {
+        const i = headers.indexOf(n);
+        if (i !== -1) return i;
+      }
+      return -1;
+    };
+
+    const iId = idx(['id', 'codigo', 'código']);
+    const iFicheiro = idx(['ficheiro', 'arquivo', 'imagem', 'foto', 'url', 'src', 'path']);
+    const iFrota = idx(['numero_frota', 'frota', 'n_frota', 'nº frota', 'bus']);
+    const iMatricula = idx(['matricula', 'matrícula']);
+    const iLinha = idx(['linha', 'rota']);
+    const iData = idx(['data']);
+    const iLegenda = idx(['legenda', 'titulo', 'título', 'descricao', 'descrição', 'observacoes', 'observações']);
+
+    return linhas
+      .slice(1)
+      .map((linha, i) => {
+        const cols = parseCsvLinha(linha);
+        const ficheiroRaw = iFicheiro >= 0 ? cols[iFicheiro] || '' : '';
+        const ficheiro =
+          ficheiroRaw && !ficheiroRaw.startsWith('/') && !ficheiroRaw.startsWith('http')
+            ? `/images/fotos/${ficheiroRaw}`
+            : ficheiroRaw;
+
+        const frotaCsv = iFrota >= 0 ? cols[iFrota] : '';
+        const numero_frota = frotaCsv || inferirFrotaDoNome(ficheiro);
+
+        return {
+          id: (iId >= 0 && cols[iId]) || `foto-${i + 1}`,
+          ficheiro,
+          numero_frota,
+          matricula: iMatricula >= 0 ? cols[iMatricula] : undefined,
+          linha: iLinha >= 0 ? cols[iLinha] : undefined,
+          data: iData >= 0 ? cols[iData] : undefined,
+          legenda: iLegenda >= 0 ? cols[iLegenda] : undefined,
+        };
+      })
+      .filter((f) => Boolean(f.ficheiro));
+  } catch {
+    return [];
+  }
+}
+
+const fotosBase = carregarFotosCsv();
+const fotosEnriquecidas = fotosBase.map((f) => enriquecerFoto(f as FotoArquivo));
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Arquivo de Fotografias — Autocarros de Braga</title>
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-surface-hover: #182c40;
+        --bg-input: #0a141d;
+        --adb-blue: #027cb7;
+        --adb-blue-light: #5ec0f5;
+        --border-subtle: rgba(255, 255, 255, 0.12);
+        --text-muted: rgba(255, 255, 255, 0.72);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        min-height: 100vh;
+        background: var(--bg-deep);
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .arquivo-main {
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 32px 24px 56px;
+        flex: 1;
+      }
+
+      .nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      @media (max-width: 720px) {
+        .nav { grid-template-columns: 1fr; }
+      }
+
+      .nav-item {
+        height: 52px;
+        width: 100%;
+        padding: 0 16px;
+        border-radius: 10px;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      a.nav-item:hover {
+        background: var(--bg-surface-hover);
+        border-color: var(--adb-blue-light);
+      }
+
+      a.nav-item.ativo {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue);
+      }
+
+      .nav-item.disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        user-select: none;
+      }
+
+      .nav-svg {
+        height: 20px;
+        width: auto;
+        max-width: 145px;
+        object-fit: contain;
+        display: block;
+        transform-origin: center bottom;
+      }
+
+      .nav-svg--maquina {
+        height: 21.5px;
+        transform: translateY(1px) scaleY(0.92);
+      }
+
+      .badge-breve {
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: rgba(255, 255, 255, 0.85);
+        white-space: nowrap;
+      }
+
+      h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 30px;
+        margin-bottom: 6px;
+      }
+      .sub { color: var(--text-muted); font-size: 15px; margin-bottom: 20px; }
+
+      .galeria {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      @media (max-width: 960px) { .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 640px) { .galeria { grid-template-columns: 1fr; } }
+
+      .foto-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .foto-thumb {
+        aspect-ratio: 16 / 10;
+        background: var(--bg-input);
+        overflow: hidden;
+      }
+      .foto-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .foto-body { padding: 12px 14px; }
+      .foto-titulo { font-family: 'DINBlack', Helvetica, Arial, sans-serif; font-size: 14.5px; }
+      .foto-legenda { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+      .vazio {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 42px 16px;
+        background: var(--bg-surface);
+        border: 1px dashed var(--border-subtle);
+        border-radius: 14px;
+        color: var(--text-muted);
+      }
+
+      dialog.modal-foto {
+        margin: auto;
+        width: min(760px, 94vw);
+        background: var(--bg-surface);
+        color: #fff;
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 0;
+        overflow: hidden;
+      }
+      dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+      .modal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .modal-close {
+        background: var(--bg-input);
+        color: #fff;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        cursor: pointer;
+      }
+      .modal-img {
+        width: 100%;
+        max-height: 60vh;
+        object-fit: contain;
+        background: var(--bg-input);
+        display: block;
+      }
+      .modal-info { padding: 14px 18px; font-size: 13.5px; color: var(--text-muted); }
+    </style>
+  </head>
+  <body>
+    <Navbar active="arquivo" />
+
+    <main class="arquivo-main">
+      <nav class="nav" aria-label="Secções do arquivo">
+        <a href="/arquivo" class="nav-item ativo" aria-current="page">
+          <img src="/images/fotografias.svg" alt="Fotos" class="nav-svg" />
+        </a>
+
+        <span class="nav-item disabled" aria-disabled="true">
+          <img
+            src="/images/maquina-do-tempo.svg"
+            alt="Máquina do Tempo"
+            class="nav-svg nav-svg--maquina"
+          />
+          <span class="badge-breve">brevemente</span>
+        </span>
+
+        <a href="/arquivo/folhetos" class="nav-item">
+          <img src="/images/folhetos.svg" alt="Folhetos" class="nav-svg" />
+        </a>
+      </nav>
+
+      <h1>Arquivo de Fotografias</h1>
+      <p class="sub">Galeria fotográfica dos autocarros de Braga.</p>
+
+      <section class="galeria" id="galeria-arquivo">
+        {fotosEnriquecidas.length === 0 ? (
+          <div class="vazio">Sem fotografias configuradas nesta página.</div>
+        ) : (
+          fotosEnriquecidas.map((item) => {
+            const v = item.veiculo;
+            const titulo = `Nº ${item.numero_frota || v?.numero_frota || '0'} · ${item.matricula || v?.matricula || '—'}`;
+            const detalhe = [
+              v?.modelo,
+              v?.ano_primeira_matricula ? `1.ª mat. ${v.ano_primeira_matricula}` : '',
+              v?.observacoes,
+              item.linha ? `Linha ${item.linha}` : '',
+              item.data,
+              item.legenda,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+
+            return (
+              <article
+                class="foto-card"
+                data-titulo={titulo}
+                data-img={item.ficheiro}
+                data-legenda={detalhe}
+              >
+                <div class="foto-thumb">
+                  <img src={item.ficheiro} alt={titulo} loading="lazy" />
+                </div>
+                <div class="foto-body">
+                  <div class="foto-titulo">{titulo}</div>
+                  {detalhe && <div class="foto-legenda">{detalhe}</div>}
+                </div>
+              </article>
+            );
+          })
+        )}
+      </section>
+    </main>
+
+    <dialog class="modal-foto" id="modal-foto">
+      <div class="modal-head">
+        <strong id="modal-titulo">Fotografia</strong>
+        <button type="button" class="modal-close" id="modal-fechar">Fechar</button>
+      </div>
+      <img class="modal-img" id="modal-img" src="" alt="" />
+      <div class="modal-info" id="modal-info"></div>
+    </dialog>
+
+    <Footer />
+
+    <script is:inline>
+      const modal = document.getElementById('modal-foto');
+      const modalTitulo = document.getElementById('modal-titulo');
+      const modalImg = document.getElementById('modal-img');
+      const modalInfo = document.getElementById('modal-info');
+      const modalFechar = document.getElementById('modal-fechar');
+
+      for (const card of document.querySelectorAll('.foto-card')) {
+        card.addEventListener('click', () => {
+          modalTitulo.textContent = card.dataset.titulo || 'Fotografia';
+          modalImg.src = card.dataset.img || '';
+          modalImg.alt = card.dataset.titulo || '';
+          modalInfo.textContent = card.dataset.legenda || '';
+          modal.showModal();
+        });
+      }
+
+      modalFechar?.addEventListener('click', () => modal.close());
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) modal.close();
+      });
+    </script>
+  </body>
+</html>

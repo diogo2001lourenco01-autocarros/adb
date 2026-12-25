@@ -1,11 +1,8 @@
 ---
-export const prerender = false;
-
-import fs from 'node:fs';
-import path from 'node:path';
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+import csvRaw from '../../../public/static/images/fotos/Fotografias AdB.csv?raw';
 import { enriquecerFoto, type FotoArquivo } from '@/lib/arquivo-frota';
 
 interface FotoItem {
@@ -38,74 +35,64 @@ function parseCsvLinha(linha: string): string[] {
 }
 
 function inferirFrotaDoNome(ficheiro: string): string | undefined {
-  const base = path.basename(ficheiro, path.extname(ficheiro));
+  const limpa = ficheiro.split('?')[0];
+  const nome = limpa.split('/').pop() || limpa;
+  const base = nome.replace(/\.[^.]+$/, '');
   const m = base.match(/^web-(\d{1,4})\d{4,}$/i);
   if (m) return String(Number(m[1]));
   const m2 = base.match(/(?:^|[-_])(\d{1,4})(?:[-_]|$)/);
   return m2 ? String(Number(m2[1])) : undefined;
 }
 
-function carregarFotosCsv(): FotoItem[] {
-  const candidatos = [
-    path.join(process.cwd(), 'public/images/fotos/Fotografias AdB.csv'),
-    path.join(process.cwd(), 'src/images/fotos/Fotografias AdB.csv'),
-  ];
+function carregarFotosCsv(rawCsv: string): FotoItem[] {
+  const raw = (rawCsv || '').replace(/^\uFEFF/, '');
+  const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (linhas.length <= 1) return [];
 
-  const ficheiroCsv = candidatos.find((p) => fs.existsSync(p));
-  if (!ficheiroCsv) return [];
+  const headers = parseCsvLinha(linhas[0]).map((h) => h.toLowerCase());
+  const idx = (nomes: string[]) => {
+    for (const n of nomes) {
+      const i = headers.indexOf(n);
+      if (i !== -1) return i;
+    }
+    return -1;
+  };
 
-  try {
-    const raw = fs.readFileSync(ficheiroCsv, 'utf-8').replace(/^\uFEFF/, '');
-    const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-    if (linhas.length <= 1) return [];
+  const iId = idx(['id', 'codigo', 'código']);
+  const iFicheiro = idx(['ficheiro', 'arquivo', 'imagem', 'foto', 'url', 'src', 'path', 'nome']);
+  const iFrota = idx(['numero_frota', 'frota', 'n_frota', 'nº frota', 'bus']);
+  const iMatricula = idx(['matricula', 'matrícula']);
+  const iLinha = idx(['linha', 'rota']);
+  const iData = idx(['data']);
+  const iLegenda = idx(['legenda', 'titulo', 'título', 'descricao', 'descrição', 'observacoes', 'observações']);
 
-    const headers = parseCsvLinha(linhas[0]).map((h) => h.toLowerCase());
-    const idx = (nomes: string[]) => {
-      for (const n of nomes) {
-        const i = headers.indexOf(n);
-        if (i !== -1) return i;
-      }
-      return -1;
-    };
+  return linhas
+    .slice(1)
+    .map((linha, i) => {
+      const cols = parseCsvLinha(linha);
+      const ficheiroRaw = iFicheiro >= 0 ? cols[iFicheiro] || '' : '';
+      const ficheiro =
+        ficheiroRaw && !ficheiroRaw.startsWith('/') && !ficheiroRaw.startsWith('http')
+          ? `/static/images/fotos/${ficheiroRaw}`
+          : ficheiroRaw;
 
-    const iId = idx(['id', 'codigo', 'código']);
-    const iFicheiro = idx(['ficheiro', 'arquivo', 'imagem', 'foto', 'url', 'src', 'path']);
-    const iFrota = idx(['numero_frota', 'frota', 'n_frota', 'nº frota', 'bus']);
-    const iMatricula = idx(['matricula', 'matrícula']);
-    const iLinha = idx(['linha', 'rota']);
-    const iData = idx(['data']);
-    const iLegenda = idx(['legenda', 'titulo', 'título', 'descricao', 'descrição', 'observacoes', 'observações']);
+      const frotaCsv = iFrota >= 0 ? cols[iFrota] : '';
+      const numero_frota = frotaCsv || inferirFrotaDoNome(ficheiro);
 
-    return linhas
-      .slice(1)
-      .map((linha, i) => {
-        const cols = parseCsvLinha(linha);
-        const ficheiroRaw = iFicheiro >= 0 ? cols[iFicheiro] || '' : '';
-        const ficheiro =
-          ficheiroRaw && !ficheiroRaw.startsWith('/') && !ficheiroRaw.startsWith('http')
-            ? `/images/fotos/${ficheiroRaw}`
-            : ficheiroRaw;
-
-        const frotaCsv = iFrota >= 0 ? cols[iFrota] : '';
-        const numero_frota = frotaCsv || inferirFrotaDoNome(ficheiro);
-
-        return {
-          id: (iId >= 0 && cols[iId]) || `foto-${i + 1}`,
-          ficheiro,
-          numero_frota,
-          matricula: iMatricula >= 0 ? cols[iMatricula] : undefined,
-          linha: iLinha >= 0 ? cols[iLinha] : undefined,
-          data: iData >= 0 ? cols[iData] : undefined,
-          legenda: iLegenda >= 0 ? cols[iLegenda] : undefined,
-        };
-      })
-      .filter((f) => Boolean(f.ficheiro));
-  } catch {
-    return [];
-  }
+      return {
+        id: (iId >= 0 && cols[iId]) || `foto-${i + 1}`,
+        ficheiro,
+        numero_frota,
+        matricula: iMatricula >= 0 ? cols[iMatricula] : undefined,
+        linha: iLinha >= 0 ? cols[iLinha] : undefined,
+        data: iData >= 0 ? cols[iData] : undefined,
+        legenda: iLegenda >= 0 ? cols[iLegenda] : undefined,
+      };
+    })
+    .filter((f) => Boolean(f.ficheiro));
 }
 
-const fotosBase = carregarFotosCsv();
+const fotosBase = carregarFotosCsv(csvRaw);
 const fotosEnriquecidas = fotosBase.map((f) => enriquecerFoto(f as FotoArquivo));
 ---
 
@@ -319,12 +306,12 @@ const fotosEnriquecidas = fotosBase.map((f) => enriquecerFoto(f as FotoArquivo))
     <main class="arquivo-main">
       <nav class="nav" aria-label="Secções do arquivo">
         <a href="/arquivo" class="nav-item ativo" aria-current="page">
-          <img src="/images/fotografias.svg" alt="Fotos" class="nav-svg" />
+          <img src="/static/images/fotografias.svg" alt="Fotos" class="nav-svg" />
         </a>
 
         <span class="nav-item disabled" aria-disabled="true">
           <img
-            src="/images/maquina-do-tempo.svg"
+            src="/static/images/maquina-do-tempo.svg"
             alt="Máquina do Tempo"
             class="nav-svg nav-svg--maquina"
           />
@@ -332,7 +319,7 @@ const fotosEnriquecidas = fotosBase.map((f) => enriquecerFoto(f as FotoArquivo))
         </span>
 
         <a href="/arquivo/folhetos" class="nav-item">
-          <img src="/images/folhetos.svg" alt="Folhetos" class="nav-svg" />
+          <img src="/static/images/folhetos.svg" alt="Folhetos" class="nav-svg" />
         </a>
       </nav>
 
