@@ -54,6 +54,18 @@ function classeEstado(estado?: string): string {
   return 'badge-estado badge-estado--ativo';
 }
 
+function isAbatido(estado?: string): boolean {
+  return (estado || '').toLowerCase().includes('abat');
+}
+
+function getFuelClass(busId?: string): string {
+  const num = Number(busId);
+  if (Number.isNaN(num)) return '';
+  if (num >= 1000) return 'fuel-electric';
+  if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
+  return 'fuel-diesel';
+}
+
 function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
   const raw = (rawCsv || '').replace(/^\uFEFF/, '');
   const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -159,6 +171,10 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         --adb-blue-light: #4db8f0;
         --border-subtle: rgba(255, 255, 255, 0.12);
         --text-muted: rgba(255, 255, 255, 0.76);
+
+        --fuel-diesel: #D99A45;
+        --fuel-electric: #39BCE0;
+        --fuel-gnv: #55C58A;
       }
 
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -337,6 +353,33 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         word-break: break-word;
       }
 
+      /* Badge de veículo — igual à Lista do Dia */
+      .bus-badge {
+        box-sizing: border-box;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 5px;
+        background-color: transparent;
+        color: #fff;
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.12s ease;
+      }
+      .bus-badge:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+        transform: translateY(-1px);
+      }
+      .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
+      .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
+      .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
+
       .badge-estado {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 10.5px;
@@ -359,6 +402,26 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         border: 1px solid rgba(248, 113, 113, 0.6);
         color: #fca5a5;
       }
+
+      /* Toast igual à Lista do Dia */
+      .line-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #132333;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
       .chapa-pt {
         display: inline-flex;
@@ -459,75 +522,96 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
           </div>
 
           <div class="tabela-specs">
-            {slides.map((item, idx) => (
-              <div class:list={['specs-panel', idx === 0 && 'is-active']} data-index={idx}>
-                <div class="spec-row">
-                  <span class="spec-label">Veículo</span>
-                  <div class="spec-value">
-                    <span>{item.veiculo}</span>
-                    <span class={classeEstado(item.estado)}>{item.estado}</span>
+            {slides.map((item, idx) => {
+              const fuelClass = getFuelClass(item.veiculo);
+              const abatido = isAbatido(item.estado);
+
+              return (
+                <div class:list={['specs-panel', idx === 0 && 'is-active']} data-index={idx}>
+                  <div class="spec-row">
+                    <span class="spec-label">Veículo</span>
+                    <div class="spec-value">
+                      {abatido ? (
+                        <button
+                          type="button"
+                          class={`bus-badge ${fuelClass}`}
+                          onclick="showArquivoToast('Viatura abatida')"
+                        >
+                          {item.veiculo}
+                        </button>
+                      ) : (
+                        <a
+                          href={`/lista-do-dia?bus=${encodeURIComponent(item.veiculo)}`}
+                          class={`bus-badge ${fuelClass}`}
+                          title={`Ver histórico do veículo ${item.veiculo} na Lista do Dia`}
+                        >
+                          {item.veiculo}
+                        </a>
+                      )}
+                      <span class={classeEstado(item.estado)}>{item.estado}</span>
+                    </div>
                   </div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Modelo</span>
-                  <div class="spec-value">{item.modelo}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Matrícula</span>
-                  <div class="spec-value">
-                    <span class="chapa-pt" aria-label={`Matrícula ${item.matricula}`}>
-                      <span class="chapa-pt__eu" aria-hidden="true">
-                        <svg viewBox="0 0 36 58" class="chapa-pt__eu-svg">
-                          {estrelas.map((s) => (
-                            <circle cx={s.cx} cy={s.cy} r="1.45" fill="#f5c400" />
-                          ))}
-                          <text
-                            x="18"
-                            y="50"
-                            text-anchor="middle"
-                            fill="#ffffff"
-                            font-family="DINBlack, Helvetica, Arial, sans-serif"
-                            font-size="25"
-                            font-weight="900"
-                          >
-                            P
-                          </text>
-                        </svg>
+                  <div class="spec-row">
+                    <span class="spec-label">Modelo</span>
+                    <div class="spec-value">{item.modelo}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Matrícula</span>
+                    <div class="spec-value">
+                      <span class="chapa-pt" aria-label={`Matrícula ${item.matricula}`}>
+                        <span class="chapa-pt__eu" aria-hidden="true">
+                          <svg viewBox="0 0 36 58" class="chapa-pt__eu-svg">
+                            {estrelas.map((s) => (
+                              <circle cx={s.cx} cy={s.cy} r="1.45" fill="#f5c400" />
+                            ))}
+                            <text
+                              x="18"
+                              y="50"
+                              text-anchor="middle"
+                              fill="#ffffff"
+                              font-family="DINBlack, Helvetica, Arial, sans-serif"
+                              font-size="25"
+                              font-weight="900"
+                            >
+                              P
+                            </text>
+                          </svg>
+                        </span>
+                        <span class="chapa-pt__codigo">{item.matricula}</span>
                       </span>
-                      <span class="chapa-pt__codigo">{item.matricula}</span>
-                    </span>
+                    </div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Linha</span>
+                    <div class="spec-value">{item.linha}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Bandeira</span>
+                    <div class="spec-value">{item.bandeira}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Local</span>
+                    <div class="spec-value">{item.local}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Paragens visíveis</span>
+                    <div class="spec-value">{item.paragens}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Observações</span>
+                    <div class="spec-value">{item.observacoes}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Data de captura</span>
+                    <div class="spec-value">{item.data}</div>
+                  </div>
+                  <div class="spec-row">
+                    <span class="spec-label">Ref</span>
+                    <div class="spec-value">{item.ref}</div>
                   </div>
                 </div>
-                <div class="spec-row">
-                  <span class="spec-label">Linha</span>
-                  <div class="spec-value">{item.linha}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Bandeira</span>
-                  <div class="spec-value">{item.bandeira}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Local</span>
-                  <div class="spec-value">{item.local}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Paragens visíveis</span>
-                  <div class="spec-value">{item.paragens}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Observações</span>
-                  <div class="spec-value">{item.observacoes}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Data de captura</span>
-                  <div class="spec-value">{item.data}</div>
-                </div>
-                <div class="spec-row">
-                  <span class="spec-label">Ref</span>
-                  <div class="spec-value">{item.ref}</div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -536,6 +620,21 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
     <Footer />
 
     <script is:inline>
+      let arquivoToastTimer;
+      function showArquivoToast(msg) {
+        let toast = document.getElementById('line-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'line-toast';
+          toast.className = 'line-toast';
+          document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(arquivoToastTimer);
+        arquivoToastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      }
+
       const inputPesquisa = document.getElementById('pesquisa-arquivo');
       const contador = document.getElementById('contador-arquivo');
       const slideEls = Array.from(document.querySelectorAll('.slide-foto'));
