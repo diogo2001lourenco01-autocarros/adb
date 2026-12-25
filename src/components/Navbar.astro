@@ -8,48 +8,112 @@ const currentPath = Astro.url.pathname;
 
 const isActive = (key: string, path: string) =>
   active === key || currentPath === path || currentPath.startsWith(`${path}/`);
+
+const navItems = [
+  { key: 'percursos', href: '/percursos', label: 'Percursos' },
+  { key: 'arquivo', href: '/arquivo', label: 'Arquivo' },
+  { key: 'radar', href: '/radar-adb', label: 'Radar AdB' },
+  { key: 'sobre', href: '/sobre', label: 'Sobre' },
+];
 ---
 
-<header class="site-header">
+<header class="site-header" id="site-header">
   <div class="header-inner">
+    <!-- Marca -->
     <div class="brand-wrap">
-      <a href="/" class="brand" aria-label="Autocarros de Braga">
+      <a href="/" class="brand" aria-label="Autocarros de Braga — Página inicial">
         <img src="/static/images/adb.svg" alt="Autocarros de Braga" />
       </a>
-      <span class="beta-badge" title="O site encontra-se em fase de testes">Versão Beta</span>
+      <span class="beta-badge" title="O site encontra-se em fase de testes">
+        <span class="beta-dot" aria-hidden="true"></span>
+        Beta
+      </span>
     </div>
 
+    <!-- Navegação Desktop em cápsula -->
     <nav class="desktop-nav" aria-label="Navegação principal">
-      <a href="/percursos" class={`nav-link${isActive('percursos', '/percursos') ? ' active' : ''}`}>Percursos</a>
-      <a href="/arquivo" class={`nav-link${isActive('arquivo', '/arquivo') ? ' active' : ''}`}>Arquivo</a>
-      <a href="/radar-adb" class={`nav-link${isActive('radar', '/radar-adb') ? ' active' : ''}`}>Radar AdB</a>
-      <a href="/sobre" class={`nav-link${isActive('sobre', '/sobre') ? ' active' : ''}`}>Sobre</a>
+      {navItems.map((item) => {
+        const ativo = isActive(item.key, item.href);
+        return (
+          <a
+            href={item.href}
+            class:list={['nav-link', ativo && 'is-active']}
+            aria-current={ativo ? 'page' : undefined}
+          >
+            <span>{item.label}</span>
+          </a>
+        );
+      })}
     </nav>
 
-    <a href="/lista-do-dia" class="header-cta">Lista do Dia</a>
+    <!-- Ações à direita -->
+    <div class="header-actions">
+      <a
+        href="/lista-do-dia"
+        class:list={['header-cta', isActive('lista', '/lista-do-dia') && 'is-active']}
+      >
+        <svg class="cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <line x1="7" y1="9" x2="17" y2="9" />
+          <line x1="7" y1="13" x2="13" y2="13" />
+        </svg>
+        <span>Lista do Dia</span>
+      </a>
 
-    <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">
-      <svg id="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <line x1="3" y1="6" x2="21" y2="6"></line>
-        <line x1="3" y1="12" x2="21" y2="12"></line>
-        <line x1="3" y1="18" x2="21" y2="18"></line>
-      </svg>
-      <svg id="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
+      <button
+        type="button"
+        class="mobile-menu-btn"
+        id="mobile-menu-btn"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+        aria-controls="mobile-drawer"
+      >
+        <svg id="icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+        <svg id="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="display:none" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<div class="mobile-drawer" id="mobile-drawer">
-  <nav class="mobile-nav" aria-label="Navegação mobile">
-    <a href="/percursos" class={`mobile-link${isActive('percursos', '/percursos') ? ' active' : ''}`}>Percursos</a>
-    <a href="/arquivo" class={`mobile-link${isActive('arquivo', '/arquivo') ? ' active' : ''}`}>Arquivo</a>
-    <a href="/radar-adb" class={`mobile-link${isActive('radar', '/radar-adb') ? ' active' : ''}`}>Radar AdB</a>
-    <a href="/sobre" class={`mobile-link${isActive('sobre', '/sobre') ? ' active' : ''}`}>Sobre</a>
-    <a href="/lista-do-dia" class="mobile-cta">Lista do Dia</a>
-  </nav>
+<!-- Drawer Mobile -->
+<div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+  <div class="mobile-drawer-inner">
+    <nav class="mobile-nav" aria-label="Navegação mobile">
+      {navItems.map((item) => {
+        const ativo = isActive(item.key, item.href);
+        return (
+          <a
+            href={item.href}
+            class:list={['mobile-link', ativo && 'is-active']}
+            aria-current={ativo ? 'page' : undefined}
+          >
+            <span>{item.label}</span>
+            <svg class="mobile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="mobile-divider" aria-hidden="true"></div>
+
+    <a href="/lista-do-dia" class="mobile-cta">
+      <svg class="cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <line x1="7" y1="9" x2="17" y2="9" />
+        <line x1="7" y1="13" x2="13" y2="13" />
+      </svg>
+      <span>Lista do Dia</span>
+    </a>
+  </div>
 </div>
 
 <style>
@@ -57,21 +121,39 @@ const isActive = (key: string, path: string) =>
     position: sticky;
     top: 0;
     z-index: 200;
-    background: rgba(13, 25, 36, 0.9);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(180deg, rgba(10, 21, 31, 0.92) 0%, rgba(10, 21, 31, 0.8) 100%);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
   }
+
+  /* Linha de luz azul sutil na base do cabeçalho */
+  .site-header::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -1px;
+    transform: translateX(-50%);
+    width: min(760px, 85%);
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(77, 184, 240, 0.5) 50%, transparent 100%);
+    pointer-events: none;
+  }
+
   .header-inner {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     padding: 0 24px;
-    height: 68px;
+    height: 70px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
   }
+
+  /* Marca */
   .brand-wrap {
     display: flex;
     align-items: center;
@@ -81,139 +163,241 @@ const isActive = (key: string, path: string) =>
   .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
     text-decoration: none;
-    flex-shrink: 0;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+  }
+  .brand:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
   }
   .brand img {
-    height: 38px;
+    height: 36px;
     width: auto;
     display: block;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.28));
   }
+
   .beta-badge {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 5px;
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-    font-size: 10px;
+    font-size: 9.5px;
     line-height: 1;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #5ec0f5;
+    color: #7dd3fc;
     background: rgba(2, 124, 183, 0.16);
-    border: 1px solid rgba(2, 124, 183, 0.45);
-    border-radius: 5px;
-    padding: 4px 7px;
+    border: 1px solid rgba(77, 184, 240, 0.38);
+    border-radius: 999px;
+    padding: 4px 8px;
     white-space: nowrap;
     user-select: none;
   }
-  .desktop-nav {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .beta-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
   }
-  .nav-link {
+
+  /* Cápsula central de navegação (Desktop) */
+  .desktop-nav {
     display: inline-flex;
     align-items: center;
-    background: none;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(7, 16, 24, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
     border: 1px solid transparent;
-    color: rgba(255, 255, 255, 0.88);
+    color: rgba(255, 255, 255, 0.78);
     font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-    font-weight: 500;
     font-size: 14px;
-    padding: 8px 14px;
-    border-radius: 8px;
+    line-height: 1;
     text-decoration: none;
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   }
-  .nav-link:hover,
-  .nav-link.active {
-    background: rgba(2, 124, 183, 0.16);
-    border-color: rgba(2, 124, 183, 0.42);
+  .nav-link:hover {
     color: #fff;
-    font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-    font-weight: 900;
+    background: rgba(255, 255, 255, 0.07);
   }
+  .nav-link.is-active {
+    color: #fff;
+    background: linear-gradient(180deg, rgba(6, 144, 209, 0.3) 0%, rgba(2, 124, 183, 0.22) 100%);
+    border-color: rgba(77, 184, 240, 0.5);
+    box-shadow:
+      0 4px 14px rgba(2, 124, 183, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Ações à direita */
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
   .header-cta {
     display: inline-flex;
     align-items: center;
-    background: #027cb7;
+    gap: 7px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    box-shadow:
+      0 6px 18px rgba(2, 124, 183, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
     color: #fff;
     text-decoration: none;
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
     font-size: 13px;
-    padding: 9px 16px;
-    border-radius: 9px;
-    transition: filter 0.15s, transform 0.15s;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
   }
   .header-cta:hover {
-    filter: brightness(1.12);
+    filter: brightness(1.08);
     transform: translateY(-1px);
+    box-shadow:
+      0 8px 22px rgba(2, 124, 183, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
+  .header-cta.is-active {
+    box-shadow:
+      0 0 0 2px rgba(77, 184, 240, 0.55),
+      0 8px 22px rgba(2, 124, 183, 0.45);
+  }
+  .cta-icon {
+    width: 15px;
+    height: 15px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  /* Botão menu mobile (redondo) */
   .mobile-menu-btn {
     display: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     color: #fff;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
+  .mobile-menu-btn:hover {
+    background: rgba(2, 124, 183, 0.22);
+    border-color: rgba(77, 184, 240, 0.45);
+  }
+
+  /* Drawer Mobile */
   .mobile-drawer {
-    display: none;
     position: fixed;
-    inset: 68px 0 0 0;
-    background: rgba(9, 17, 25, 0.98);
-    backdrop-filter: blur(12px);
+    inset: 70px 0 0 0;
+    background: rgba(7, 14, 21, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     z-index: 190;
     overflow-y: auto;
-    padding: 20px;
+    padding: 18px 16px 32px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
   }
   .mobile-drawer.open {
-    display: block;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+  .mobile-drawer-inner {
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
   .mobile-nav {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   .mobile-link {
     display: flex;
     align-items: center;
-    padding: 12px 14px;
-    border-radius: 10px;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-radius: 14px;
     color: rgba(255, 255, 255, 0.88);
     text-decoration: none;
     font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-    font-size: 15px;
-    border: 1px solid transparent;
+    font-size: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .mobile-link:hover,
-  .mobile-link.active {
-    background: rgba(2, 124, 183, 0.16);
-    border-color: rgba(2, 124, 183, 0.42);
+  .mobile-link.is-active {
+    background: rgba(2, 124, 183, 0.18);
+    border-color: rgba(77, 184, 240, 0.48);
     color: #fff;
-    font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-    font-weight: 900;
   }
+  .mobile-chevron {
+    width: 17px;
+    height: 17px;
+    opacity: 0.55;
+  }
+  .mobile-link.is-active .mobile-chevron {
+    opacity: 1;
+    color: #4db8f0;
+  }
+
+  .mobile-divider {
+    height: 1px;
+    margin: 6px 4px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  }
+
   .mobile-cta {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-top: 8px;
-    padding: 13px 16px;
-    border-radius: 10px;
-    background: #027cb7;
+    gap: 8px;
+    height: 48px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    box-shadow: 0 8px 20px rgba(2, 124, 183, 0.35);
     color: #fff;
     text-decoration: none;
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-    font-size: 14px;
+    font-size: 14.5px;
+    letter-spacing: 0.02em;
   }
-  @media (max-width: 760px) {
+
+  /* Responsividade */
+  @media (max-width: 820px) {
     .desktop-nav,
     .header-cta {
       display: none;
@@ -222,14 +406,18 @@ const isActive = (key: string, path: string) =>
       display: flex;
     }
     .header-inner {
-      padding: 0 12px;
+      height: 64px;
+      padding: 0 14px;
     }
-    .brand-wrap {
-      gap: 8px;
+    .mobile-drawer {
+      inset: 64px 0 0 0;
+    }
+    .brand img {
+      height: 32px;
     }
     .beta-badge {
-      font-size: 9px;
-      padding: 3px 6px;
+      font-size: 8.5px;
+      padding: 3px 7px;
     }
   }
 </style>
@@ -243,6 +431,7 @@ const isActive = (key: string, path: string) =>
 
     function setMobileOpen(open) {
       mobileDrawer?.classList.toggle('open', open);
+      mobileDrawer?.setAttribute('aria-hidden', String(!open));
       mobileBtn?.setAttribute('aria-expanded', String(open));
       if (iconOpen) iconOpen.style.display = open ? 'none' : '';
       if (iconClose) iconClose.style.display = open ? '' : 'none';
@@ -253,8 +442,18 @@ const isActive = (key: string, path: string) =>
       setMobileOpen(!mobileDrawer?.classList.contains('open'));
     });
 
+    mobileDrawer?.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMobileOpen(false));
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && mobileDrawer?.classList.contains('open')) {
+        setMobileOpen(false);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 820 && mobileDrawer?.classList.contains('open')) {
         setMobileOpen(false);
       }
     });
