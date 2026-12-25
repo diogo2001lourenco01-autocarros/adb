@@ -214,6 +214,7 @@ const slidesMeta = slides.map((s, idx) => ({
   linha: s.linha,
   isFs: isForaDeServico(s.linha),
   matricula: s.matricula,
+  local: s.local,
   estado: s.estado,
   estadoClass: classeEstado(s.estado),
   searchBlob: s.searchBlob,
@@ -355,7 +356,7 @@ const slidesMeta = slides.map((s, idx) => ({
         background: var(--bg-row);
         border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 10px;
-        max-height: 360px;
+        max-height: 400px;
         overflow-y: auto;
         z-index: 50;
         box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
@@ -371,10 +372,10 @@ const slidesMeta = slides.map((s, idx) => ({
       .search-item {
         width: 100%;
         display: grid;
-        grid-template-columns: 78px minmax(0, 1fr);
+        grid-template-columns: 84px minmax(0, 1fr);
         gap: 12px;
         align-items: center;
-        padding: 8px 12px;
+        padding: 9px 12px;
         background: transparent;
         border: none;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -387,7 +388,7 @@ const slidesMeta = slides.map((s, idx) => ({
       .search-item:hover { background: var(--bg-surface-hover); }
 
       .search-thumb {
-        width: 78px;
+        width: 84px;
         aspect-ratio: 3 / 2;
         border-radius: 5px;
         overflow: hidden;
@@ -421,10 +422,17 @@ const slidesMeta = slides.map((s, idx) => ({
         font-size: 13px;
         color: #fff;
       }
-      .search-line-main .sep { color: rgba(255, 255, 255, 0.35); }
       .search-line-estado {
         display: flex;
         align-items: center;
+      }
+      .search-line-local {
+        font-size: 12px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
       }
       .search-empty {
         padding: 14px 16px;
@@ -708,12 +716,13 @@ const slidesMeta = slides.map((s, idx) => ({
       }
       .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      /* Chapa de matrícula portuguesa — mais baixa e proporcionada */
+      /* Chapa de matrícula portuguesa — largura fixa para nunca saltar/variar */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
-        width: fit-content;
+        width: 112px;
         height: 26px;
+        flex-shrink: 0;
         background: #ffffff;
         color: #14171a;
         border: 2px solid #0b0d0f;
@@ -734,12 +743,31 @@ const slidesMeta = slides.map((s, idx) => ({
       }
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
-        padding: 0 7px;
+        flex: 1;
+        padding: 0 4px;
         font-size: 13.5px;
         font-weight: 900;
         letter-spacing: 0.03em;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+      }
+
+      /* Versão compacta da chapa no dropdown — também com largura fixa */
+      .chapa-pt--sm {
+        width: 94px;
+        height: 22px;
+        border-width: 1.5px;
+        border-radius: 3.5px;
+      }
+      .chapa-pt--sm .chapa-pt__eu {
+        width: 14px;
+      }
+      .chapa-pt--sm .chapa-pt__codigo {
+        font-size: 11.5px;
+        padding: 0 3px;
+        letter-spacing: 0.02em;
       }
 
       .vazio {
@@ -946,8 +974,9 @@ const slidesMeta = slides.map((s, idx) => ({
 
     <Footer />
 
-    <script is:inline define:vars={{ slidesMeta }}>
+    <script is:inline define:vars={{ slidesMeta, estrelas }}>
       window.ARQUIVO_SLIDES_META = slidesMeta;
+      window.CHAPA_ESTRELAS = estrelas;
     </script>
 
     <script is:inline>
@@ -967,6 +996,24 @@ const slidesMeta = slides.map((s, idx) => ({
       }
 
       const slidesMeta = window.ARQUIVO_SLIDES_META || [];
+      const estrelasCircles = (window.CHAPA_ESTRELAS || [])
+        .map((s) => `<circle cx="${s.cx}" cy="${s.cy}" r="1.45" fill="#f5c400" />`)
+        .join('');
+
+      function buildChapaSmallHtml(matricula) {
+        return `
+          <span class="chapa-pt chapa-pt--sm" aria-label="Matrícula ${matricula}">
+            <span class="chapa-pt__eu" aria-hidden="true">
+              <svg viewBox="0 0 36 46" class="chapa-pt__eu-svg">
+                ${estrelasCircles}
+                <text x="18" y="40" text-anchor="middle" fill="#ffffff" font-family="DINBlack, Helvetica, Arial, sans-serif" font-size="22" font-weight="900">P</text>
+              </svg>
+            </span>
+            <span class="chapa-pt__codigo">${matricula}</span>
+          </span>
+        `;
+      }
+
       const pesquisaWrap = document.getElementById('pesquisa-wrap');
       const inputPesquisa = document.getElementById('pesquisa-arquivo');
       const dropdown = document.getElementById('search-dropdown');
@@ -1024,8 +1071,7 @@ const slidesMeta = slides.map((s, idx) => ({
               <div class="search-line-main">
                 <span class="bus-badge bus-badge--sm ${m.fuelClass}">${m.veiculo}</span>
                 <span>${m.isFs ? 'FORA DE SERVIÇO' : `Linha ${m.linha}`}</span>
-                <span class="sep">·</span>
-                <span>${m.matricula}</span>
+                ${buildChapaSmallHtml(m.matricula)}
               </div>
               <div class="search-line-estado">
                 <span class="${m.estadoClass} badge-estado--sm">${m.estado}</span>
