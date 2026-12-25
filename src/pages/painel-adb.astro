@@ -1,9 +1,12 @@
 ---
 export const prerender = false;
 
+const runtimeEnv = (Astro.locals as any)?.runtime?.env;
+const expectedSecret = runtimeEnv?.ADMIN_SESSION_SECRET ?? import.meta.env.ADMIN_SESSION_SECRET;
+const adminPassword = runtimeEnv?.ADMIN_PASSWORD ?? import.meta.env.ADMIN_PASSWORD;
+
 let error = '';
 
-const expectedSecret = import.meta.env.ADMIN_SESSION_SECRET;
 const sessionCookie = Astro.cookies.get('adb_admin_session')?.value;
 
 // Se já estiver autenticado, entra direto no dashboard
@@ -14,7 +17,6 @@ if (sessionCookie && expectedSecret && sessionCookie === expectedSecret) {
 if (Astro.request.method === 'POST') {
   const data = await Astro.request.formData();
   const password = data.get('password')?.toString() || '';
-  const adminPassword = import.meta.env.ADMIN_PASSWORD;
 
   if (adminPassword && expectedSecret && password === adminPassword) {
     Astro.cookies.set('adb_admin_session', expectedSecret, {
