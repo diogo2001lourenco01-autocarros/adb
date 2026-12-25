@@ -119,17 +119,39 @@ const slides = fotosBase.map((f) => {
   } as FotoArquivo);
 
   const v = enriched.veiculo;
+  const searchBlob = [
+    f.ref,
+    f.numero_frota,
+    v?.numero_frota,
+    f.matricula,
+    v?.matricula,
+    f.modelo,
+    v?.modelo,
+    f.linha,
+    f.bandeira,
+    f.local,
+    f.paragens,
+    f.observacoes,
+    v?.observacoes,
+    f.data,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
   return {
     ...f,
     veiculo: f.numero_frota || v?.numero_frota || '0',
     estado: f.estado || v?.estado || 'Ativo',
     matricula: formatarMatriculaPt(f.matricula || v?.matricula || ''),
-    modelo: f.modelo || v?.modelo || 'Modelo não identificado',
+    modelo: f.modelo || v?.modelo || '—',
+    linha: f.linha || '—',
     bandeira: f.bandeira || '—',
     local: f.local || '—',
     paragens: f.paragens || '—',
     observacoes: f.observacoes || v?.observacoes || '—',
     data: f.data || '—',
+    searchBlob,
   };
 });
 ---
@@ -157,12 +179,14 @@ const slides = fotosBase.map((f) => {
       }
 
       :root {
-        --bg-deep: #0d1924;
-        --bg-surface: #132333;
-        --bg-surface-hover: #182c40;
-        --bg-input: #0a141d;
+        --bg-deep: #0b1722;
+        --bg-surface: #112232;
+        --bg-surface-hover: #172d42;
+        --bg-row: #0d1d2b;
+        --bg-row-alt: #102436;
+        --bg-input: #08121b;
         --adb-blue: #027cb7;
-        --adb-blue-light: #5ec0f5;
+        --adb-blue-light: #4db8f0;
         --border-subtle: rgba(255, 255, 255, 0.12);
         --text-muted: rgba(255, 255, 255, 0.76);
       }
@@ -179,10 +203,10 @@ const slides = fotosBase.map((f) => {
       }
 
       .arquivo-main {
-        max-width: 1200px;
+        max-width: 1280px;
         width: 100%;
         margin: 0 auto;
-        padding: 32px 24px 56px;
+        padding: 28px 24px 56px;
         flex: 1;
       }
 
@@ -190,12 +214,12 @@ const slides = fotosBase.map((f) => {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
       }
       @media (max-width: 720px) { .nav { grid-template-columns: 1fr; } }
 
       .nav-item {
-        height: 52px;
+        height: 48px;
         width: 100%;
         padding: 0 16px;
         border-radius: 10px;
@@ -206,97 +230,107 @@ const slides = fotosBase.map((f) => {
         gap: 10px;
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        transition: background 0.15s ease, border-color 0.15s ease;
       }
       a.nav-item:hover { background: var(--bg-surface-hover); border-color: var(--adb-blue-light); }
       a.nav-item.ativo { background: var(--adb-blue); border-color: var(--adb-blue); }
       .nav-item.disabled { opacity: 0.55; cursor: not-allowed; user-select: none; }
 
-      .nav-svg {
-        height: 20px;
-        width: auto;
-        max-width: 145px;
-        object-fit: contain;
-        display: block;
-        transform-origin: center bottom;
-      }
-      .nav-svg--maquina { height: 21.5px; transform: translateY(1px) scaleY(0.92); }
-
+      .nav-svg { height: 19px; width: auto; max-width: 145px; object-fit: contain; display: block; }
+      .nav-svg--maquina { height: 20.5px; transform: translateY(1px) scaleY(0.92); }
       .badge-breve {
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 11px;
         padding: 2px 7px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        color: rgba(255, 255, 255, 0.85);
+      }
+
+      .barra-topo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .pesquisa-input {
+        width: 100%;
+        height: 44px;
+        background: var(--bg-input);
+        color: #fff;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 0 14px;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        outline: none;
+      }
+      .pesquisa-input:focus { border-color: var(--adb-blue-light); }
+
+      .contador-pilula {
+        height: 44px;
+        padding: 0 18px;
+        border-radius: 8px;
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
 
-      .topo-arquivo {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin-bottom: 18px;
-      }
-      h1 { font-family: 'DINBlack', Helvetica, Arial, sans-serif; font-size: 30px; }
-      .contador { font-size: 14px; color: var(--adb-blue-light); font-variant-numeric: tabular-nums; }
-
-      .carrossel {
+      .palco-arquivo {
         display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
-        gap: 20px;
+        grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        padding: 18px;
-        align-items: stretch;
+        border-radius: 10px;
+        overflow: hidden;
       }
-      @media (max-width: 900px) {
-        .carrossel { grid-template-columns: 1fr; }
+      @media (max-width: 960px) {
+        .palco-arquivo { grid-template-columns: 1fr; }
       }
 
-      .carrossel-media {
+      .palco-foto {
         position: relative;
         background: var(--bg-input);
-        border-radius: 12px;
-        overflow: hidden;
-        min-height: 360px;
+        min-height: 460px;
         display: flex;
         align-items: center;
         justify-content: center;
       }
-      .carrossel-slide {
+      .slide-foto {
         display: none;
         width: 100%;
         height: 100%;
       }
-      .carrossel-slide.is-active {
+      .slide-foto.is-active {
         display: flex;
         align-items: center;
         justify-content: center;
       }
-      .carrossel-slide img {
+      .slide-foto img {
         width: 100%;
-        max-height: 62vh;
-        object-fit: contain;
+        height: 100%;
+        max-height: 68vh;
+        object-fit: cover;
         display: block;
       }
 
-      .seta-carrossel {
+      .seta-palco {
         position: absolute;
         top: 50%;
         transform: translateY(-50%);
         width: 44px;
-        height: 44px;
-        border-radius: 999px;
-        background: rgba(13, 25, 36, 0.85);
+        height: 58px;
+        border-radius: 6px;
+        background: rgba(8, 18, 27, 0.72);
         color: #fff;
         border: 1px solid rgba(255, 255, 255, 0.22);
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 22px;
+        font-size: 26px;
         line-height: 1;
         cursor: pointer;
         display: flex;
@@ -304,44 +338,57 @@ const slides = fotosBase.map((f) => {
         justify-content: center;
         z-index: 2;
       }
-      .seta-carrossel:hover { background: var(--adb-blue); border-color: var(--adb-blue-light); }
-      .seta-carrossel--prev { left: 12px; }
-      .seta-carrossel--next { right: 12px; }
+      .seta-palco:hover { background: var(--adb-blue); }
+      .seta-palco--prev { left: 10px; }
+      .seta-palco--next { right: 10px; }
 
-      .carrossel-specs {
-        background: var(--bg-input);
-        border: 1px solid var(--border-subtle);
-        border-radius: 12px;
-        padding: 18px;
+      .tabela-specs {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        background: var(--bg-row);
       }
-      .spec-panel { display: none; flex-direction: column; gap: 10px; }
-      .spec-panel.is-active { display: flex; }
+      .specs-panel {
+        display: none;
+        flex-direction: column;
+        height: 100%;
+      }
+      .specs-panel.is-active { display: flex; }
 
-      .linha-veiculo-estado {
+      .spec-row {
+        display: grid;
+        grid-template-columns: 145px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 13px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        min-height: 52px;
+      }
+      .spec-row:nth-child(even) { background: var(--bg-row-alt); }
+      .spec-row:last-child { border-bottom: none; }
+
+      .spec-label {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--adb-blue-light);
+      }
+      .spec-value {
+        font-size: 14px;
+        color: #fff;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--border-subtle);
-      }
-      .veiculo-txt {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 19px;
-        color: #fff;
+        gap: 8px;
+        flex-wrap: wrap;
+        word-break: break-word;
       }
 
       .badge-estado {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 10.5px;
         text-transform: uppercase;
-        letter-spacing: 0.4px;
-        padding: 4px 10px;
+        padding: 2px 8px;
         border-radius: 999px;
-        white-space: nowrap;
       }
       .badge-estado--ativo {
         background: rgba(16, 185, 129, 0.18);
@@ -359,65 +406,43 @@ const slides = fotosBase.map((f) => {
         color: #fca5a5;
       }
 
-      /* Chapa de matrícula portuguesa */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
         width: fit-content;
         background: #ffffff;
         color: #14171a;
-        border: 2.5px solid #0b0d0f;
-        border-radius: 7px;
+        border: 2px solid #0b0d0f;
+        border-radius: 6px;
         overflow: hidden;
         line-height: 1;
-        user-select: none;
         font-family: 'DINBlack', 'Arial Narrow', Impact, sans-serif;
         font-variant-numeric: tabular-nums;
       }
       .chapa-pt__eu {
-        width: 30px;
+        width: 24px;
         padding: 2px;
         background: #0038a8;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
       }
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
-        padding: 5px 14px;
-        font-size: 21px;
+        padding: 3px 10px;
+        font-size: 16px;
         font-weight: 900;
         letter-spacing: 0.04em;
         display: inline-flex;
         align-items: center;
-        white-space: nowrap;
-      }
-
-      .spec-linha {
-        font-size: 14px;
-        line-height: 1.4;
-        color: var(--text-muted);
-      }
-      .spec-linha strong {
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-      }
-      .spec-ref {
-        margin-top: auto;
-        padding-top: 8px;
-        border-top: 1px solid var(--border-subtle);
-        font-size: 13px;
-        color: var(--adb-blue-light);
-        font-variant-numeric: tabular-nums;
       }
 
       .vazio {
+        padding: 48px 20px;
         text-align: center;
-        padding: 48px 18px;
         background: var(--bg-surface);
         border: 1px dashed var(--border-subtle);
-        border-radius: 14px;
+        border-radius: 10px;
         color: var(--text-muted);
       }
     </style>
@@ -432,11 +457,7 @@ const slides = fotosBase.map((f) => {
         </a>
 
         <span class="nav-item disabled" aria-disabled="true">
-          <img
-            src="/static/images/maquina-do-tempo.svg"
-            alt="Máquina do Tempo"
-            class="nav-svg nav-svg--maquina"
-          />
+          <img src="/static/images/maquina-do-tempo.svg" alt="Máquina do Tempo" class="nav-svg nav-svg--maquina" />
           <span class="badge-breve">brevemente</span>
         </span>
 
@@ -445,29 +466,32 @@ const slides = fotosBase.map((f) => {
         </a>
       </nav>
 
-      <div class="topo-arquivo">
-        <h1>Arquivo de Fotografias</h1>
-        <span class="contador" id="contador-slides">
-          {slides.length > 0 ? `1 / ${slides.length}` : '0 / 0'}
+      <div class="barra-topo">
+        <input
+          type="search"
+          id="pesquisa-arquivo"
+          class="pesquisa-input"
+          placeholder="Pesquisar por veículo, modelo, matrícula, linha, local, ref, observações..."
+          autocomplete="off"
+        />
+        <span class="contador-pilula" id="contador-arquivo">
+          {slides.length > 0 ? `1/${slides.length}` : '0/0'}
         </span>
       </div>
 
       {slides.length === 0 ? (
         <div class="vazio">Sem fotografias no CSV.</div>
       ) : (
-        <section class="carrossel" aria-label="Carrossel de fotografias">
-          <div class="carrossel-media">
-            <button
-              type="button"
-              class="seta-carrossel seta-carrossel--prev"
-              id="btn-prev"
-              aria-label="Fotografia anterior"
-            >
-              ‹
-            </button>
+        <section class="palco-arquivo" aria-label="Visualizador do arquivo">
+          <div class="palco-foto">
+            <button type="button" class="seta-palco seta-palco--prev" id="btn-prev" aria-label="Anterior">‹</button>
 
             {slides.map((item, idx) => (
-              <div class:list={['carrossel-slide', idx === 0 && 'is-active']} data-index={idx}>
+              <div
+                class:list={['slide-foto', idx === 0 && 'is-active']}
+                data-index={idx}
+                data-search={item.searchBlob}
+              >
                 <img
                   src={item.ficheiro}
                   alt={`Ref ${item.ref} — Veículo ${item.veiculo}`}
@@ -476,36 +500,60 @@ const slides = fotosBase.map((f) => {
               </div>
             ))}
 
-            <button
-              type="button"
-              class="seta-carrossel seta-carrossel--next"
-              id="btn-next"
-              aria-label="Fotografia seguinte"
-            >
-              ›
-            </button>
+            <button type="button" class="seta-palco seta-palco--next" id="btn-next" aria-label="Seguinte">›</button>
           </div>
 
-          <aside class="carrossel-specs" aria-label="Especificações da fotografia">
+          <div class="tabela-specs">
             {slides.map((item, idx) => (
-              <div class:list={['spec-panel', idx === 0 && 'is-active']} data-index={idx}>
-                <div class="linha-veiculo-estado">
-                  <span class="veiculo-txt">Veículo {item.veiculo}</span>
-                  <span class={classeEstado(item.estado)}>{item.estado}</span>
+              <div class:list={['specs-panel', idx === 0 && 'is-active']} data-index={idx}>
+                <div class="spec-row">
+                  <span class="spec-label">Veículo</span>
+                  <div class="spec-value">
+                    <span>{item.veiculo}</span>
+                    <span class={classeEstado(item.estado)}>{item.estado}</span>
+                  </div>
                 </div>
-
-                <MatriculaPt matricula={item.matricula} tamanho="modal" />
-
-                <div class="spec-linha"><strong>Modelo:</strong> {item.modelo}</div>
-                <div class="spec-linha"><strong>Bandeira:</strong> {item.bandeira}</div>
-                <div class="spec-linha"><strong>Local:</strong> {item.local}</div>
-                <div class="spec-linha"><strong>Paragens visíveis:</strong> {item.paragens}</div>
-                <div class="spec-linha"><strong>Observações:</strong> {item.observacoes}</div>
-                <div class="spec-linha"><strong>Data:</strong> {item.data}</div>
-                <div class="spec-ref"><strong>Ref:</strong> {item.ref}</div>
+                <div class="spec-row">
+                  <span class="spec-label">Modelo</span>
+                  <div class="spec-value">{item.modelo}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Matrícula</span>
+                  <div class="spec-value">
+                    <MatriculaPt matricula={item.matricula} tamanho="card" />
+                  </div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Linha</span>
+                  <div class="spec-value">{item.linha}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Bandeira</span>
+                  <div class="spec-value">{item.bandeira}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Local</span>
+                  <div class="spec-value">{item.local}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Paragens visíveis</span>
+                  <div class="spec-value">{item.paragens}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Observações</span>
+                  <div class="spec-value">{item.observacoes}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Data de captura</span>
+                  <div class="spec-value">{item.data}</div>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Ref</span>
+                  <div class="spec-value">{item.ref}</div>
+                </div>
               </div>
             ))}
-          </aside>
+          </div>
         </section>
       )}
     </main>
@@ -513,37 +561,67 @@ const slides = fotosBase.map((f) => {
     <Footer />
 
     <script is:inline>
-      const slides = Array.from(document.querySelectorAll('.carrossel-slide'));
-      const specs = Array.from(document.querySelectorAll('.spec-panel'));
-      const contador = document.getElementById('contador-slides');
+      const inputPesquisa = document.getElementById('pesquisa-arquivo');
+      const contador = document.getElementById('contador-arquivo');
+      const slideEls = Array.from(document.querySelectorAll('.slide-foto'));
+      const specEls = Array.from(document.querySelectorAll('.specs-panel'));
       const btnPrev = document.getElementById('btn-prev');
       const btnNext = document.getElementById('btn-next');
 
-      let atual = 0;
+      let indicesFiltrados = slideEls.map((_, i) => i);
+      let posAtual = 0;
 
-      function mostrarSlide(idx) {
-        if (!slides.length) return;
-        atual = (idx + slides.length) % slides.length;
-
-        slides.forEach((el, i) => el.classList.toggle('is-active', i === atual));
-        specs.forEach((el, i) => el.classList.toggle('is-active', i === atual));
-
-        const imgAtiva = slides[atual]?.querySelector('img');
-        if (imgAtiva && imgAtiva.loading === 'lazy') {
-          imgAtiva.loading = 'eager';
+      function atualizarVista() {
+        if (!indicesFiltrados.length) {
+          slideEls.forEach((el) => el.classList.remove('is-active'));
+          specEls.forEach((el) => el.classList.remove('is-active'));
+          if (contador) contador.textContent = `0/${slideEls.length}`;
+          return;
         }
 
-        if (contador) {
-          contador.textContent = `${atual + 1} / ${slides.length}`;
-        }
+        posAtual = ((posAtual % indicesFiltrados.length) + indicesFiltrados.length) % indicesFiltrados.length;
+        const idxReal = indicesFiltrados[posAtual];
+
+        slideEls.forEach((el, i) => el.classList.toggle('is-active', i === idxReal));
+        specEls.forEach((el, i) => el.classList.toggle('is-active', i === idxReal));
+
+        const imgAtiva = slideEls[idxReal]?.querySelector('img');
+        if (imgAtiva && imgAtiva.loading === 'lazy') imgAtiva.loading = 'eager';
+
+        if (contador) contador.textContent = `${posAtual + 1}/${indicesFiltrados.length}`;
       }
 
-      btnPrev?.addEventListener('click', () => mostrarSlide(atual - 1));
-      btnNext?.addEventListener('click', () => mostrarSlide(atual + 1));
+      function aplicarPesquisa() {
+        const q = (inputPesquisa?.value || '').trim().toLowerCase();
+        indicesFiltrados = slideEls
+          .map((el, i) => ({ el, i }))
+          .filter(({ el }) => !q || (el.dataset.search || '').includes(q))
+          .map(({ i }) => i);
+
+        posAtual = 0;
+        atualizarVista();
+      }
+
+      inputPesquisa?.addEventListener('input', aplicarPesquisa);
+      btnPrev?.addEventListener('click', () => {
+        posAtual -= 1;
+        atualizarVista();
+      });
+      btnNext?.addEventListener('click', () => {
+        posAtual += 1;
+        atualizarVista();
+      });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowLeft') mostrarSlide(atual - 1);
-        if (e.key === 'ArrowRight') mostrarSlide(atual + 1);
+        if (document.activeElement === inputPesquisa) return;
+        if (e.key === 'ArrowLeft') {
+          posAtual -= 1;
+          atualizarVista();
+        }
+        if (e.key === 'ArrowRight') {
+          posAtual += 1;
+          atualizarVista();
+        }
       });
     </script>
   </body>
