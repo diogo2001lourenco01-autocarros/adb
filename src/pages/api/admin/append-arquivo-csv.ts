@@ -6,7 +6,7 @@ const CSV_HEADER =
   'Ref;Data;Autor;Linha;Matrícula;Veículo;Estado;Modelo;Bandeira;Local;Observações;Paragens visíveis;Publicação FB;Publicação site';
 
 // Caminho do CSV dentro do teu repositório no GitHub
-const REPO_CSV_PATH = 'src/data/Fotografias AdB.csv';
+const REPO_CSV_PATH = 'public/static/images/fotos/Fotografias AdB.csv';
 
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
