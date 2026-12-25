@@ -261,11 +261,12 @@ if (runtimeEnv?.DB) {
         border-radius: 6px;
         cursor: pointer;
       }
-      .btn-mini:hover {
+      .btn-mini:hover:not(:disabled) {
         background: var(--adb-blue-soft);
         border-color: var(--adb-blue-border);
         color: #fff;
       }
+      .btn-mini:disabled { opacity: 0.55; cursor: wait; }
 
       .actions {
         display: flex;
@@ -329,6 +330,20 @@ if (runtimeEnv?.DB) {
         white-space: pre-wrap;
         word-break: break-word;
         color: #d8ecff;
+      }
+
+      .upload-preview-wrap {
+        display: none;
+        margin-top: 12px;
+      }
+      .upload-preview-img {
+        width: 100%;
+        max-height: 240px;
+        object-fit: contain;
+        border-radius: 8px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        display: block;
       }
 
       .hint {
@@ -626,7 +641,7 @@ if (runtimeEnv?.DB) {
 
             <div class="actions">
               <button type="button" class="btn btn-primary" id="btn-list-download">Descarregar .txt</button>
-              <button type="button" class="btn-secondary btn" id="btn-list-copy">Copiar lista</button>
+              <button type="button" class="btn btn-secondary btn" id="btn-list-copy">Copiar lista</button>
             </div>
           </div>
         </div>
@@ -725,6 +740,17 @@ if (runtimeEnv?.DB) {
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">Upload de Foto (Arquivo)</h2>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-mini" id="btn-arq-upload-clear">Limpar</button>
+                  <button
+                    type="button"
+                    class="btn-mini"
+                    id="btn-arq-upload-delete-gh"
+                    style="display:none; color:#ff9c9c; border-color:rgba(214,40,40,0.45);"
+                  >
+                    Apagar no GitHub
+                  </button>
+                </div>
               </div>
               <p class="hint" style="margin-top:0; margin-bottom:12px;">
                 Envia a imagem diretamente para <strong>public/static/images/fotos/</strong>. Se o campo <strong>Ref</strong> estiver preenchido, o ficheiro é gravado com esse número (ex.: <code>11000003.jpg</code>).
@@ -733,6 +759,9 @@ if (runtimeEnv?.DB) {
                 Escolher fotografia e enviar para o GitHub
                 <input type="file" id="arquivo-upload" accept="image/*" />
               </label>
+              <div id="arquivo-preview-wrap" class="upload-preview-wrap">
+                <img id="arquivo-preview-img" alt="Pré-visualização da fotografia" class="upload-preview-img" />
+              </div>
               <div id="arquivo-upload-result" class="hint" style="margin-top:10px;"></div>
             </div>
 
@@ -850,6 +879,7 @@ if (runtimeEnv?.DB) {
               try {
                 const res = await fetch('/api/admin/upload-image', {
                   method: 'POST',
+                  credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     filename: customName || file.name,
@@ -1251,9 +1281,36 @@ if (runtimeEnv?.DB) {
         const arqEls = arqIds.map((id) => document.getElementById(id));
         const arqPreview = document.getElementById('arq-csv-preview');
         const arquivoUpload = document.getElementById('arquivo-upload');
+        const arquivoPreviewWrap = document.getElementById('arquivo-preview-wrap');
+        const arquivoPreviewImg = document.getElementById('arquivo-preview-img');
+        const btnArqUploadClear = document.getElementById('btn-arq-upload-clear');
+        const btnArqUploadDeleteGh = document.getElementById('btn-arq-upload-delete-gh');
         const arquivoUploadResult = document.getElementById('arquivo-upload-result');
         const btnArqSaveGh = document.getElementById('btn-arq-save-gh');
         const arqSaveHint = document.getElementById('arq-save-hint');
+
+        let arquivoPreviewUrl = '';
+        let lastUploadedPath = '';
+
+        function setDeleteButtonVisible(visible) {
+          if (!btnArqUploadDeleteGh) return;
+          btnArqUploadDeleteGh.style.display = visible ? 'inline-block' : 'none';
+        }
+
+        function clearArquivoUploadProgress(resetRemoteRef = true) {
+          if (arquivoUpload) arquivoUpload.value = '';
+          if (arquivoPreviewUrl) {
+            URL.revokeObjectURL(arquivoPreviewUrl);
+            arquivoPreviewUrl = '';
+          }
+          if (arquivoPreviewImg) arquivoPreviewImg.removeAttribute('src');
+          if (arquivoPreviewWrap) arquivoPreviewWrap.style.display = 'none';
+          if (arquivoUploadResult) arquivoUploadResult.textContent = '';
+          if (resetRemoteRef) {
+            lastUploadedPath = '';
+            setDeleteButtonVisible(false);
+          }
+        }
 
         function escapeCsvCell(val) {
           const s = String(val ?? '').replace(/\r?\n/g, ' ').trim();
@@ -1327,24 +1384,68 @@ if (runtimeEnv?.DB) {
           }
         });
 
+        btnArqUploadClear?.addEventListener('click', () => {
+          clearArquivoUploadProgress(true);
+          showToast('Progresso de upload limpo.');
+        });
+
+        btnArqUploadDeleteGh?.addEventListener('click', async () => {
+          if (!lastUploadedPath) return;
+          if (!confirm(`Apagar ${lastUploadedPath} do GitHub?`)) return;
+
+          btnArqUploadDeleteGh.disabled = true;
+          btnArqUploadDeleteGh.textContent = 'A apagar...';
+          try {
+            const res = await fetch('/api/admin/delete-image', {
+              method: 'DELETE',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: lastUploadedPath }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao apagar imagem');
+            clearArquivoUploadProgress(true);
+            showToast('Imagem removida do GitHub!');
+          } catch (err) {
+            if (arquivoUploadResult) {
+              arquivoUploadResult.innerHTML = `<span class="status-err">Erro ao apagar: ${escapeHtml(err.message)}</span>`;
+            }
+            showToast('Erro: ' + err.message);
+          } finally {
+            btnArqUploadDeleteGh.disabled = false;
+            btnArqUploadDeleteGh.textContent = 'Apagar no GitHub';
+          }
+        });
+
         arquivoUpload?.addEventListener('change', async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
+
+          if (arquivoPreviewUrl) URL.revokeObjectURL(arquivoPreviewUrl);
+          arquivoPreviewUrl = URL.createObjectURL(file);
+          if (arquivoPreviewImg && arquivoPreviewWrap) {
+            arquivoPreviewImg.src = arquivoPreviewUrl;
+            arquivoPreviewWrap.style.display = 'block';
+          }
 
           const refVal = document.getElementById('arq-ref').value.trim();
           const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
           const targetName = refVal ? `${refVal}.${ext}` : file.name;
 
+          lastUploadedPath = '';
+          setDeleteButtonVisible(false);
           showToast(`A enviar ${targetName}...`);
           try {
             const data = await uploadImageToGitHub(file, 'fotos', targetName);
-            arquivoUploadResult.innerHTML = `<span class="status-ok">Enviado com sucesso:</span> <code>${escapeHtml(data.publicPath)}</code>`;
+            lastUploadedPath = data?.path || data?.publicPath || `public/static/images/fotos/${targetName}`;
+            setDeleteButtonVisible(true);
+            arquivoUploadResult.innerHTML = `<span class="status-ok">Enviado com sucesso:</span> <code>${escapeHtml(data.publicPath || lastUploadedPath)}</code>`;
             showToast('Foto enviada para o Arquivo!');
           } catch (err) {
-            arquivoUploadResult.textContent = 'Erro: ' + err.message;
+            lastUploadedPath = '';
+            setDeleteButtonVisible(false);
+            arquivoUploadResult.innerHTML = `<span class="status-err">Erro: ${escapeHtml(err.message)}</span>`;
             showToast('Erro: ' + err.message);
-          } finally {
-            arquivoUpload.value = '';
           }
         });
 
