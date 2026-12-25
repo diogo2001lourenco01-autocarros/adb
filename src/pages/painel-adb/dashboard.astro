@@ -9,10 +9,29 @@ if (!sessionCookie || !expectedSecret || sessionCookie !== expectedSecret) {
   return Astro.redirect('/painel-adb');
 }
 
-// Botão de terminar sessão (logout)
 if (Astro.request.method === 'POST') {
   Astro.cookies.delete('adb_admin_session', { path: '/' });
   return Astro.redirect('/painel-adb');
+}
+
+const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Lisbon' }));
+if (d.getHours() < 3) d.setDate(d.getDate() - 1);
+const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+let minDate = today;
+let maxDate = today;
+
+if (runtimeEnv?.DB) {
+  try {
+    const rangeRow = await runtimeEnv.DB.prepare(`
+      SELECT MIN(date) AS min_date, MAX(date) AS max_date
+      FROM vehicle_daily_alloc
+    `).first();
+    if (rangeRow?.min_date) minDate = rangeRow.min_date;
+    if (rangeRow?.max_date) maxDate = rangeRow.max_date;
+  } catch (e) {
+    console.error('Erro ao obter intervalo de datas D1:', e);
+  }
 }
 ---
 
@@ -23,6 +42,7 @@ if (Astro.request.method === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Painel Admin — AdB</title>
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style is:global>
       @font-face {
         font-family: 'DINBlack';
@@ -105,7 +125,6 @@ if (Astro.request.method === 'POST') {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         cursor: pointer;
-        transition: all 0.15s ease;
       }
       .btn-logout:hover {
         background: var(--danger);
@@ -133,11 +152,6 @@ if (Astro.request.method === 'POST') {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 13.5px;
         cursor: pointer;
-        transition: all 0.15s ease;
-      }
-      .tab-btn:hover {
-        border-color: var(--adb-blue-border);
-        color: #fff;
       }
       .tab-btn.active {
         background: var(--adb-blue);
@@ -145,12 +159,8 @@ if (Astro.request.method === 'POST') {
         color: #fff;
       }
 
-      .tab-panel {
-        display: none;
-      }
-      .tab-panel.active {
-        display: block;
-      }
+      .tab-panel { display: none; }
+      .tab-panel.active { display: block; }
 
       .grid-2 {
         display: grid;
@@ -165,6 +175,7 @@ if (Astro.request.method === 'POST') {
         border-radius: 14px;
         padding: 22px;
         box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+        margin-bottom: 20px;
       }
       .card-header {
         display: flex;
@@ -215,13 +226,8 @@ if (Astro.request.method === 'POST') {
         padding: 10px 12px;
         outline: none;
       }
-      input:focus, select:focus, textarea:focus {
-        border-color: var(--adb-blue);
-      }
-      textarea {
-        resize: vertical;
-        line-height: 1.5;
-      }
+      input:focus, select:focus, textarea:focus { border-color: var(--adb-blue); }
+      textarea { resize: vertical; line-height: 1.5; }
       .mono {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 12.5px;
@@ -266,21 +272,17 @@ if (Astro.request.method === 'POST') {
         align-items: center;
         gap: 6px;
       }
-      .btn-primary {
-        background: var(--adb-blue);
-        color: #fff;
-      }
-      .btn-primary:hover {
-        background: #038cd0;
-      }
+      .btn:disabled { opacity: 0.55; cursor: wait; }
+      .btn-primary { background: var(--adb-blue); color: #fff; }
+      .btn-primary:hover:not(:disabled) { background: #038cd0; }
+      .btn-success { background: var(--success); color: #fff; }
+      .btn-success:hover:not(:disabled) { filter: brightness(1.1); }
       .btn-secondary {
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid var(--border-subtle);
         color: #fff;
       }
-      .btn-secondary:hover {
-        background: rgba(255, 255, 255, 0.14);
-      }
+      .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
 
       .file-label {
         display: inline-flex;
@@ -295,9 +297,7 @@ if (Astro.request.method === 'POST') {
         font-size: 12px;
         cursor: pointer;
       }
-      .file-label input {
-        display: none;
-      }
+      .file-label input { display: none; }
 
       .preview-box {
         background: var(--bg-input);
@@ -338,6 +338,8 @@ if (Astro.request.method === 'POST') {
         border-radius: 999px;
       }
 
+      .status-ok { color: #55d68a; font-size: 12px; }
+
       .toast {
         position: fixed;
         bottom: 22px;
@@ -355,18 +357,10 @@ if (Astro.request.method === 'POST') {
         transition: all 0.2s ease;
         z-index: 999;
       }
-      .toast.show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
       @media (max-width: 900px) {
-        .grid-2 {
-          grid-template-columns: 1fr;
-        }
-        .form-row {
-          grid-template-columns: 1fr;
-        }
+        .grid-2, .form-row { grid-template-columns: 1fr; }
       }
     </style>
   </head>
@@ -377,6 +371,7 @@ if (Astro.request.method === 'POST') {
           Portal AdB <span class="badge-admin">Admin</span>
         </div>
         <div style="display:flex; gap:10px; align-items:center;">
+          <a href="/lista-do-dia" class="btn btn-secondary" style="text-decoration:none; padding:8px 14px; font-size:12.5px;">Lista do Dia</a>
           <a href="/radar-adb" class="btn btn-secondary" style="text-decoration:none; padding:8px 14px; font-size:12.5px;">Ver Radar</a>
           <form method="POST">
             <button type="submit" class="btn-logout">Terminar sessão</button>
@@ -387,8 +382,8 @@ if (Astro.request.method === 'POST') {
 
     <main class="container">
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="tab-md">Editor / Gerador .md (Radar AdB)</button>
-        <button type="button" class="tab-btn" data-tab="tab-listas">Listas do Dia → Exportar .txt</button>
+        <button type="button" class="tab-btn active" data-tab="tab-md">Editor .md (GitHub Auto-Publish)</button>
+        <button type="button" class="tab-btn" data-tab="tab-listas">Listas do Dia (D1 → .txt / .zip)</button>
       </div>
 
       <!-- TAB 1: GERADOR / EDITOR DE ARTIGOS MD -->
@@ -396,11 +391,17 @@ if (Astro.request.method === 'POST') {
         <div class="grid-2">
           <div class="card">
             <div class="card-header">
-              <h2 class="card-title">Dados do Artigo</h2>
-              <label class="file-label">
-                Abrir .md existente
-                <input type="file" id="md-upload" accept=".md,.markdown,.txt" />
-              </label>
+              <div>
+                <h2 class="card-title">Dados do Artigo</h2>
+                <span class="status-ok" id="autosave-status">Rascunho guardado automaticamente neste browser</span>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <label class="file-label">
+                  Abrir .md
+                  <input type="file" id="md-upload" accept=".md,.markdown,.txt" />
+                </label>
+                <button type="button" class="btn-mini" id="btn-md-clear">Limpar</button>
+              </div>
             </div>
 
             <div class="form-row">
@@ -467,65 +468,100 @@ if (Astro.request.method === 'POST') {
             <pre class="preview-box mono" id="md-preview"></pre>
 
             <div class="actions">
+              <button type="button" class="btn btn-success" id="btn-md-publish">Publicar no GitHub</button>
               <button type="button" class="btn btn-primary" id="btn-md-download">Descarregar .md</button>
-              <button type="button" class="btn btn-secondary" id="btn-md-copy">Copiar código</button>
+              <button type="button" class="btn btn-secondary" id="btn-md-copy">Copiar</button>
             </div>
 
-            <p class="hint">
-              Depois de descarregares, coloca o ficheiro na pasta <strong>src/content/radar/</strong> e as imagens em <strong>public/static/images/artigos/</strong>.
+            <p class="hint" id="publish-hint">
+              Ao clicar em <strong>Publicar no GitHub</strong>, o ficheiro é gravado diretamente em <strong>src/content/radar/</strong> e a Cloudflare atualiza o site automaticamente.
             </p>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: LISTAS DO DIA -> EXPORTAR TXT -->
+      <!-- TAB 2: LISTAS DO DIA (D1 -> TXT / ZIP) -->
       <section id="tab-listas" class="tab-panel">
         <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">Entrada da Lista do Dia</h2>
-              <label class="file-label">
-                Carregar .txt / .csv
-                <input type="file" id="list-upload" accept=".txt,.csv" />
+          <div>
+            <!-- OPÇÕES GERAIS -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">1. Escolher 1 Dia (.txt)</h2>
+                <span class="stats-pill">D1: {minDate} → {maxDate}</span>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="list-single-date">Data</label>
+                  <input type="date" id="list-single-date" value={today} min={minDate} max={maxDate} />
+                </div>
+                <div class="field" style="justify-content:flex-end;">
+                  <button type="button" class="btn btn-primary" id="btn-fetch-day" style="width:100%; justify-content:center;">Carregar dia da BD</button>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="list-sort">Ordenar por</label>
+                  <select id="list-sort">
+                    <option value="carro">Nº de Carro (crescente)</option>
+                    <option value="linha">Nº de Linha (crescente)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="list-sep">Separador na saída</label>
+                  <select id="list-sep">
+                    <option value=" - ">Carro - Linha</option>
+                    <option value=" | ">Carro | Linha</option>
+                    <option value=";">CSV (;)</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="list-official" checked />
+                Apenas linhas oficiais (ignorar linhas internas como 546)
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="list-dedupe" checked />
+                Remover registos repetidos no mesmo dia
               </label>
             </div>
 
-            <div class="field">
-              <label for="list-input">Cola a lista de carros e linhas (um por linha)</label>
-              <textarea id="list-input" class="mono" rows="12" placeholder="Exemplos aceites:&#10;145 - 943&#10;208 43&#10;112;7&#10;99, 2"></textarea>
-            </div>
-
-            <div class="form-row">
-              <div class="field">
-                <label for="list-sort">Ordenar por</label>
-                <select id="list-sort">
-                  <option value="carro">Nº de Carro (crescente)</option>
-                  <option value="linha">Nº de Linha (crescente)</option>
-                </select>
+            <!-- INTERVALO DE DIAS -> ZIP -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">2. Intervalo de Dias (.zip)</h2>
               </div>
-              <div class="field">
-                <label for="list-sep">Separador na saída</label>
-                <select id="list-sep">
-                  <option value=" - ">Carro - Linha</option>
-                  <option value=" | ">Carro | Linha</option>
-                  <option value=";">CSV (;)</option>
-                </select>
-              </div>
-            </div>
 
-            <label class="checkbox-row">
-              <input type="checkbox" id="list-dedupe" checked />
-              Remover linhas repetidas automaticamente
-            </label>
+              <div class="form-row">
+                <div class="field">
+                  <label for="list-start-date">Data inicial</label>
+                  <input type="date" id="list-start-date" value={today} min={minDate} max={maxDate} />
+                </div>
+                <div class="field">
+                  <label for="list-end-date">Data final</label>
+                  <input type="date" id="list-end-date" value={today} min={minDate} max={maxDate} />
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-success" id="btn-download-zip" style="width:100%; justify-content:center;">
+                Descarregar .zip com 1 ficheiro .txt por dia
+              </button>
+              <p class="hint">
+                Usa a ordenação, o separador e o filtro de linhas oficiais definidos acima.
+              </p>
+            </div>
           </div>
 
           <div class="card">
             <div class="card-header">
-              <h2 class="card-title">Pré-visualização (.txt ordenado)</h2>
+              <h2 class="card-title">Pré-visualização do Dia</h2>
               <span class="stats-pill" id="list-count">0 registos</span>
             </div>
 
-            <pre class="preview-box mono" id="list-preview">Cola ou carrega uma lista à esquerda para gerar o ficheiro .txt ordenado...</pre>
+            <pre class="preview-box mono" id="list-preview">Escolhe uma data e clica em "Carregar dia da BD"...</pre>
 
             <div class="actions">
               <button type="button" class="btn btn-primary" id="btn-list-download">Descarregar .txt</button>
@@ -538,20 +574,21 @@ if (Astro.request.method === 'POST') {
 
     <div id="toast" class="toast"></div>
 
-    <script is:inline>
+    <script is:inline define:vars={{ today }}>
       (() => {
+        const DRAFT_KEY = 'adb_admin_md_draft_v1';
         const toastEl = document.getElementById('toast');
         let toastTimer;
+
         function showToast(msg) {
           if (!toastEl) return;
           toastEl.textContent = msg;
           toastEl.classList.add('show');
           clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+          toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
         }
 
-        function downloadTextFile(filename, content) {
-          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        function downloadBlob(filename, blob) {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -560,6 +597,10 @@ if (Astro.request.method === 'POST') {
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
+        }
+
+        function downloadTextFile(filename, content) {
+          downloadBlob(filename, new Blob([content], { type: 'text/plain;charset=utf-8' }));
         }
 
         // ── TABS ────────────────────────────────────────────────────────
@@ -573,7 +614,7 @@ if (Astro.request.method === 'POST') {
           });
         });
 
-        // ── TAB 1: EDITOR .MD ───────────────────────────────────────────
+        // ── TAB 1: EDITOR .MD + AUTOSAVE + GITHUB PUBLISH ───────────────
         const mdId = document.getElementById('md-id');
         const mdDate = document.getElementById('md-date');
         const mdTitle = document.getElementById('md-title');
@@ -585,13 +626,43 @@ if (Astro.request.method === 'POST') {
         const mdPreview = document.getElementById('md-preview');
         const mdFilename = document.getElementById('md-filename');
         const mdUpload = document.getElementById('md-upload');
+        const autosaveStatus = document.getElementById('autosave-status');
+        const publishBtn = document.getElementById('btn-md-publish');
+        const publishHint = document.getElementById('publish-hint');
 
-        // Data de hoje por defeito
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        mdDate.value = `${yyyy}-${mm}-${dd}`;
+        mdDate.value = today;
+
+        // Carregar rascunho guardado (localStorage)
+        try {
+          const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+          if (saved) {
+            if (saved.id) mdId.value = saved.id;
+            if (saved.date) mdDate.value = saved.date;
+            if (saved.title) mdTitle.value = saved.title;
+            if (saved.category) mdCategory.value = saved.category;
+            if (saved.author) mdAuthor.value = saved.author;
+            if (saved.cover) mdCover.value = saved.cover;
+            if (saved.excerpt) mdExcerpt.value = saved.excerpt;
+            if (saved.body) mdBody.value = saved.body;
+          }
+        } catch {}
+
+        function saveDraft() {
+          try {
+            localStorage.setItem(DRAFT_KEY, JSON.stringify({
+              id: mdId.value,
+              date: mdDate.value,
+              title: mdTitle.value,
+              category: mdCategory.value,
+              author: mdAuthor.value,
+              cover: mdCover.value,
+              excerpt: mdExcerpt.value,
+              body: mdBody.value,
+            }));
+            const now = new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            autosaveStatus.textContent = `Rascunho guardado às ${now}`;
+          } catch {}
+        }
 
         function escapeYaml(val) {
           return String(val || '').replace(/"/g, '\\"').trim();
@@ -612,7 +683,7 @@ if (Astro.request.method === 'POST') {
           const title = escapeYaml(mdTitle.value || 'Título do artigo');
           const category = escapeYaml(mdCategory.value || 'Rede');
           const author = escapeYaml(mdAuthor.value || 'Autocarros de Braga');
-          const date = mdDate.value || `${yyyy}-${mm}-${dd}`;
+          const date = mdDate.value || today;
           const cover = escapeYaml(mdCover.value || `/static/images/artigos/${id}.jpg`);
           const excerpt = escapeYaml(mdExcerpt.value);
           const body = (mdBody.value || '').trim();
@@ -628,13 +699,13 @@ if (Astro.request.method === 'POST') {
           ];
           if (excerpt) lines.push(`excerpt: "${excerpt}"`);
           lines.push('---', '', body || '');
-
           return lines.join('\n');
         }
 
         function updateMdPreview() {
           mdPreview.textContent = buildMarkdown();
           mdFilename.textContent = getMdFilename();
+          saveDraft();
         }
 
         [mdId, mdDate, mdTitle, mdCategory, mdAuthor, mdCover, mdExcerpt, mdBody].forEach((el) => {
@@ -642,7 +713,6 @@ if (Astro.request.method === 'POST') {
           el?.addEventListener('change', updateMdPreview);
         });
 
-        // Atualizar capa automaticamente se o user escrever o ID e a capa estiver vazia
         mdId.addEventListener('input', () => {
           if (!mdCover.value.trim() || mdCover.value.startsWith('/static/images/artigos/')) {
             const idVal = mdId.value.trim();
@@ -651,7 +721,21 @@ if (Astro.request.method === 'POST') {
           updateMdPreview();
         });
 
-        // Botões rápidos de inserção no corpo
+        document.getElementById('btn-md-clear').addEventListener('click', () => {
+          if (!confirm('Limpar o rascunho atual?')) return;
+          mdId.value = '';
+          mdDate.value = today;
+          mdTitle.value = '';
+          mdCategory.value = 'Rede';
+          mdAuthor.value = 'Autocarros de Braga';
+          mdCover.value = '';
+          mdExcerpt.value = '';
+          mdBody.value = '';
+          localStorage.removeItem(DRAFT_KEY);
+          updateMdPreview();
+          showToast('Rascunho limpo.');
+        });
+
         const snippets = {
           h2: '\n\n## Subtítulo da secção\n\n',
           img: '\n\n<figure class="article-figure">\n  <img src="/static/images/artigos/NOME-DA-FOTO.jpg" alt="Descrição da foto" />\n  <figcaption>Legenda da fotografia (Foto: Autocarros de Braga)</figcaption>\n</figure>\n\n',
@@ -670,7 +754,6 @@ if (Astro.request.method === 'POST') {
           });
         });
 
-        // Abrir ficheiro .md existente
         mdUpload.addEventListener('change', async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -694,18 +777,13 @@ if (Astro.request.method === 'POST') {
             showToast('Artigo carregado!');
           } else {
             mdBody.value = content.trim();
-            showToast('Texto carregado no corpo.');
           }
           updateMdPreview();
         });
 
         document.getElementById('btn-md-copy').addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(buildMarkdown());
-            showToast('Markdown copiado!');
-          } catch {
-            showToast('Erro ao copiar.');
-          }
+          await navigator.clipboard.writeText(buildMarkdown());
+          showToast('Markdown copiado!');
         });
 
         document.getElementById('btn-md-download').addEventListener('click', () => {
@@ -713,40 +791,67 @@ if (Astro.request.method === 'POST') {
           showToast('Ficheiro .md descarregado!');
         });
 
+        publishBtn.addEventListener('click', async () => {
+          const filename = getMdFilename();
+          const content = buildMarkdown();
+          if (!mdTitle.value.trim()) {
+            showToast('Escreve um título antes de publicar.');
+            return;
+          }
+          publishBtn.disabled = true;
+          publishBtn.textContent = 'A publicar...';
+          try {
+            const res = await fetch('/api/admin/publish-article', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ filename, content }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao publicar');
+            showToast(data.updated ? 'Artigo atualizado no GitHub!' : 'Artigo publicado no GitHub!');
+            publishHint.innerHTML = data.url
+              ? `Publicado com sucesso: <a href="${data.url}" target="_blank" style="color:#5ec0f5;">${data.path}</a>. A Cloudflare está a atualizar o site.`
+              : `Publicado em <strong>${data.path}</strong>.`;
+          } catch (err) {
+            showToast('Erro: ' + err.message);
+          } finally {
+            publishBtn.disabled = false;
+            publishBtn.textContent = 'Publicar no GitHub';
+          }
+        });
+
         updateMdPreview();
 
-        // ── TAB 2: LISTAS DO DIA -> TXT ─────────────────────────────────
-        const listInput = document.getElementById('list-input');
+        // ── TAB 2: LISTAS DO DIA (D1 -> TXT / ZIP) ──────────────────────
+        const singleDateEl = document.getElementById('list-single-date');
+        const startDateEl = document.getElementById('list-start-date');
+        const endDateEl = document.getElementById('list-end-date');
         const listSort = document.getElementById('list-sort');
         const listSep = document.getElementById('list-sep');
+        const listOfficial = document.getElementById('list-official');
         const listDedupe = document.getElementById('list-dedupe');
         const listPreview = document.getElementById('list-preview');
         const listCount = document.getElementById('list-count');
-        const listUpload = document.getElementById('list-upload');
+        const btnFetchDay = document.getElementById('btn-fetch-day');
+        const btnDownloadZip = document.getElementById('btn-download-zip');
+
+        let currentDayItems = [];
 
         function naturalCompare(a, b) {
           return String(a).localeCompare(String(b), 'pt', { numeric: true, sensitivity: 'base' });
         }
 
-        function buildSortedList() {
-          const rawLines = (listInput.value || '')
-            .split(/\r?\n/)
-            .map((l) => l.trim())
-            .filter(Boolean);
-
+        function formatItems(rawItems) {
           const items = [];
           const seen = new Set();
 
-          for (const line of rawLines) {
-            const parts = line.split(/\s*[-–—|;,:]\s*|\s+/).filter(Boolean);
-            const carro = parts[0] || '';
-            const linha = parts.slice(1).join(' ') || '';
+          for (const it of rawItems || []) {
+            const carro = String(it.carro || '').trim();
+            const linha = String(it.linha || '').trim();
             if (!carro) continue;
-
             const key = `${carro}|${linha}`.toLowerCase();
             if (listDedupe.checked && seen.has(key)) continue;
             seen.add(key);
-
             items.push({ carro, linha });
           }
 
@@ -761,46 +866,101 @@ if (Astro.request.method === 'POST') {
           });
 
           const sep = listSep.value;
-          const output = items.map((it) => (it.linha ? `${it.carro}${sep}${it.linha}` : it.carro)).join('\n');
+          const output = items.map((it) => `${it.carro}${sep}${it.linha}`).join('\n');
           return { count: items.length, output };
         }
 
-        function updateListPreview() {
-          const { count, output } = buildSortedList();
+        function renderCurrentDay() {
+          const { count, output } = formatItems(currentDayItems);
           listCount.textContent = `${count} ${count === 1 ? 'registo' : 'registos'}`;
-          listPreview.textContent = output || 'Cola ou carrega uma lista à esquerda para gerar o ficheiro .txt ordenado...';
+          listPreview.textContent = output || 'Sem registos para esta data.';
         }
 
-        [listInput, listSort, listSep, listDedupe].forEach((el) => {
-          el?.addEventListener('input', updateListPreview);
-          el?.addEventListener('change', updateListPreview);
+        [listSort, listSep, listDedupe].forEach((el) => {
+          el?.addEventListener('change', renderCurrentDay);
         });
 
-        listUpload.addEventListener('change', async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          listInput.value = await file.text();
-          updateListPreview();
-          showToast('Lista carregada!');
+        async function loadSingleDay() {
+          const d = singleDateEl.value;
+          if (!d) return;
+          btnFetchDay.disabled = true;
+          btnFetchDay.textContent = 'A carregar...';
+          try {
+            const off = listOfficial.checked ? '1' : '0';
+            const res = await fetch(`/api/admin/listas?date=${encodeURIComponent(d)}&official=${off}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao carregar dia');
+            currentDayItems = data.days?.[d] || [];
+            renderCurrentDay();
+            showToast(`${d}: ${currentDayItems.length} registos carregados.`);
+          } catch (err) {
+            showToast('Erro: ' + err.message);
+          } finally {
+            btnFetchDay.disabled = false;
+            btnFetchDay.textContent = 'Carregar dia da BD';
+          }
+        }
+
+        btnFetchDay.addEventListener('click', loadSingleDay);
+        listOfficial.addEventListener('change', () => {
+          if (currentDayItems.length > 0) loadSingleDay();
         });
 
         document.getElementById('btn-list-copy').addEventListener('click', async () => {
-          const { output, count } = buildSortedList();
+          const { output, count } = formatItems(currentDayItems);
           if (!count) return showToast('A lista está vazia.');
-          try {
-            await navigator.clipboard.writeText(output);
-            showToast('Lista copiada!');
-          } catch {
-            showToast('Erro ao copiar.');
-          }
+          await navigator.clipboard.writeText(output);
+          showToast('Lista copiada!');
         });
 
         document.getElementById('btn-list-download').addEventListener('click', () => {
-          const { output, count } = buildSortedList();
+          const { output, count } = formatItems(currentDayItems);
           if (!count) return showToast('A lista está vazia.');
-          const fname = `lista-adb-${yyyy}-${mm}-${dd}.txt`;
+          const fname = `lista-adb-${singleDateEl.value || today}.txt`;
           downloadTextFile(fname, output + '\n');
           showToast(`Descarregado: ${fname}`);
+        });
+
+        btnDownloadZip.addEventListener('click', async () => {
+          const start = startDateEl.value;
+          const end = endDateEl.value;
+          if (!start || !end) return showToast('Seleciona a data inicial e final.');
+          if (start > end) return showToast('A data inicial tem de ser anterior à final.');
+          if (typeof JSZip === 'undefined') return showToast('Biblioteca JSZip ainda a carregar...');
+
+          btnDownloadZip.disabled = true;
+          btnDownloadZip.textContent = 'A gerar ZIP...';
+          try {
+            const off = listOfficial.checked ? '1' : '0';
+            const res = await fetch(`/api/admin/listas?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&official=${off}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao obter dados');
+
+            const days = data.days || {};
+            const dateKeys = Object.keys(days).sort();
+            if (dateKeys.length === 0) {
+              showToast('Sem registos nesse intervalo de datas.');
+              return;
+            }
+
+            const zip = new JSZip();
+            for (const dateKey of dateKeys) {
+              const { output, count } = formatItems(days[dateKey]);
+              if (count > 0) {
+                zip.file(`lista-adb-${dateKey}.txt`, output + '\n');
+              }
+            }
+
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const zipName = `listas-adb-${start}-a-${end}.zip`;
+            downloadBlob(zipName, blob);
+            showToast(`ZIP gerado com ${dateKeys.length} dias!`);
+          } catch (err) {
+            showToast('Erro: ' + err.message);
+          } finally {
+            btnDownloadZip.disabled = false;
+            btnDownloadZip.textContent = 'Descarregar .zip com 1 ficheiro .txt por dia';
+          }
         });
       })();
     </script>
