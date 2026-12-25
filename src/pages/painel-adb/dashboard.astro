@@ -225,6 +225,7 @@ if (runtimeEnv?.DB) {
       }
       input[type="text"],
       input[type="date"],
+      input[type="search"],
       select,
       textarea {
         width: 100%;
@@ -294,6 +295,12 @@ if (runtimeEnv?.DB) {
         color: #fff;
       }
       .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+      .btn-danger {
+        background: rgba(214, 40, 40, 0.2);
+        border: 1px solid rgba(214, 40, 40, 0.5);
+        color: #ff9c9c;
+      }
+      .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
 
       .file-label {
         display: inline-flex;
@@ -351,6 +358,45 @@ if (runtimeEnv?.DB) {
       }
 
       .status-ok { color: #55d68a; font-size: 12px; }
+      .status-err { color: #ff8e8e; font-size: 12px; }
+
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        background: var(--bg-input);
+        max-height: 460px;
+      }
+      .csv-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .csv-table th,
+      .csv-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+        vertical-align: top;
+      }
+      .csv-table th {
+        position: sticky;
+        top: 0;
+        background: var(--bg-surface);
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        text-transform: uppercase;
+      }
+      .csv-table tr:hover td { background: rgba(2, 124, 183, 0.08); }
+
+      .edit-panel {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 10px;
+        border: 1px solid var(--adb-blue-border);
+        background: var(--bg-input);
+      }
 
       .toast {
         position: fixed;
@@ -580,7 +626,7 @@ if (runtimeEnv?.DB) {
 
             <div class="actions">
               <button type="button" class="btn btn-primary" id="btn-list-download">Descarregar .txt</button>
-              <button type="button" class="btn btn-secondary" id="btn-list-copy">Copiar lista</button>
+              <button type="button" class="btn-secondary btn" id="btn-list-copy">Copiar lista</button>
             </div>
           </div>
         </div>
@@ -681,7 +727,7 @@ if (runtimeEnv?.DB) {
                 <h2 class="card-title">Upload de Foto (Arquivo)</h2>
               </div>
               <p class="hint" style="margin-top:0; margin-bottom:12px;">
-                Envia a imagem diretamente para <strong>public/static/images/arquivo/</strong>. Se o campo <strong>Ref</strong> estiver preenchido, o ficheiro é gravado com esse número (ex.: <code>11000003.jpg</code>).
+                Envia a imagem diretamente para <strong>public/static/images/fotos/</strong>. Se o campo <strong>Ref</strong> estiver preenchido, o ficheiro é gravado com esse número (ex.: <code>11000003.jpg</code>).
               </p>
               <label class="file-label" style="width:100%; justify-content:center; padding:12px;">
                 Escolher fotografia e enviar para o GitHub
@@ -701,10 +747,47 @@ if (runtimeEnv?.DB) {
                 <button type="button" class="btn btn-primary" id="btn-arq-copy">Copiar linha CSV</button>
               </div>
               <p class="hint" id="arq-save-hint">
-                Grava automaticamente no fim de <strong>src/data/Fotografias AdB.csv</strong>.
+                Grava automaticamente no fim de <strong>public/static/images/fotos/Fotografias AdB.csv</strong>.
               </p>
             </div>
           </div>
+        </div>
+
+        <!-- GESTÃO / EDIÇÃO / REMOÇÃO DIRETA DO CSV -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Editar / Apagar Registos Existentes</h2>
+              <span class="hint" id="arq-manage-status" style="margin-top:2px;">Clica em Carregar registos para ler o CSV do GitHub.</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input type="search" id="arq-filter" placeholder="Filtrar Ref, linha, matrícula..." style="width:230px;" />
+              <button type="button" class="btn btn-primary" id="btn-arq-load-rows">Carregar registos</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="csv-table">
+              <thead>
+                <tr id="arq-table-head"></tr>
+              </thead>
+              <tbody id="arq-table-body">
+                <tr><td colspan="7" style="text-align:center; color:var(--text-dim);">Sem dados carregados.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <form id="arq-edit-form" class="edit-panel" style="display:none;">
+            <div class="card-header" style="margin-bottom:12px;">
+              <h3 class="card-title">A editar registo <span id="arq-edit-ref-label" class="mono"></span></h3>
+              <button type="button" class="btn-mini" id="btn-arq-edit-cancel">Fechar</button>
+            </div>
+            <div id="arq-edit-fields" class="form-row"></div>
+            <div class="actions">
+              <button type="submit" class="btn btn-success" id="btn-arq-edit-save">Guardar alteração no GitHub</button>
+              <button type="button" class="btn btn-secondary" id="btn-arq-edit-cancel-2">Cancelar</button>
+            </div>
+          </form>
         </div>
       </section>
     </main>
@@ -738,6 +821,14 @@ if (runtimeEnv?.DB) {
 
         function downloadTextFile(filename, content) {
           downloadBlob(filename, new Blob([content], { type: 'text/plain;charset=utf-8' }));
+        }
+
+        function escapeHtml(val) {
+          return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
         }
 
         // ── TABS ────────────────────────────────────────────────────────
@@ -1164,8 +1255,13 @@ if (runtimeEnv?.DB) {
         const btnArqSaveGh = document.getElementById('btn-arq-save-gh');
         const arqSaveHint = document.getElementById('arq-save-hint');
 
+        function escapeCsvCell(val) {
+          const s = String(val ?? '').replace(/\r?\n/g, ' ').trim();
+          return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        }
+
         function buildArqCsv() {
-          return arqEls.map((el) => String(el?.value || '').replace(/;/g, ',').trim()).join(';');
+          return arqEls.map((el) => escapeCsvCell(el?.value || '')).join(';');
         }
 
         function updateArqPreview() {
@@ -1222,6 +1318,7 @@ if (runtimeEnv?.DB) {
             arqSaveHint.innerHTML = data.url
               ? `Guardado com sucesso! <a href="${data.url}" target="_blank" style="color:#5ec0f5;">Consultar CSV no GitHub</a>`
               : `Guardado em <strong>${data.path}</strong>.`;
+            await loadCsvRows(true);
           } catch (err) {
             showToast('Erro: ' + err.message);
           } finally {
@@ -1240,8 +1337,8 @@ if (runtimeEnv?.DB) {
 
           showToast(`A enviar ${targetName}...`);
           try {
-            const data = await uploadImageToGitHub(file, 'arquivo', targetName);
-            arquivoUploadResult.innerHTML = `<span class="status-ok">Enviado com sucesso:</span> <code>${data.publicPath}</code>`;
+            const data = await uploadImageToGitHub(file, 'fotos', targetName);
+            arquivoUploadResult.innerHTML = `<span class="status-ok">Enviado com sucesso:</span> <code>${escapeHtml(data.publicPath)}</code>`;
             showToast('Foto enviada para o Arquivo!');
           } catch (err) {
             arquivoUploadResult.textContent = 'Erro: ' + err.message;
@@ -1252,6 +1349,184 @@ if (runtimeEnv?.DB) {
         });
 
         updateArqPreview();
+
+        // ── TAB 3: EDITAR / APAGAR CSV (/api/admin/arquivo-csv) ─────────
+        const CSV_COLS = [
+          'Ref', 'Data', 'Autor', 'Linha', 'Matrícula', 'Veículo', 'Estado',
+          'Modelo', 'Bandeira', 'Local', 'Observações', 'Paragens visíveis',
+          'Publicação FB', 'Publicação site',
+        ];
+        const VISIBLE_COLS = ['Ref', 'Data', 'Linha', 'Matrícula', 'Estado', 'Modelo'];
+
+        let csvHeaders = [...CSV_COLS];
+        let csvRows = [];
+        let csvSha = '';
+        let editingRef = null;
+
+        const manageStatus = document.getElementById('arq-manage-status');
+        const filterInput = document.getElementById('arq-filter');
+        const loadRowsBtn = document.getElementById('btn-arq-load-rows');
+        const tableHead = document.getElementById('arq-table-head');
+        const tableBody = document.getElementById('arq-table-body');
+        const editForm = document.getElementById('arq-edit-form');
+        const editRefLabel = document.getElementById('arq-edit-ref-label');
+        const editFields = document.getElementById('arq-edit-fields');
+
+        function renderCsvTable() {
+          const q = (filterInput?.value || '').trim().toLowerCase();
+          if (tableHead) {
+            tableHead.innerHTML =
+              VISIBLE_COLS.map((c) => `<th>${escapeHtml(c)}</th>`).join('') +
+              '<th style="text-align:right;">Ações</th>';
+          }
+
+          const filtered = q
+            ? csvRows.filter((r) => csvHeaders.some((c) => String(r[c] || '').toLowerCase().includes(q)))
+            : csvRows;
+
+          if (!tableBody) return;
+          if (filtered.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-dim);">Nenhum registo encontrado.</td></tr>';
+            return;
+          }
+
+          tableBody.innerHTML = filtered
+            .map((row) => {
+              const ref = String(row['Ref'] || '');
+              const cells = VISIBLE_COLS.map((c) => `<td>${escapeHtml(row[c] ?? '')}</td>`).join('');
+              return `
+                <tr>
+                  ${cells}
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button type="button" class="btn-mini" data-csv-edit="${encodeURIComponent(ref)}">Editar</button>
+                    <button type="button" class="btn btn-danger" style="padding:5px 10px; font-size:11.5px;" data-csv-del="${encodeURIComponent(ref)}">Apagar</button>
+                  </td>
+                </tr>`;
+            })
+            .join('');
+        }
+
+        async function loadCsvRows(silent = false) {
+          if (!loadRowsBtn) return;
+          loadRowsBtn.disabled = true;
+          loadRowsBtn.textContent = 'A carregar...';
+          if (manageStatus) {
+            manageStatus.textContent = 'A ler CSV do GitHub...';
+            manageStatus.className = 'hint';
+          }
+          try {
+            const res = await fetch('/api/admin/arquivo-csv', { cache: 'no-store' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao carregar CSV');
+            csvHeaders = Array.isArray(data.headers) && data.headers.length ? data.headers : [...CSV_COLS];
+            csvRows = Array.isArray(data.rows) ? data.rows : [];
+            csvSha = data.sha || '';
+            renderCsvTable();
+            if (manageStatus) {
+              manageStatus.textContent = `${csvRows.length} registos carregados.`;
+              manageStatus.className = 'status-ok';
+            }
+            if (!silent) showToast('CSV carregado!');
+          } catch (err) {
+            if (manageStatus) {
+              manageStatus.textContent = err.message;
+              manageStatus.className = 'status-err';
+            }
+            if (!silent) showToast('Erro: ' + err.message);
+          } finally {
+            loadRowsBtn.disabled = false;
+            loadRowsBtn.textContent = 'Carregar registos';
+          }
+        }
+
+        function openCsvEdit(ref) {
+          const row = csvRows.find((r) => String(r['Ref'] || '') === ref);
+          if (!row || !editForm || !editFields || !editRefLabel) return;
+          editingRef = ref;
+          editRefLabel.textContent = ref;
+          editFields.innerHTML = csvHeaders
+            .map((col) => {
+              const isRef = col === 'Ref';
+              return `
+                <div class="field">
+                  <label>${escapeHtml(col)}</label>
+                  <input type="text" name="${escapeHtml(col)}" value="${escapeHtml(row[col] ?? '')}" ${isRef ? 'readonly style="opacity:.65;"' : ''} />
+                </div>`;
+            })
+            .join('');
+          editForm.style.display = 'block';
+          editForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeCsvEdit() {
+          editingRef = null;
+          if (editForm) editForm.style.display = 'none';
+        }
+
+        editForm?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!editingRef) return;
+          const fd = new FormData(editForm);
+          const rowLine = csvHeaders.map((col) => escapeCsvCell(fd.get(col))).join(';');
+          const saveBtn = document.getElementById('btn-arq-edit-save');
+          if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'A guardar...';
+          }
+          try {
+            const res = await fetch('/api/admin/arquivo-csv', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ref: editingRef, row: rowLine, expectedSha: csvSha }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro ao atualizar CSV');
+            closeCsvEdit();
+            showToast(`Registo ${editingRef} atualizado!`);
+            await loadCsvRows(true);
+          } catch (err) {
+            showToast('Erro: ' + err.message);
+          } finally {
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = 'Guardar alteração no GitHub';
+            }
+          }
+        });
+
+        tableBody?.addEventListener('click', async (e) => {
+          const btn = e.target instanceof Element ? e.target.closest('button') : null;
+          if (!btn) return;
+          const editRef = btn.getAttribute('data-csv-edit');
+          const delRef = btn.getAttribute('data-csv-del');
+          if (editRef) {
+            openCsvEdit(decodeURIComponent(editRef));
+            return;
+          }
+          if (delRef) {
+            const ref = decodeURIComponent(delRef);
+            if (!confirm(`Remover o registo ${ref} do CSV no GitHub?`)) return;
+            try {
+              const res = await fetch('/api/admin/arquivo-csv', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ref, expectedSha: csvSha }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || 'Erro ao remover registo');
+              if (editingRef === ref) closeCsvEdit();
+              showToast(`Registo ${ref} removido!`);
+              await loadCsvRows(true);
+            } catch (err) {
+              showToast('Erro: ' + err.message);
+            }
+          }
+        });
+
+        loadRowsBtn?.addEventListener('click', () => loadCsvRows(false));
+        filterInput?.addEventListener('input', renderCsvTable);
+        document.getElementById('btn-arq-edit-cancel')?.addEventListener('click', closeCsvEdit);
+        document.getElementById('btn-arq-edit-cancel-2')?.addEventListener('click', closeCsvEdit);
       })();
     </script>
   </body>
