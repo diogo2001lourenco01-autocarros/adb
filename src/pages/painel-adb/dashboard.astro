@@ -23,15 +23,786 @@ if (Astro.request.method === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Painel Admin — AdB</title>
-  </head>
-  <body style="background:#0d1924; color:#fff; font-family:Helvetica, Arial, sans-serif; padding:40px; margin:0;">
-    <h1>Painel de Administração</h1>
-    <p>Só quem tem sessão iniciada consegue ver esta página.</p>
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
 
-    <form method="POST" style="margin-top:24px;">
-      <button type="submit" style="padding:10px 18px; border:none; border-radius:8px; background:#d62828; color:#fff; font-weight:bold; cursor:pointer;">
-        Terminar sessão
-      </button>
-    </form>
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-input: #0a141d;
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(2, 124, 183, 0.45);
+        --adb-blue-light: #5ec0f5;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.72);
+        --text-dim: rgba(255, 255, 255, 0.45);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+        --danger: #d62828;
+        --success: #1f9d3a;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        padding-bottom: 48px;
+      }
+
+      .topbar {
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 16px 24px;
+      }
+      .topbar-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .brand-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .badge-admin {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        padding: 4px 8px;
+        border-radius: 5px;
+        background: var(--adb-blue);
+      }
+      .btn-logout {
+        padding: 8px 14px;
+        border: 1px solid rgba(214, 40, 40, 0.45);
+        border-radius: 8px;
+        background: rgba(214, 40, 40, 0.16);
+        color: #ff8e8e;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .btn-logout:hover {
+        background: var(--danger);
+        color: #fff;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 24px auto 0;
+        padding: 0 24px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
+      }
+      .tab-btn {
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13.5px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .tab-btn:hover {
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+      .tab-btn.active {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue);
+        color: #fff;
+      }
+
+      .tab-panel {
+        display: none;
+      }
+      .tab-panel.active {
+        display: block;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      }
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .card-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        color: var(--adb-blue-light);
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .field label {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      input[type="text"],
+      input[type="date"],
+      select,
+      textarea {
+        width: 100%;
+        background: var(--bg-input);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        padding: 10px 12px;
+        outline: none;
+      }
+      input:focus, select:focus, textarea:focus {
+        border-color: var(--adb-blue);
+      }
+      textarea {
+        resize: vertical;
+        line-height: 1.5;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .btn-mini {
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11.5px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .btn-mini:hover {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
+        color: #fff;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .btn {
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: none;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn-primary {
+        background: var(--adb-blue);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #038cd0;
+      }
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--border-subtle);
+        color: #fff;
+      }
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .file-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 7px;
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .file-label input {
+        display: none;
+      }
+
+      .preview-box {
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 14px;
+        min-height: 360px;
+        max-height: 540px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: #d8ecff;
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: 8px;
+        line-height: 1.4;
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 8px 0 4px;
+        cursor: pointer;
+      }
+
+      .stats-pill {
+        font-size: 12px;
+        color: var(--adb-blue-light);
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: var(--bg-surface);
+        border: 1px solid var(--adb-blue-border);
+        color: #fff;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.2s ease;
+        z-index: 999;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 900px) {
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+        .form-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-title">
+          Portal AdB <span class="badge-admin">Admin</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <a href="/radar-adb" class="btn btn-secondary" style="text-decoration:none; padding:8px 14px; font-size:12.5px;">Ver Radar</a>
+          <form method="POST">
+            <button type="submit" class="btn-logout">Terminar sessão</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="tab-md">Editor / Gerador .md (Radar AdB)</button>
+        <button type="button" class="tab-btn" data-tab="tab-listas">Listas do Dia → Exportar .txt</button>
+      </div>
+
+      <!-- TAB 1: GERADOR / EDITOR DE ARTIGOS MD -->
+      <section id="tab-md" class="tab-panel active">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Dados do Artigo</h2>
+              <label class="file-label">
+                Abrir .md existente
+                <input type="file" id="md-upload" accept=".md,.markdown,.txt" />
+              </label>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="md-id">ID do artigo</label>
+                <input type="text" id="md-id" placeholder="2027-ART-004" />
+              </div>
+              <div class="field">
+                <label for="md-date">Data</label>
+                <input type="date" id="md-date" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="md-title">Título</label>
+              <input type="text" id="md-title" placeholder="Ex.: Novas alterações nas linhas noturnas" />
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="md-category">Categoria</label>
+                <select id="md-category">
+                  <option value="Rede">Rede</option>
+                  <option value="Frota">Frota</option>
+                  <option value="História">História</option>
+                  <option value="Novidades">Novidades</option>
+                  <option value="Institucional">Institucional</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="md-author">Autor</label>
+                <input type="text" id="md-author" value="Autocarros de Braga" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="md-cover">Caminho da Capa</label>
+              <input type="text" id="md-cover" placeholder="/static/images/artigos/2027-ART-004.jpg" />
+            </div>
+
+            <div class="field">
+              <label for="md-excerpt">Resumo (excerpt)</label>
+              <textarea id="md-excerpt" rows="2" placeholder="Breve resumo que aparece no cartão do artigo e nas redes sociais..."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="md-body">Corpo do Artigo (Markdown / HTML)</label>
+              <div class="toolbar">
+                <button type="button" class="btn-mini" data-insert="h2">+ Subtítulo</button>
+                <button type="button" class="btn-mini" data-insert="img">+ Imagem c/ legenda</button>
+                <button type="button" class="btn-mini" data-insert="callout">+ Destaque</button>
+                <button type="button" class="btn-mini" data-insert="quote">+ Citação</button>
+              </div>
+              <textarea id="md-body" rows="10" placeholder="Escreve aqui o texto do artigo..."></textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Ficheiro .md Final</h2>
+              <span class="stats-pill" id="md-filename">artigo.md</span>
+            </div>
+
+            <pre class="preview-box mono" id="md-preview"></pre>
+
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="btn-md-download">Descarregar .md</button>
+              <button type="button" class="btn btn-secondary" id="btn-md-copy">Copiar código</button>
+            </div>
+
+            <p class="hint">
+              Depois de descarregares, coloca o ficheiro na pasta <strong>src/content/radar/</strong> e as imagens em <strong>public/static/images/artigos/</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LISTAS DO DIA -> EXPORTAR TXT -->
+      <section id="tab-listas" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Entrada da Lista do Dia</h2>
+              <label class="file-label">
+                Carregar .txt / .csv
+                <input type="file" id="list-upload" accept=".txt,.csv" />
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="list-input">Cola a lista de carros e linhas (um por linha)</label>
+              <textarea id="list-input" class="mono" rows="12" placeholder="Exemplos aceites:&#10;145 - 943&#10;208 43&#10;112;7&#10;99, 2"></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="list-sort">Ordenar por</label>
+                <select id="list-sort">
+                  <option value="carro">Nº de Carro (crescente)</option>
+                  <option value="linha">Nº de Linha (crescente)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="list-sep">Separador na saída</label>
+                <select id="list-sep">
+                  <option value=" - ">Carro - Linha</option>
+                  <option value=" | ">Carro | Linha</option>
+                  <option value=";">CSV (;)</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="list-dedupe" checked />
+              Remover linhas repetidas automaticamente
+            </label>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Pré-visualização (.txt ordenado)</h2>
+              <span class="stats-pill" id="list-count">0 registos</span>
+            </div>
+
+            <pre class="preview-box mono" id="list-preview">Cola ou carrega uma lista à esquerda para gerar o ficheiro .txt ordenado...</pre>
+
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="btn-list-download">Descarregar .txt</button>
+              <button type="button" class="btn btn-secondary" id="btn-list-copy">Copiar lista</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script is:inline>
+      (() => {
+        const toastEl = document.getElementById('toast');
+        let toastTimer;
+        function showToast(msg) {
+          if (!toastEl) return;
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        }
+
+        function downloadTextFile(filename, content) {
+          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        }
+
+        // ── TABS ────────────────────────────────────────────────────────
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+        tabBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-tab');
+            tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+            tabPanels.forEach((p) => p.classList.toggle('active', p.id === target));
+          });
+        });
+
+        // ── TAB 1: EDITOR .MD ───────────────────────────────────────────
+        const mdId = document.getElementById('md-id');
+        const mdDate = document.getElementById('md-date');
+        const mdTitle = document.getElementById('md-title');
+        const mdCategory = document.getElementById('md-category');
+        const mdAuthor = document.getElementById('md-author');
+        const mdCover = document.getElementById('md-cover');
+        const mdExcerpt = document.getElementById('md-excerpt');
+        const mdBody = document.getElementById('md-body');
+        const mdPreview = document.getElementById('md-preview');
+        const mdFilename = document.getElementById('md-filename');
+        const mdUpload = document.getElementById('md-upload');
+
+        // Data de hoje por defeito
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        mdDate.value = `${yyyy}-${mm}-${dd}`;
+
+        function escapeYaml(val) {
+          return String(val || '').replace(/"/g, '\\"').trim();
+        }
+
+        function getMdFilename() {
+          const raw = (mdId.value || mdTitle.value || 'novo-artigo')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+          return `${raw || 'novo-artigo'}.md`;
+        }
+
+        function buildMarkdown() {
+          const id = (mdId.value || '2027-ART-000').trim();
+          const title = escapeYaml(mdTitle.value || 'Título do artigo');
+          const category = escapeYaml(mdCategory.value || 'Rede');
+          const author = escapeYaml(mdAuthor.value || 'Autocarros de Braga');
+          const date = mdDate.value || `${yyyy}-${mm}-${dd}`;
+          const cover = escapeYaml(mdCover.value || `/static/images/artigos/${id}.jpg`);
+          const excerpt = escapeYaml(mdExcerpt.value);
+          const body = (mdBody.value || '').trim();
+
+          const lines = [
+            '---',
+            `id: "${escapeYaml(id)}"`,
+            `title: "${title}"`,
+            `category: "${category}"`,
+            `author: "${author}"`,
+            `date: ${date}`,
+            `cover: "${cover}"`,
+          ];
+          if (excerpt) lines.push(`excerpt: "${excerpt}"`);
+          lines.push('---', '', body || '');
+
+          return lines.join('\n');
+        }
+
+        function updateMdPreview() {
+          mdPreview.textContent = buildMarkdown();
+          mdFilename.textContent = getMdFilename();
+        }
+
+        [mdId, mdDate, mdTitle, mdCategory, mdAuthor, mdCover, mdExcerpt, mdBody].forEach((el) => {
+          el?.addEventListener('input', updateMdPreview);
+          el?.addEventListener('change', updateMdPreview);
+        });
+
+        // Atualizar capa automaticamente se o user escrever o ID e a capa estiver vazia
+        mdId.addEventListener('input', () => {
+          if (!mdCover.value.trim() || mdCover.value.startsWith('/static/images/artigos/')) {
+            const idVal = mdId.value.trim();
+            if (idVal) mdCover.value = `/static/images/artigos/${idVal}.jpg`;
+          }
+          updateMdPreview();
+        });
+
+        // Botões rápidos de inserção no corpo
+        const snippets = {
+          h2: '\n\n## Subtítulo da secção\n\n',
+          img: '\n\n<figure class="article-figure">\n  <img src="/static/images/artigos/NOME-DA-FOTO.jpg" alt="Descrição da foto" />\n  <figcaption>Legenda da fotografia (Foto: Autocarros de Braga)</figcaption>\n</figure>\n\n',
+          callout: '\n\n<div class="article-callout">\n  <p><strong>Nota:</strong> Texto em destaque aqui.</p>\n</div>\n\n',
+          quote: '\n\n> Citação ou destaque curto aqui.\n\n',
+        };
+        document.querySelectorAll('[data-insert]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-insert');
+            const text = snippets[key] || '';
+            const start = mdBody.selectionStart ?? mdBody.value.length;
+            const end = mdBody.selectionEnd ?? mdBody.value.length;
+            mdBody.value = mdBody.value.slice(0, start) + text + mdBody.value.slice(end);
+            mdBody.focus();
+            updateMdPreview();
+          });
+        });
+
+        // Abrir ficheiro .md existente
+        mdUpload.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const content = await file.text();
+          const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+          if (match) {
+            const fm = match[1];
+            const body = match[2];
+            const getField = (name) => {
+              const m = fm.match(new RegExp(`^${name}:\\s*(.*)$`, 'm'));
+              return m ? m[1].trim().replace(/^["']|["']$/g, '') : '';
+            };
+            if (getField('id')) mdId.value = getField('id');
+            if (getField('title')) mdTitle.value = getField('title');
+            if (getField('category')) mdCategory.value = getField('category');
+            if (getField('author')) mdAuthor.value = getField('author');
+            if (getField('date')) mdDate.value = getField('date').slice(0, 10);
+            if (getField('cover')) mdCover.value = getField('cover');
+            if (getField('excerpt')) mdExcerpt.value = getField('excerpt');
+            mdBody.value = body.trim();
+            showToast('Artigo carregado!');
+          } else {
+            mdBody.value = content.trim();
+            showToast('Texto carregado no corpo.');
+          }
+          updateMdPreview();
+        });
+
+        document.getElementById('btn-md-copy').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(buildMarkdown());
+            showToast('Markdown copiado!');
+          } catch {
+            showToast('Erro ao copiar.');
+          }
+        });
+
+        document.getElementById('btn-md-download').addEventListener('click', () => {
+          downloadTextFile(getMdFilename(), buildMarkdown());
+          showToast('Ficheiro .md descarregado!');
+        });
+
+        updateMdPreview();
+
+        // ── TAB 2: LISTAS DO DIA -> TXT ─────────────────────────────────
+        const listInput = document.getElementById('list-input');
+        const listSort = document.getElementById('list-sort');
+        const listSep = document.getElementById('list-sep');
+        const listDedupe = document.getElementById('list-dedupe');
+        const listPreview = document.getElementById('list-preview');
+        const listCount = document.getElementById('list-count');
+        const listUpload = document.getElementById('list-upload');
+
+        function naturalCompare(a, b) {
+          return String(a).localeCompare(String(b), 'pt', { numeric: true, sensitivity: 'base' });
+        }
+
+        function buildSortedList() {
+          const rawLines = (listInput.value || '')
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+
+          const items = [];
+          const seen = new Set();
+
+          for (const line of rawLines) {
+            const parts = line.split(/\s*[-–—|;,:]\s*|\s+/).filter(Boolean);
+            const carro = parts[0] || '';
+            const linha = parts.slice(1).join(' ') || '';
+            if (!carro) continue;
+
+            const key = `${carro}|${linha}`.toLowerCase();
+            if (listDedupe.checked && seen.has(key)) continue;
+            seen.add(key);
+
+            items.push({ carro, linha });
+          }
+
+          const sortBy = listSort.value;
+          items.sort((a, b) => {
+            if (sortBy === 'linha') {
+              const d = naturalCompare(a.linha, b.linha);
+              return d !== 0 ? d : naturalCompare(a.carro, b.carro);
+            }
+            const d = naturalCompare(a.carro, b.carro);
+            return d !== 0 ? d : naturalCompare(a.linha, b.linha);
+          });
+
+          const sep = listSep.value;
+          const output = items.map((it) => (it.linha ? `${it.carro}${sep}${it.linha}` : it.carro)).join('\n');
+          return { count: items.length, output };
+        }
+
+        function updateListPreview() {
+          const { count, output } = buildSortedList();
+          listCount.textContent = `${count} ${count === 1 ? 'registo' : 'registos'}`;
+          listPreview.textContent = output || 'Cola ou carrega uma lista à esquerda para gerar o ficheiro .txt ordenado...';
+        }
+
+        [listInput, listSort, listSep, listDedupe].forEach((el) => {
+          el?.addEventListener('input', updateListPreview);
+          el?.addEventListener('change', updateListPreview);
+        });
+
+        listUpload.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          listInput.value = await file.text();
+          updateListPreview();
+          showToast('Lista carregada!');
+        });
+
+        document.getElementById('btn-list-copy').addEventListener('click', async () => {
+          const { output, count } = buildSortedList();
+          if (!count) return showToast('A lista está vazia.');
+          try {
+            await navigator.clipboard.writeText(output);
+            showToast('Lista copiada!');
+          } catch {
+            showToast('Erro ao copiar.');
+          }
+        });
+
+        document.getElementById('btn-list-download').addEventListener('click', () => {
+          const { output, count } = buildSortedList();
+          if (!count) return showToast('A lista está vazia.');
+          const fname = `lista-adb-${yyyy}-${mm}-${dd}.txt`;
+          downloadTextFile(fname, output + '\n');
+          showToast(`Descarregado: ${fname}`);
+        });
+      })();
+    </script>
   </body>
 </html>
