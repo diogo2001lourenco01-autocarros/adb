@@ -1,7 +1,68 @@
 ---
+export const prerender = false;
+
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+import { enriquecerFoto, type FotoArquivo } from '@/lib/arquivo-frota';
+
+// Substitui ou alimenta esta lista com as fotos reais do teu arquivo (ex.: via R2, JSON ou DB)
+const fotosBase: FotoArquivo[] = [
+  {
+    id: 'foto-001',
+    ficheiro: '/static/arquivo/414-pt5223.jpg',
+    numero_frota: '414',
+    matricula: 'PT-52-23',
+    linha: '2',
+    data: '2019-06-14',
+    legenda: 'Serviço na Avenida Central',
+  },
+  {
+    id: 'foto-002',
+    ficheiro: '/static/arquivo/305-8371jm.jpg',
+    numero_frota: '305',
+    matricula: '83-71-JM',
+    linha: '57',
+    data: '2021-03-10',
+    legenda: 'Passagem pela Rua do Raio',
+  },
+  {
+    id: 'foto-003',
+    ficheiro: '/static/arquivo/1005-72vi23.jpg',
+    numero_frota: '1005',
+    matricula: '72-VI-23',
+    linha: '40',
+    data: '2024-11-02',
+    legenda: 'Em carregamento / circulação urbana',
+  },
+  {
+    id: 'foto-004',
+    ficheiro: '/static/arquivo/0-bn77vu.jpg',
+    numero_frota: '0',
+    matricula: 'BN-77-VU',
+    linha: '',
+    data: '2025-08-25',
+    legenda: 'Registo especial sem número de frota atribuído',
+  },
+];
+
+const fotosEnriquecidas = fotosBase.map((foto) => enriquecerFoto(foto));
+
+const modelosDisponiveis = Array.from(
+  new Set(
+    fotosEnriquecidas
+      .map((f) => f.veiculo?.modelo)
+      .filter((m): m is string => Boolean(m))
+  )
+).sort((a, b) => a.localeCompare(b, 'pt'));
+
+const anosDisponiveis = Array.from(
+  new Set(
+    fotosEnriquecidas
+      .map((f) => f.veiculo?.ano_primeira_matricula)
+      .filter((y): y is number => typeof y === 'number')
+  )
+).sort((a, b) => b - a);
 ---
 
 <!doctype html>
@@ -10,94 +71,32 @@ import Footer from '@/components/Footer.astro';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Arquivo Fotográfico — Autocarros de Braga</title>
+    <title>Arquivo de Fotografias — Autocarros de Braga</title>
 
     <style is:global>
-      @font-face {
-        font-family: 'DINBlack';
-        src: url('/static/fonts/DINBlack.otf') format('opentype');
-        font-weight: 900;
-        font-style: normal;
-      }
-      @font-face {
-        font-family: 'DINMedium';
-        src: url('/static/fonts/DINMedium.ttf') format('truetype');
-        font-weight: 500;
-        font-style: normal;
-      }
-
       :root {
         --bg-deep: #0d1924;
         --bg-surface: #132333;
         --bg-surface-hover: #182c40;
+        --bg-input: #0a141d;
         --adb-blue: #027cb7;
-        --adb-blue-soft: rgba(2, 124, 183, 0.16);
-        --adb-blue-border: rgba(2, 124, 183, 0.42);
         --adb-blue-light: #5ec0f5;
-        --text-main: #ffffff;
-        --text-muted: rgba(255, 255, 255, 0.68);
-        --text-dim: rgba(255, 255, 255, 0.42);
-        --border-subtle: rgba(255, 255, 255, 0.09);
-
-        /* Cores dos terminais no centro */
-        --term-central: #d62828;
-        --term-agrolongo: #0067b8;
-        --term-raio: #1f9d3a;
-        --term-liberdade: #f28500;
-        --term-norton: #7e42b2;
-        --term-25abril: #f5cb00;
-        --term-atravessam: #1b242c;
-        --term-circulares: #00a3ad;
-
-        /* Paleta de combustíveis (outline dos veículos) */
-        --fuel-diesel: #D99A45;
-        --fuel-electric: #39BCE0;
-        --fuel-gnv: #55C58A;
-
-        /* Paleta de estados do veículo */
-        --status-ativo: #55C58A;
-        --status-reparacao: #f5cb00;
-        --status-abatido: #e05252;
+        --border-subtle: rgba(255, 255, 255, 0.1);
+        --text-muted: rgba(255, 255, 255, 0.72);
       }
 
-      *, *::before, *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      html {
-        scroll-behavior: smooth;
-      }
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
       body {
-        position: relative;
         min-height: 100vh;
-        background-color: var(--bg-deep);
-        color: var(--text-main);
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        background: var(--bg-deep);
+        color: #fff;
+        font-family: system-ui, -apple-system, Helvetica, Arial, sans-serif;
         display: flex;
         flex-direction: column;
-        overflow-x: hidden;
       }
 
-      /* Fundo fixo com o mapa de Braga */
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        background-image: url('/static/images/Braga.svg');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        opacity: 0.08;
-        pointer-events: none;
-        z-index: 0;
-      }
-
-      .archive-main {
-        position: relative;
-        z-index: 1;
+      .arquivo-main {
         max-width: 1200px;
         width: 100%;
         margin: 0 auto;
@@ -105,1767 +104,370 @@ import Footer from '@/components/Footer.astro';
         flex: 1;
       }
 
-      .archive-head {
-        margin-bottom: 18px;
+      .nav {
         display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 14px;
+        gap: 10px;
         flex-wrap: wrap;
+        margin-bottom: 20px;
       }
-
-      /* Título com arquivo.svg nas mesmas proporções da Lista do Dia */
-      .archive-title-group {
-        display: flex;
-        align-items: center;
-        margin-bottom: 6px;
+      .nav a, .nav span {
+        padding: 8px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        background: var(--bg-surface);
+        color: #d6ebff;
+        border: 1px solid var(--border-subtle);
       }
-      .archive-title-svg {
-        height: 30px;
-        width: auto;
-        display: block;
-        max-width: 100%;
-      }
-      .archive-head p {
-        font-size: 14.5px;
-        color: var(--text-muted);
-      }
-
-      .archive-head-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .info-trigger-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: var(--adb-blue-soft);
-        border: 1px solid var(--adb-blue-border);
-        color: var(--adb-blue-light);
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        cursor: pointer;
-        transition: background 0.15s, color 0.15s, transform 0.15s;
-      }
-      .info-trigger-btn:hover {
+      .nav a.ativo {
         background: var(--adb-blue);
-        border-color: var(--adb-blue-light);
+        border-color: var(--adb-blue);
         color: #fff;
-        transform: translateY(-1px);
       }
+      .nav span.disabled { opacity: 0.48; }
 
-      /* Escondido no PC (a contagem já está em "Detalhes do Registo") */
-      .photo-counter {
-        display: none;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        color: var(--adb-blue-light);
-        background: var(--adb-blue-soft);
-        border: 1px solid var(--adb-blue-border);
-        padding: 5px 12px;
-        border-radius: 999px;
-      }
+      h1 { font-size: 28px; margin-bottom: 6px; }
+      .sub { color: var(--text-muted); font-size: 14.5px; margin-bottom: 20px; }
 
-      /* ── PESQUISA NO ARQUIVO ─────────────────────────────────────── */
-      .search-wrap {
-        position: relative;
-        margin-bottom: 16px;
-        z-index: 50;
-      }
-
-      .search-input-box {
-        position: relative;
-        display: flex;
-        align-items: center;
-      }
-
-      .search-icon {
-        position: absolute;
-        left: 14px;
-        color: var(--text-dim);
-        pointer-events: none;
-      }
-
-      #archive-search {
-        width: 100%;
+      .filtros {
+        display: grid;
+        grid-template-columns: 1.6fr 1fr 1fr auto;
+        gap: 10px;
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 10px;
-        padding: 11px 14px 11px 40px;
-        color: #fff;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 14px;
-        outline: none;
-        transition: border-color 0.15s, background 0.15s;
-      }
-      #archive-search::placeholder {
-        color: var(--text-dim);
-      }
-      #archive-search:focus {
-        border-color: var(--adb-blue-border);
-        background: var(--bg-surface-hover);
-      }
-
-      .search-results {
-        display: none;
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        right: 0;
-        max-height: 360px;
-        overflow-y: auto;
-        background: #0f1e2c;
-        border: 1px solid var(--adb-blue-border);
         border-radius: 12px;
-        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
-        padding: 6px;
-      }
-      .search-results.open {
-        display: block;
-      }
-
-      .search-result-item {
-        width: 100%;
-        display: flex;
+        padding: 14px;
+        margin-bottom: 20px;
         align-items: center;
-        gap: 12px;
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: 8px;
-        padding: 8px;
+      }
+      .filtros input, .filtros select {
+        height: 38px;
+        background: var(--bg-input);
         color: #fff;
-        text-align: left;
-        cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        padding: 0 12px;
+        font-size: 13.5px;
+        outline: none;
       }
-      .search-result-item:hover {
-        background: var(--adb-blue-soft);
-        border-color: var(--adb-blue-border);
-      }
-
-      .search-thumb {
-        width: 72px;
-        height: 48px;
-        object-fit: cover;
-        border-radius: 6px;
-        flex-shrink: 0;
-        background: var(--bg-deep);
-      }
-
-      .search-meta {
-        min-width: 0;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .search-meta-top {
-        display: flex;
+      .check-stcp {
+        display: inline-flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .search-ref {
-        font-size: 11px;
-        color: var(--text-dim);
-        margin-left: auto;
-      }
-      .search-meta-sub {
-        font-size: 12.5px;
-        color: var(--text-muted);
+        gap: 7px;
+        font-size: 13.5px;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        cursor: pointer;
+        padding: 0 6px;
       }
 
-      .search-empty {
-        padding: 16px;
-        text-align: center;
-        font-size: 13px;
-        color: var(--text-dim);
+      .galeria {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      @media (max-width: 960px) {
+        .filtros { grid-template-columns: 1fr 1fr; }
+        .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .filtros { grid-template-columns: 1fr; }
+        .galeria { grid-template-columns: 1fr; }
       }
 
-      .viewer-card {
+      .foto-card {
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
         border-radius: 14px;
         overflow: hidden;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
-        display: grid;
-        grid-template-columns: minmax(0, 1.55fr) 390px;
-        align-items: stretch;
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease;
+      }
+      .foto-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--adb-blue-light);
       }
 
-      /* Moldura fixa em 3:2 (4608x3072) sem margens pretas */
-      .photo-stage {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 3 / 2;
-        background: var(--bg-deep);
+      .foto-thumb {
+        aspect-ratio: 16 / 10;
+        background: var(--bg-input);
         overflow: hidden;
       }
-
-      .photo-stage img {
-        display: block;
+      .foto-thumb img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: center;
-        cursor: zoom-in;
-      }
-
-      .nav-arrow {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        background: rgba(13, 25, 36, 0.82);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: background 0.15s, border-color 0.15s, transform 0.15s;
-        z-index: 10;
-      }
-      .nav-arrow:hover:not(:disabled) {
-        background: var(--adb-blue);
-        border-color: var(--adb-blue-light);
-        transform: translateY(-50%) scale(1.06);
-      }
-      .nav-arrow:disabled {
-        opacity: 0.35;
-        cursor: default;
-      }
-      .nav-arrow.prev { left: 12px; }
-      .nav-arrow.next { right: 12px; }
-
-      /* ── FICHA TÉCNICA À DIREITA (DESKTOP) ───────────────────────── */
-      .meta-panel {
-        padding: 16px 22px 18px;
-        border-top: none;
-        border-left: 1px solid var(--border-subtle);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-
-      .meta-panel-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 12px;
-        margin-bottom: 8px;
-        border-bottom: 1px solid var(--border-subtle);
-      }
-      .meta-panel-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1.1px;
-        color: var(--text-muted);
-      }
-      .meta-panel-counter {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
-        color: var(--adb-blue-light);
-        font-variant-numeric: tabular-nums;
-      }
-
-      .meta-list {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        justify-content: center;
-      }
-
-      .meta-row {
-        display: grid;
-        grid-template-columns: 132px 1fr;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      }
-      .meta-row:last-child {
-        border-bottom: none;
-      }
-
-      .meta-label {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: var(--adb-blue-light);
-        flex-shrink: 0;
-      }
-
-      .meta-val {
-        font-size: 14px;
-        line-height: 1.35;
-        color: #fff;
-        text-align: left;
-        word-break: break-word;
-      }
-
-      .vehicle-meta-group {
-        display: inline-flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .meta-ref {
-        color: var(--text-muted);
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* ── CHAPA DE MATRÍCULA PORTUGUESA (ALTURA 24PX FIXA) ────────── */
-      .pt-plate {
-        box-sizing: border-box;
-        display: inline-flex;
-        align-items: stretch;
-        width: 104px;
-        height: 24px;
-        background: #ffffff;
-        border: 1.5px solid #0a0a0a;
-        border-radius: 4px;
-        overflow: hidden;
-        flex-shrink: 0;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-        user-select: text;
-      }
-      .pt-plate-band {
-        width: 14px;
-        background: #003399;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        padding: 2px 1px 1.5px;
-        flex-shrink: 0;
-      }
-      .pt-plate-stars {
-        width: 11px;
-        height: 11px;
         display: block;
       }
-      .pt-plate-p {
-        color: #ffffff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 8px;
-        line-height: 1;
-        letter-spacing: 0;
+
+      .foto-body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
-      .pt-plate-text {
-        flex: 1;
-        display: inline-flex;
+      .foto-topo {
+        display: flex;
         align-items: center;
-        justify-content: center;
-        padding: 0 2px;
-        color: #0b0b0b;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 15px;
-        line-height: 1;
-        letter-spacing: 0.4px;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        text-transform: uppercase;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
       }
-      .pt-plate.is-empty {
-        display: none;
-      }
-      .pt-plate-fallback {
-        display: none;
-        font-size: 14px;
+      .frota-pill {
+        font-weight: 800;
+        font-size: 13px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: var(--adb-blue);
         color: #fff;
       }
-      .pt-plate-fallback.visible {
+      .matricula-txt {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--adb-blue-light);
+        font-variant-numeric: tabular-nums;
+      }
+      .modelo-txt {
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .meta-linha {
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+      .obs-badge {
         display: inline-block;
-      }
-
-      /* ── BADGES UNIFORMIZADOS (ALTURA 24PX FIXA EM TODOS) ────────── */
-      .lr-badge {
-        box-sizing: border-box;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        line-height: 1;
-        width: 38px;
-        height: 24px;
-        padding: 0;
-        border-radius: 5px;
-        text-align: center;
-        color: #fff;
-        white-space: nowrap;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        font-variant-numeric: tabular-nums;
-        text-decoration: none;
-        cursor: pointer;
-        transition: filter 0.15s ease;
-      }
-      .lr-badge:hover {
-        filter: brightness(1.18);
-      }
-      .lr-badge.text-dark {
-        color: #000000;
-        border: 1px solid rgba(0, 0, 0, 0.15);
-      }
-
-      .term-central { background-color: var(--term-central); }
-      .term-agrolongo { background-color: var(--term-agrolongo); }
-      .term-raio { background-color: var(--term-raio); }
-      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
-      .term-norton { background-color: var(--term-norton); }
-      .term-25abril { background-color: var(--term-25abril); color: #000000; }
-      .term-atravessam {
-        background-color: var(--term-atravessam);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-      }
-      .term-circulares { background-color: var(--term-circulares); }
-      .term-especiais {
-        background-color: #ffffff;
-        color: #000000;
-        border: none;
-      }
-
-      /* Aviso temporário (Toast) para linhas sem percurso ou viatura abatida */
-      .line-toast {
-        position: fixed;
-        bottom: 24px;
-        left: 50%;
-        transform: translateX(-50%) translateY(16px);
-        background: #132333;
-        color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 999px;
-        padding: 10px 20px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        letter-spacing: 0.3px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 999;
-        transition: opacity 0.2s ease, transform 0.2s ease;
-      }
-      .line-toast.show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
-
-      .bus-badge {
-        box-sizing: border-box;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        line-height: 1;
-        height: 24px;
-        padding: 0 7px;
-        border-radius: 5px;
-        text-align: center;
-        background-color: transparent;
-        color: #fff;
-        border: 1.5px solid rgba(255, 255, 255, 0.25);
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-      }
-      a.bus-badge {
-        text-decoration: none;
-        cursor: pointer;
-        transition: background 0.15s ease, filter 0.15s ease;
-      }
-      a.bus-badge:hover {
-        background-color: rgba(255, 255, 255, 0.08);
-        filter: brightness(1.15);
-      }
-      a.bus-badge.is-decommissioned {
-        cursor: not-allowed;
-      }
-      .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
-      .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
-      .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
-
-      /* Badge de estado do veículo (pílula neutra com ponto indicador) */
-      .status-badge {
-        box-sizing: border-box;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 11.5px;
-        line-height: 1;
-        height: 24px;
-        padding: 0 9px;
+        padding: 3px 8px;
         border-radius: 999px;
-        background-color: rgba(255, 255, 255, 0.06);
-        color: rgba(255, 255, 255, 0.88);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        white-space: nowrap;
+        background: rgba(94, 192, 245, 0.14);
+        border: 1px solid rgba(94, 192, 245, 0.35);
+        color: var(--adb-blue-light);
+        width: fit-content;
       }
-      .status-badge::before {
-        content: '';
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background-color: currentColor;
-        flex-shrink: 0;
-      }
-      .status-badge.is-empty { display: none; }
 
-      /* Apenas o ponto leva a cor do estado */
-      .status-ativo::before { background-color: var(--status-ativo); }
-      .status-reparacao::before { background-color: var(--status-reparacao); }
-      .status-abatido::before { background-color: var(--status-abatido); }
-
-      .empty-state {
-        background: var(--bg-surface);
-        border: 1px dashed var(--adb-blue-border);
-        border-radius: 14px;
-        padding: 40px 20px;
+      .vazio {
+        grid-column: 1 / -1;
         text-align: center;
-        color: var(--text-muted);
-      }
-
-      /* ── DISCLAIMER DA FONTE DOS DADOS ───────────────────────────── */
-      .data-disclaimer {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        margin-top: 22px;
-        padding: 14px 18px;
-        background: var(--adb-blue-soft);
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 12px;
-        font-size: 13.5px;
-        line-height: 1.55;
-        color: var(--text-muted);
-      }
-
-      .disclaimer-icon {
-        flex-shrink: 0;
-        color: var(--adb-blue-light);
-        margin-top: 2px;
-      }
-
-      .data-disclaimer strong {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        color: #fff;
-      }
-
-      .data-disclaimer a {
-        color: var(--adb-blue-light);
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        transition: color 0.15s ease;
-      }
-
-      .data-disclaimer a:hover {
-        color: #fff;
-      }
-
-      /* ── MODAL / BALÃO DE CONTEXTO DO ARQUIVO ────────────────────── */
-      .info-modal {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 600;
-        background: rgba(5, 10, 16, 0.82);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      .info-modal.open {
-        display: flex;
-        animation: lbFadeIn 0.16s ease-out;
-      }
-
-      .info-modal-box {
-        width: 100%;
-        max-width: 640px;
-        max-height: min(84vh, 760px);
+        padding: 40px 16px;
         background: var(--bg-surface);
-        border: 1px solid var(--adb-blue-border);
+        border: 1px dashed var(--border-subtle);
+        border-radius: 14px;
+        color: var(--text-muted);
+      }
+
+      dialog.modal-foto {
+        margin: auto;
+        width: min(760px, 94vw);
+        background: var(--bg-surface);
+        color: #fff;
+        border: 1px solid var(--border-subtle);
         border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-        display: flex;
-        flex-direction: column;
+        padding: 0;
         overflow: hidden;
       }
-
-      .info-modal-head {
+      dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+      .modal-head {
         display: flex;
-        align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 16px 20px;
+        align-items: center;
+        padding: 14px 18px;
         border-bottom: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.45);
       }
-      .info-modal-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 16px;
-        letter-spacing: 0.3px;
+      .modal-close {
+        background: var(--bg-input);
         color: #fff;
-      }
-      .info-modal-close {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #fff;
-        font-size: 20px;
-        line-height: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 6px 12px;
         cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
       }
-      .info-modal-close:hover {
-        background: var(--adb-blue);
-        border-color: var(--adb-blue-light);
-      }
-
-      .info-modal-body {
-        padding: 18px 22px 22px;
-        overflow-y: auto;
-        font-size: 14px;
-        line-height: 1.55;
-        color: rgba(255, 255, 255, 0.88);
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-      .info-modal-body::-webkit-scrollbar { width: 5px; }
-      .info-modal-body::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.18);
-        border-radius: 4px;
-      }
-
-      .info-modal-body h3 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 14.5px;
-        color: var(--adb-blue-light);
-        margin-top: 2px;
-      }
-
-      .info-fields-list {
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        background: rgba(9, 18, 26, 0.38);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 10px;
-        padding: 12px 14px;
-      }
-      .info-fields-list li {
-        font-size: 13.5px;
-        line-height: 1.45;
-        color: var(--text-muted);
-      }
-      .info-fields-list strong {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        color: #fff;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        margin-right: 4px;
-      }
-
-      .info-legal-note {
-        border-top: 1px solid var(--border-subtle);
-        padding-top: 12px;
-        font-size: 12.5px;
-        color: var(--text-muted);
-      }
-      .info-legal-note a {
-        color: var(--adb-blue-light);
-        text-decoration: underline;
-        text-underline-offset: 2px;
-      }
-      .info-legal-note a:hover {
-        color: #fff;
-      }
-
-      /* ── JANELA FLUTUANTE (LIGHTBOX) ─────────────────────────────── */
-      .lightbox {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 500;
-        background: rgba(5, 10, 16, 0.94);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 56px 16px 24px;
-        touch-action: pan-y;
-      }
-      .lightbox.open {
-        display: flex;
-        animation: lbFadeIn 0.16s ease-out;
-      }
-      @keyframes lbFadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-
-      .lightbox-topbar {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 56px;
-        padding: 0 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        z-index: 20;
-      }
-
-      .lightbox-counter {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        color: var(--adb-blue-light);
-        background: rgba(13, 25, 36, 0.78);
-        border: 1px solid var(--adb-blue-border);
-        padding: 4px 12px;
-        border-radius: 999px;
-      }
-
-      .lightbox-close {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
-      }
-      .lightbox-close:hover {
-        background: var(--adb-blue);
-        border-color: var(--adb-blue-light);
-      }
-
-      .lightbox-img-wrap {
-        position: relative;
+      .modal-img {
         width: 100%;
-        max-width: 1200px;
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 0;
-      }
-
-      .lightbox-img-wrap img {
-        display: block;
-        max-width: 100%;
-        max-height: calc(100vh - 140px);
-        width: auto;
-        height: auto;
+        max-height: 60vh;
         object-fit: contain;
-        border-radius: 10px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-        user-select: none;
-        -webkit-user-drag: none;
+        background: var(--bg-input);
+        display: block;
       }
-
-      .lightbox-caption {
-        margin-top: 12px;
-        text-align: center;
-        font-size: 13.5px;
-        color: rgba(255, 255, 255, 0.82);
-        max-width: 900px;
-        line-height: 1.4;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-
-      .lightbox .nav-arrow.prev { left: 14px; }
-      .lightbox .nav-arrow.next { right: 14px; }
-
-      /* ── RESPONSIVO ──────────────────────────────────────────────── */
-      @media (max-width: 960px) {
-        .photo-counter.has-photos {
-          display: inline-flex;
-        }
-        .viewer-card {
-          grid-template-columns: 1fr;
-        }
-        .meta-panel {
-          border-left: none;
-          border-top: 1px solid var(--border-subtle);
-          padding: 6px 16px 14px;
-          justify-content: flex-start;
-        }
-        .meta-panel-head {
-          display: none;
-        }
-      }
-
-      @media (max-width: 760px) {
-        .archive-main {
-          padding: 20px 12px 44px;
-        }
-        .archive-title-svg {
-          height: 24px;
-        }
-        .meta-panel {
-          padding: 4px 14px 10px;
-        }
-        .meta-row {
-          grid-template-columns: 128px 1fr;
-          gap: 10px;
-          padding: 8px 0;
-        }
-        .data-disclaimer {
-          padding: 12px 14px;
-          font-size: 13px;
-        }
-        .nav-arrow {
-          width: 36px;
-          height: 36px;
-        }
-        .nav-arrow.prev { left: 8px; }
-        .nav-arrow.next { right: 8px; }
-        .lightbox {
-          padding: 56px 8px 16px;
-        }
-        .lightbox .nav-arrow.prev { left: 8px; }
-        .lightbox .nav-arrow.next { right: 8px; }
-      }
+      .modal-info { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
     </style>
   </head>
   <body>
     <Navbar active="arquivo" />
 
-    <!-- ── CONTEÚDO DO ARQUIVO ───────────────────────────────────── -->
-    <main class="archive-main">
-      <div class="archive-head">
-        <div>
-          <h1 class="archive-title-group">
-            <img src="/static/images/arquivo.svg" alt="Arquivo Fotográfico" class="archive-title-svg" />
-          </h1>
-          <p>Registos da frota e da rede dos Autocarros de Braga.</p>
-        </div>
-        <div class="archive-head-actions">
-          <button type="button" class="info-trigger-btn" id="btn-archive-info" aria-haspopup="dialog" aria-controls="archive-info-modal">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
-            Sobre o Arquivo
-          </button>
-          <div class="photo-counter" id="photo-counter">1 / 1</div>
-        </div>
-      </div>
+    <main class="arquivo-main">
+      <nav class="nav" aria-label="Secções do arquivo">
+        <a href="/arquivo" class="ativo">Fotografias</a>
+        <a href="/arquivo/maquina-do-tempo">Máquina do Tempo</a>
+        <span class="disabled" aria-disabled="true">Folhetos (em breve)</span>
+      </nav>
 
-      <!-- Barra de pesquisa -->
-      <div class="search-wrap" id="search-wrap" style="display:none">
-        <div class="search-input-box">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="search-icon">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="search"
-            id="archive-search"
-            placeholder="Pesquisar por veículo, estado, modelo, matrícula, linha, local, ref, observações..."
-            autocomplete="off"
-            aria-label="Pesquisar no arquivo fotográfico"
-          />
-        </div>
-        <div class="search-results" id="search-results" aria-label="Resultados da pesquisa"></div>
-      </div>
+      <h1>Arquivo de Fotografias</h1>
+      <p class="sub">
+        Cruzamento automático com <code>frota-tub.json</code> por número de frota e matrícula[cite: 8, 9, 10].
+      </p>
 
-      <div class="empty-state" id="empty-state">
-        <p>A carregar arquivo fotográfico...</p>
-      </div>
+      <section class="filtros" aria-label="Filtros do arquivo">
+        <input
+          type="search"
+          id="filtro-pesquisa"
+          placeholder="Pesquisar frota, matrícula, modelo ou ex STCP..."
+          autocomplete="off"
+        />
 
-      <article class="viewer-card" id="viewer-card" style="display:none">
-        <div class="photo-stage">
-          <button type="button" class="nav-arrow prev" id="btn-prev" aria-label="Fotografia anterior">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-          </button>
+        <select id="filtro-modelo" aria-label="Filtrar por modelo">
+          <option value="">Todos os modelos</option>
+          {modelosDisponiveis.map((m) => (
+            <option value={m}>{m}</option>
+          ))}
+        </select>
 
-          <img
-            id="current-photo"
-            src=""
-            alt="Fotografia do arquivo"
-            decoding="async"
-            fetchpriority="high"
-            title="Clica para ampliar"
-          />
+        <select id="filtro-ano" aria-label="Filtrar por ano de 1.ª matrícula">
+          <option value="">Todos os anos (1.ª mat.)</option>
+          {anosDisponiveis.map((y) => (
+            <option value={String(y)}>{y}</option>
+          ))}
+        </select>
 
-          <button type="button" class="nav-arrow next" id="btn-next" aria-label="Fotografia seguinte">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </button>
-        </div>
+        <label class="check-stcp">
+          <input type="checkbox" id="filtro-stcp" />
+          Apenas ex-STCP
+        </label>
+      </section>
 
-        <div class="meta-panel">
-          <div class="meta-panel-head">
-            <span class="meta-panel-title">Detalhes do Registo</span>
-            <span class="meta-panel-counter" id="meta-counter">1 / 1</span>
-          </div>
+      <section class="galeria" id="galeria-arquivo">
+        {fotosEnriquecidas.map((item) => {
+          const v = item.veiculo;
+          const matricula = item.matricula || v?.matricula || '—';
+          const modelo = v?.modelo || 'Modelo não identificado';
+          const ano = v?.ano_primeira_matricula ?? '—';
+          const obs = v?.observacoes || '';
+          const estado = v?.estado || '—';
+          const isStcp = /stcp/i.test(obs);
 
-          <dl class="meta-list">
-            <div class="meta-row">
-              <dt class="meta-label">Veículo</dt>
-              <dd class="meta-val">
-                <div class="vehicle-meta-group">
-                  <a href="/lista-do-dia" class="bus-badge" id="meta-veiculo" title="Ver histórico de 30 dias">-</a>
-                  <span class="status-badge is-empty" id="meta-estado"></span>
+          const searchBlob = [
+            item.numero_frota,
+            matricula,
+            modelo,
+            obs,
+            item.linha,
+            item.legenda,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+          return (
+            <article
+              class="foto-card"
+              data-search={searchBlob}
+              data-modelo={modelo}
+              data-ano={String(ano)}
+              data-stcp={isStcp ? '1' : '0'}
+              data-img={item.ficheiro}
+              data-titulo={`Frota ${item.numero_frota || '0'} · ${matricula}`}
+              data-detalhe={`Modelo: ${modelo} | 1.ª matrícula: ${ano} | Estado: ${estado}${item.linha ? ` | Linha: ${item.linha}` : ''}${item.data ? ` | Data: ${item.data}` : ''}${obs ? ` | Obs: ${obs}` : ''}`}
+            >
+              <div class="foto-thumb">
+                <img src={item.ficheiro} alt={`Frota ${item.numero_frota || '0'} — ${matricula}`} loading="lazy" />
+              </div>
+              <div class="foto-body">
+                <div class="foto-topo">
+                  <span class="frota-pill">Nº {item.numero_frota || '0'}</span>
+                  <span class="matricula-txt">{matricula}</span>
                 </div>
-              </dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Modelo</dt>
-              <dd class="meta-val" id="meta-modelo">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Matrícula</dt>
-              <dd class="meta-val">
-                <span class="pt-plate is-empty" id="meta-matricula-plate" aria-label="Matrícula portuguesa">
-                  <span class="pt-plate-band" aria-hidden="true">
-                    <svg class="pt-plate-stars" viewBox="0 0 24 24" fill="#FFCC00">
-                      <circle cx="12" cy="3.5" r="1.25" />
-                      <circle cx="16.25" cy="4.64" r="1.25" />
-                      <circle cx="19.36" cy="7.75" r="1.25" />
-                      <circle cx="20.5" cy="12" r="1.25" />
-                      <circle cx="19.36" cy="16.25" r="1.25" />
-                      <circle cx="16.25" cy="19.36" r="1.25" />
-                      <circle cx="12" cy="20.5" r="1.25" />
-                      <circle cx="7.75" cy="19.36" r="1.25" />
-                      <circle cx="4.64" cy="16.25" r="1.25" />
-                      <circle cx="3.5" cy="12" r="1.25" />
-                      <circle cx="4.64" cy="7.75" r="1.25" />
-                      <circle cx="7.75" cy="4.64" r="1.25" />
-                    </svg>
-                    <span class="pt-plate-p">P</span>
-                  </span>
-                  <span class="pt-plate-text" id="meta-matricula">-</span>
-                </span>
-                <span class="pt-plate-fallback visible" id="meta-matricula-fallback">-</span>
-              </dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Linha</dt>
-              <dd class="meta-val"><a href="/percursos" class="lr-badge" id="meta-linha" title="Ver percurso da linha">-</a></dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Bandeira</dt>
-              <dd class="meta-val" id="meta-bandeira">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Local</dt>
-              <dd class="meta-val" id="meta-local">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Paragens visíveis</dt>
-              <dd class="meta-val" id="meta-paragens">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Observações</dt>
-              <dd class="meta-val" id="meta-observacoes">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Data de captura</dt>
-              <dd class="meta-val" id="meta-captura">-</dd>
-            </div>
-
-            <div class="meta-row">
-              <dt class="meta-label">Ref</dt>
-              <dd class="meta-val meta-ref" id="meta-ref">-</dd>
-            </div>
-          </dl>
-        </div>
-      </article>
-
-      <!-- Disclaimer sobre a fonte dos dados -->
-      <aside class="data-disclaimer" aria-label="Nota sobre a fonte dos dados">
-        <div class="disclaimer-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-        </div>
-        <p>
-          <strong>Nota sobre os dados:</strong> Os estados dos veículos (<em>ativo</em> ou <em>abatido</em>) encontram-se em constante monitorização e atualização. A informação apresentada baseia-se em observações no terreno, na análise da Lista do Dia (através de dados GTFS dos TUB) e em consultas à base de dados do portal
-          <a href="https://www.transportes-xxi.net/veiculos/" target="_blank" rel="noopener noreferrer">Transportes XXI</a>.
-        </p>
-      </aside>
+                <div class="modelo-txt">{modelo}</div>
+                <div class="meta-linha">
+                  1.ª mat.: <strong>{ano}</strong>
+                  {item.linha && <> · Linha <strong>{item.linha}</strong></>}
+                  {item.data && <> · {item.data}</>}
+                </div>
+                {obs && <span class="obs-badge">{obs}</span>}
+              </div>
+            </article>
+          );
+        })}
+      </section>
     </main>
 
-    <!-- ── JANELA FLUTUANTE (LIGHTBOX) ───────────────────────────── -->
-    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotografia ampliada">
-      <div class="lightbox-topbar">
-        <span class="lightbox-counter" id="lb-counter">1 / 1</span>
-        <button type="button" class="lightbox-close" id="lb-close" aria-label="Fechar janela">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+    <dialog class="modal-foto" id="modal-foto">
+      <div class="modal-head">
+        <strong id="modal-titulo">Fotografia</strong>
+        <button type="button" class="modal-close" id="modal-fechar">Fechar</button>
       </div>
-
-      <button type="button" class="nav-arrow prev" id="lb-prev" aria-label="Fotografia anterior">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-
-      <div class="lightbox-img-wrap" id="lb-wrap">
-        <img id="lb-img" src="" alt="Fotografia ampliada" />
-      </div>
-
-      <button type="button" class="nav-arrow next" id="lb-next" aria-label="Fotografia seguinte">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-
-      <div class="lightbox-caption" id="lb-caption"></div>
-    </div>
-
-    <!-- ── BALÃO DE INFORMAÇÕES DO ARQUIVO ───────────────────────── -->
-    <div class="info-modal" id="archive-info-modal" role="dialog" aria-modal="true" aria-labelledby="archive-info-title">
-      <div class="info-modal-box">
-        <div class="info-modal-head">
-          <h2 class="info-modal-title" id="archive-info-title">Sobre o Arquivo Fotográfico</h2>
-          <button type="button" class="info-modal-close" id="btn-archive-info-close" aria-label="Fechar janela">×</button>
-        </div>
-
-        <div class="info-modal-body">
-          <p>
-            A secção de fotografias do arquivo reúne uma seleção de registos inéditos e outros já partilhados nas nossas páginas de Facebook e Instagram. Todos os novos registos são publicados em primeira mão neste site antes de serem divulgados nas redes sociais.
-          </p>
-
-          <h3>Como interpretar os detalhes dos registos?</h3>
-          <p>
-            Cada fotografia é acompanhada por uma ficha técnica com os principais dados de identificação e contexto:
-          </p>
-
-          <ul class="info-fields-list">
-            <li><strong>Veículo:</strong> Corresponde ao número de frota e ao seu estado atual (Ativo, Em reparação ou Abatido). A cor do número identifica o tipo de combustível do veículo.</li>
-            <li><strong>Modelo:</strong> Designação técnica do modelo do veículo.</li>
-            <li><strong>Matrícula:</strong> Chapa de matrícula associada à viatura.</li>
-            <li><strong>Linha:</strong> Número da linha acompanhado da respetiva cor. Ao clicar, é redirecionado diretamente para o percurso correspondente.</li>
-            <li><strong>Bandeira:</strong> Transcrição literal do texto exibido no painel frontal. Poderá conter erros caso a própria bandeira os apresente.</li>
-            <li><strong>Local:</strong> Designação do arruamento onde a fotografia foi captada.</li>
-            <li><strong>Paragens visíveis:</strong> Indicação dos pontos de paragem visíveis na imagem, quando aplicável.</li>
-            <li><strong>Observações:</strong> Informações complementares relevantes sobre o registo, quando necessário.</li>
-            <li><strong>Data de captura:</strong> Data exata em que a fotografia foi registada.</li>
-            <li><strong>Ref:</strong> Código de referência interno utilizado para identificar rapidamente cada fotografia.</li>
-          </ul>
-
-          <p>
-            Pode ainda utilizar a barra de pesquisa para encontrar rapidamente a fotografia pretendida através de qualquer um destes dados.
-          </p>
-
-          <div class="info-legal-note">
-            <p>
-              As imagens estão protegidas ao abrigo dos direitos de autor e não podem ser reproduzidas sem o expresso consentimento dos Autocarros de Braga. Para utilizações e pedidos, consulte a página <a href="/sobre">Sobre</a>.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+      <img class="modal-img" id="modal-img" src="" alt="" />
+      <div class="modal-info" id="modal-info"></div>
+    </dialog>
 
     <Footer />
 
     <script is:inline>
-      // ── REGRAS DE CORES (UNIFORMIZADAS COM LISTA DO DIA) ───────────
-      const LINE_STYLE_MAP = {
-        // Linhas Especiais (fundo branco, letras pretas, sem contorno)
-        44: 'term-especiais', 122: 'term-especiais', 700: 'term-especiais',
-        // Avenida Central (vermelho)
-        3: 'term-central', 33: 'term-central', 72: 'term-central', 73: 'term-central',
-        81: 'term-central', 92: 'term-central', 93: 'term-central', 99: 'term-central',
-        315: 'term-central', 501: 'term-central',
-        900: 'term-central', 911: 'term-central', 914: 'term-central', 920: 'term-central',
-        928: 'term-central', 933: 'term-central', 935: 'term-central', 937: 'term-central',
-        942: 'term-central', 945: 'term-central', 949: 'term-central',
-        // Praça Conde de Agrolongo (azul)
-        14: 'term-agrolongo', 21: 'term-agrolongo', 32: 'term-agrolongo', 35: 'term-agrolongo',
-        46: 'term-agrolongo', 50: 'term-agrolongo', 54: 'term-agrolongo', 84: 'term-agrolongo',
-        // Rua do Raio (verde)
-        18: 'term-raio', 38: 'term-raio', 39: 'term-raio', 57: 'term-raio',
-        58: 'term-raio', 70: 'term-raio', 88: 'term-raio', 97: 'term-raio',
-        // Avenida da Liberdade (laranja, texto preto)
-        12: 'term-liberdade text-dark', 20: 'term-liberdade text-dark', 34: 'term-liberdade text-dark',
-        59: 'term-liberdade text-dark', 60: 'term-liberdade text-dark', 76: 'term-liberdade text-dark',
-        83: 'term-liberdade text-dark',
-        // Avenida General Norton de Matos (roxo)
-        6: 'term-norton', 13: 'term-norton', 23: 'term-norton', 36: 'term-norton',
-        37: 'term-norton', 53: 'term-norton',
-        // Rua 25 de Abril (amarelo, texto preto)
-        8: 'term-25abril text-dark', 31: 'term-25abril text-dark', 63: 'term-25abril text-dark',
-        // Atravessam a cidade (preto/escuro)
-        2: 'term-atravessam', 5: 'term-atravessam', 7: 'term-atravessam', 9: 'term-atravessam',
-        19: 'term-atravessam', 24: 'term-atravessam', 45: 'term-atravessam', 66: 'term-atravessam',
-        80: 'term-atravessam', 89: 'term-atravessam', 90: 'term-atravessam', 91: 'term-atravessam',
-        95: 'term-atravessam', 96: 'term-atravessam', 907: 'term-atravessam', 995: 'term-atravessam',
-        // Urbanas e Circulares (turquesa)
-        40: 'term-circulares', 41: 'term-circulares', 42: 'term-circulares', 43: 'term-circulares',
-        52: 'term-circulares', 74: 'term-circulares', 85: 'term-circulares', 87: 'term-circulares',
-        94: 'term-circulares', 98: 'term-circulares', 943: 'term-circulares',
-      };
+      const inputPesquisa = document.getElementById('filtro-pesquisa');
+      const selectModelo = document.getElementById('filtro-modelo');
+      const selectAno = document.getElementById('filtro-ano');
+      const checkStcp = document.getElementById('filtro-stcp');
+      const galeria = document.getElementById('galeria-arquivo');
+      const cards = Array.from(galeria.querySelectorAll('.foto-card'));
 
-      // Linhas sem percurso definido no GTFS estático
-      const NO_ROUTE_LINES = new Set(['44', '122', '700', 'TUB']);
-      let toastTimer;
+      function aplicarFiltros() {
+        const q = (inputPesquisa?.value || '').trim().toLowerCase();
+        const modelo = selectModelo?.value || '';
+        const ano = selectAno?.value || '';
+        const soStcp = Boolean(checkStcp?.checked);
 
-      function showLineToast(msg) {
-        let toast = document.getElementById('line-toast');
-        if (!toast) {
-          toast = document.createElement('div');
-          toast.id = 'line-toast';
-          toast.className = 'line-toast';
-          document.body.appendChild(toast);
+        let visiveis = 0;
+        for (const card of cards) {
+          const matchQ = !q || (card.dataset.search || '').includes(q);
+          const matchModelo = !modelo || card.dataset.modelo === modelo;
+          const matchAno = !ano || card.dataset.ano === ano;
+          const matchStcp = !soStcp || card.dataset.stcp === '1';
+
+          const show = matchQ && matchModelo && matchAno && matchStcp;
+          card.style.display = show ? '' : 'none';
+          if (show) visiveis++;
         }
-        toast.textContent = msg;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.classList.remove('show');
-        }, 2500);
-      }
 
-      function isNoLine(lineVal) {
-        const clean = String(lineVal ?? '').trim().toUpperCase();
-        return !clean || clean === '-' || clean === 'FS' || clean === 'NENHUM' || clean === 'NENHUMA';
-      }
-
-      function getLineBadgeClass(lineVal) {
-        const clean = String(lineVal ?? '').trim().toUpperCase();
-        if (clean === 'TUB') return 'term-especiais';
-        const num = Number(clean);
-        if (!Number.isNaN(num) && LINE_STYLE_MAP[num]) return LINE_STYLE_MAP[num];
-        return 'term-atravessam';
-      }
-
-      function getFuelClass(busId) {
-        const num = Number(String(busId).trim());
-        if (Number.isNaN(num)) return '';
-        if (num >= 1000) return 'fuel-electric';
-        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'fuel-gnv';
-        return 'fuel-diesel';
-      }
-
-      // ── ESTADO DO VEÍCULO (ATIVO, EM REPARAÇÃO, ABATIDO) ───────────
-      function getStatusClass(estado = '') {
-        const norm = normalizeSearch(String(estado).trim());
-        if (!norm || norm === '-') return 'is-empty';
-        if (norm.includes('ativ')) return 'status-ativo';
-        if (norm.includes('repar')) return 'status-reparacao';
-        if (norm.includes('abat')) return 'status-abatido';
-        return '';
-      }
-
-      function buildStatusHTML(estado = '') {
-        const clean = String(estado || '').trim();
-        if (!clean || clean === '-') return '';
-        const cls = getStatusClass(clean);
-        return `<span class="status-badge ${cls}">${clean}</span>`;
-      }
-
-      // ── CARREGAR CSV POR FETCH ─────────────────────────────────────
-      function normalizeKey(str = '') {
-        return str
-          .replace(/^\uFEFF/, '')
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]/g, '');
-      }
-
-      function normalizeSearch(str = '') {
-        return String(str)
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '');
-      }
-
-      function parseCSVLine(line, delimiter) {
-        const result = [];
-        let current = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') {
-              current += '"';
-              i++;
-            } else {
-              inQuotes = !inQuotes;
-            }
-          } else if (ch === delimiter && !inQuotes) {
-            result.push(current.trim());
-            current = '';
-          } else {
-            current += ch;
+        let vazio = galeria.querySelector('.vazio');
+        if (visiveis === 0) {
+          if (!vazio) {
+            vazio = document.createElement('div');
+            vazio.className = 'vazio';
+            vazio.textContent = 'Nenhuma fotografia corresponde aos filtros selecionados.';
+            galeria.appendChild(vazio);
           }
+        } else if (vazio) {
+          vazio.remove();
         }
-        result.push(current.trim());
-        return result;
       }
 
-      function formatObs(val) {
-        const clean = (val ?? '').trim();
-        const lower = clean.toLowerCase();
-        if (!clean || lower === 'nenhum' || lower === 'nenhuma') return '-';
-        return clean;
-      }
+      inputPesquisa?.addEventListener('input', aplicarFiltros);
+      selectModelo?.addEventListener('change', aplicarFiltros);
+      selectAno?.addEventListener('change', aplicarFiltros);
+      checkStcp?.addEventListener('change', aplicarFiltros);
 
-      function formatDateSlashes(val) {
-        const clean = (val ?? '').trim();
-        if (!clean || clean === '-') return '-';
+      const modal = document.getElementById('modal-foto');
+      const modalTitulo = document.getElementById('modal-titulo');
+      const modalImg = document.getElementById('modal-img');
+      const modalInfo = document.getElementById('modal-info');
+      const modalFechar = document.getElementById('modal-fechar');
 
-        // Converte dd-mm-aaaa (ou dd-mm-aa) para dd/mm/aaaa
-        const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-        if (match) {
-          let [, day, month, year] = match;
-          if (year.length === 2) year = `20${year}`;
-          return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
-        }
-
-        // Fallback simples: substitui qualquer traço por barra
-        return clean.replace(/-/g, '/');
-      }
-
-      function parsePtDateToMs(dateStr = '') {
-        const clean = String(dateStr).trim();
-        const match = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-        if (!match) return 0;
-        let [, day, month, year] = match;
-        let y = Number(year);
-        if (y < 100) y += 2000;
-        return Date.UTC(y, Number(month) - 1, Number(day));
-      }
-
-      function parseNumeric(val = '') {
-        const num = parseInt(String(val).replace(/\D/g, ''), 10);
-        return Number.isNaN(num) ? Number.MAX_SAFE_INTEGER : num;
-      }
-
-      let fotos = [];
-      let currentIndex = 0;
-
-      const imgEl = document.getElementById('current-photo');
-      const counterEl = document.getElementById('photo-counter');
-      const metaCounterEl = document.getElementById('meta-counter');
-      const btnPrev = document.getElementById('btn-prev');
-      const btnNext = document.getElementById('btn-next');
-      const emptyEl = document.getElementById('empty-state');
-      const viewerEl = document.getElementById('viewer-card');
-
-      // Elementos de pesquisa
-      const searchWrap = document.getElementById('search-wrap');
-      const searchInput = document.getElementById('archive-search');
-      const searchResults = document.getElementById('search-results');
-
-      // Elementos da janela flutuante (lightbox)
-      const lightbox = document.getElementById('lightbox');
-      const lbImg = document.getElementById('lb-img');
-      const lbCounter = document.getElementById('lb-counter');
-      const lbCaption = document.getElementById('lb-caption');
-      const lbClose = document.getElementById('lb-close');
-      const lbPrev = document.getElementById('lb-prev');
-      const lbNext = document.getElementById('lb-next');
-      const lbWrap = document.getElementById('lb-wrap');
-
-      const plateWrap = document.getElementById('meta-matricula-plate');
-      const plateFallback = document.getElementById('meta-matricula-fallback');
-
-      const fields = {
-        veiculo: document.getElementById('meta-veiculo'),
-        estado: document.getElementById('meta-estado'),
-        modelo: document.getElementById('meta-modelo'),
-        matricula: document.getElementById('meta-matricula'),
-        linha: document.getElementById('meta-linha'),
-        bandeira: document.getElementById('meta-bandeira'),
-        local: document.getElementById('meta-local'),
-        ref: document.getElementById('meta-ref'),
-        observacoes: document.getElementById('meta-observacoes'),
-        paragensVisiveis: document.getElementById('meta-paragens'),
-        dataCaptura: document.getElementById('meta-captura'),
-      };
-
-      // Intercetar clique no badge do veículo (histórico 30 dias / aviso abatido)
-      fields.veiculo?.addEventListener('click', (e) => {
-        const busVal = (fields.veiculo.dataset.bus || '').trim();
-        const isAbatido = fields.veiculo.dataset.abatido === 'true';
-
-        if (!busVal || busVal === '-') {
-          e.preventDefault();
-          return;
-        }
-
-        if (isAbatido) {
-          e.preventDefault();
-          showLineToast('Viatura abatida');
-        }
-      });
-
-      // Intercetar clique no badge da linha se for especial (sem percurso)
-      fields.linha?.addEventListener('click', (e) => {
-        const lineVal = (fields.linha.dataset.line || '').trim().toUpperCase();
-        if (isNoLine(lineVal)) {
-          return;
-        }
-        if (NO_ROUTE_LINES.has(lineVal)) {
-          e.preventDefault();
-          showLineToast('Percurso indisponível!');
-        }
-      });
-
-      function buildPlateHTML(matricula) {
-        const clean = (matricula ?? '').trim();
-        if (!clean || clean === '-') return '';
-        return `
-          <span class="pt-plate" aria-label="Matrícula ${clean}">
-            <span class="pt-plate-band" aria-hidden="true">
-              <svg class="pt-plate-stars" viewBox="0 0 24 24" fill="#FFCC00">
-                <circle cx="12" cy="3.5" r="1.25" />
-                <circle cx="16.25" cy="4.64" r="1.25" />
-                <circle cx="19.36" cy="7.75" r="1.25" />
-                <circle cx="20.5" cy="12" r="1.25" />
-                <circle cx="19.36" cy="16.25" r="1.25" />
-                <circle cx="16.25" cy="19.36" r="1.25" />
-                <circle cx="12" cy="20.5" r="1.25" />
-                <circle cx="7.75" cy="19.36" r="1.25" />
-                <circle cx="4.64" cy="16.25" r="1.25" />
-                <circle cx="3.5" cy="12" r="1.25" />
-                <circle cx="4.64" cy="7.75" r="1.25" />
-                <circle cx="7.75" cy="4.64" r="1.25" />
-              </svg>
-              <span class="pt-plate-p">P</span>
-            </span>
-            <span class="pt-plate-text">${clean}</span>
-          </span>
-        `;
-      }
-
-      function renderSearchResults() {
-        if (!searchInput || !searchResults) return;
-        const query = normalizeSearch(searchInput.value.trim());
-
-        if (!query) {
-          searchResults.classList.remove('open');
-          searchResults.innerHTML = '';
-          return;
-        }
-
-        const terms = query.split(/\s+/).filter(Boolean);
-
-        const matches = fotos
-          .map((item, idx) => ({ item, idx }))
-          .filter(({ item }) => {
-            const haystack = normalizeSearch([
-              item.ref,
-              item.veiculo,
-              item.estado,
-              item.modelo,
-              item.matricula,
-              isNoLine(item.linha) ? '' : item.linha,
-              item.bandeira,
-              item.local,
-              item.observacoes,
-              item.paragensVisiveis,
-              item.dataCaptura,
-            ].join(' '));
-            return terms.every((t) => haystack.includes(t));
-          });
-
-        if (matches.length === 0) {
-          searchResults.innerHTML = '<div class="search-empty">Nenhuma fotografia encontrada para essa pesquisa.</div>';
-        } else {
-          searchResults.innerHTML = matches.slice(0, 20).map(({ item, idx }) => {
-            const fuelCls = getFuelClass(item.veiculo);
-            const lineHtml = isNoLine(item.linha)
-              ? `<span style="font-size:12.5px;color:#fff;padding:0 4px;">-</span>`
-              : `<span class="lr-badge ${getLineBadgeClass(item.linha)}">${item.linha}</span>`;
-            const statusHtml = buildStatusHTML(item.estado);
-            const plateHtml = buildPlateHTML(item.matricula);
-            return `
-              <button type="button" class="search-result-item" data-index="${idx}">
-                <img src="${item.src}" alt="Ref ${item.ref}" class="search-thumb" loading="lazy" />
-                <div class="search-meta">
-                  <div class="search-meta-top">
-                    <span class="bus-badge ${fuelCls}">${item.veiculo}</span>
-                    ${statusHtml}
-                    ${plateHtml}
-                    ${lineHtml}
-                    <span class="search-ref">${item.ref}</span>
-                  </div>
-                  <div class="search-meta-sub">${item.bandeira} · ${item.local}</div>
-                </div>
-              </button>
-            `;
-          }).join('');
-        }
-
-        searchResults.classList.add('open');
-      }
-
-      searchInput?.addEventListener('input', renderSearchResults);
-      searchInput?.addEventListener('focus', () => {
-        if (searchInput.value.trim()) renderSearchResults();
-      });
-
-      searchResults?.addEventListener('click', (e) => {
-        const btn = e.target.closest('.search-result-item');
-        if (!btn) return;
-        const idx = Number(btn.dataset.index);
-        showPhoto(idx);
-        searchResults.classList.remove('open');
-        searchInput.value = '';
-      });
-
-      document.addEventListener('click', (e) => {
-        if (searchWrap && !searchWrap.contains(e.target)) {
-          searchResults?.classList.remove('open');
-        }
-      });
-
-      function preloadAdjacent(idx) {
-        if (fotos.length <= 1) return;
-        const nextIdx = (idx + 1) % fotos.length;
-        const prevIdx = (idx - 1 + fotos.length) % fotos.length;
-        [nextIdx, prevIdx].forEach((i) => {
-          const im = new Image();
-          im.src = fotos[i].src;
+      for (const card of cards) {
+        card.addEventListener('click', () => {
+          modalTitulo.textContent = card.dataset.titulo || 'Fotografia';
+          modalImg.src = card.dataset.img || '';
+          modalImg.alt = card.dataset.titulo || '';
+          modalInfo.textContent = card.dataset.detalhe || '';
+          modal.showModal();
         });
       }
 
-      function updateLightbox() {
-        if (!fotos.length) return;
-        const item = fotos[currentIndex];
-        const fuelCls = getFuelClass(item.veiculo);
-        const lineHtml = isNoLine(item.linha)
-          ? `<span>Linha -</span>`
-          : `<span>Linha <span class="lr-badge ${getLineBadgeClass(item.linha)}">${item.linha}</span></span>`;
-        const statusHtml = buildStatusHTML(item.estado);
-        const plateHtml = buildPlateHTML(item.matricula);
-
-        if (lbImg) {
-          lbImg.src = item.src;
-          lbImg.alt = `Veículo ${item.veiculo} — ${isNoLine(item.linha) ? 'Sem linha' : 'Linha ' + item.linha}`;
-        }
-        if (lbCounter) lbCounter.textContent = `${currentIndex + 1} / ${fotos.length}`;
-        if (lbCaption) {
-          lbCaption.innerHTML =
-            `<span>Veículo <span class="bus-badge ${fuelCls}">${item.veiculo}</span></span>` +
-            (statusHtml ? statusHtml : '') +
-            (plateHtml ? plateHtml : '') +
-            `<span>·</span>` +
-            lineHtml +
-            `<span>· ${item.bandeira} · ${item.local}</span>`;
-        }
-        if (lbPrev) lbPrev.disabled = fotos.length <= 1;
-        if (lbNext) lbNext.disabled = fotos.length <= 1;
-      }
-
-      function openLightbox() {
-        if (!fotos.length || !lightbox) return;
-        updateLightbox();
-        lightbox.classList.add('open');
-        document.body.style.overflow = 'hidden';
-      }
-
-      function closeLightbox() {
-        if (!lightbox) return;
-        lightbox.classList.remove('open');
-        document.body.style.overflow = '';
-      }
-
-      function showPhoto(index) {
-        if (!fotos.length) return;
-        currentIndex = (index + fotos.length) % fotos.length;
-        const item = fotos[currentIndex];
-        const lineVal = (item.linha || '-').trim();
-
-        if (imgEl) {
-          imgEl.src = item.src;
-          imgEl.alt = `Veículo ${item.veiculo} — ${isNoLine(lineVal) ? 'Sem linha' : 'Linha ' + lineVal}`;
-        }
-        const counterText = `${currentIndex + 1} / ${fotos.length}`;
-        if (counterEl) counterEl.textContent = counterText;
-        if (metaCounterEl) metaCounterEl.textContent = counterText;
-
-        if (fields.veiculo) {
-          const busVal = (item.veiculo || '-').trim();
-          const estadoNorm = normalizeSearch(item.estado || '');
-          const isAbatido = estadoNorm.includes('abat');
-
-          fields.veiculo.textContent = busVal;
-          fields.veiculo.dataset.bus = busVal;
-          fields.veiculo.dataset.abatido = String(isAbatido);
-          fields.veiculo.className = `bus-badge ${getFuelClass(busVal)}${isAbatido ? ' is-decommissioned' : ''}`.trim();
-
-          if (!busVal || busVal === '-' || isAbatido) {
-            fields.veiculo.href = '#';
-            fields.veiculo.title = isAbatido ? 'Viatura abatida' : '';
-          } else {
-            fields.veiculo.href = `/lista-do-dia?bus=${encodeURIComponent(busVal)}`;
-            fields.veiculo.title = `Ver histórico de 30 dias do veículo ${busVal}`;
-          }
-        }
-
-        if (fields.estado) {
-          const stVal = (item.estado || '').trim();
-          const stCls = getStatusClass(stVal);
-          fields.estado.textContent = stVal;
-          fields.estado.className = `status-badge ${stCls}`.trim();
-        }
-
-        const matVal = (item.matricula || '').trim();
-        if (matVal && matVal !== '-') {
-          if (fields.matricula) fields.matricula.textContent = matVal;
-          plateWrap?.classList.remove('is-empty');
-          plateFallback?.classList.remove('visible');
-        } else {
-          plateWrap?.classList.add('is-empty');
-          plateFallback?.classList.add('visible');
-        }
-
-        if (fields.linha) {
-          if (isNoLine(lineVal)) {
-            fields.linha.textContent = '-';
-            fields.linha.className = '';
-            fields.linha.style.color = '#fff';
-            fields.linha.style.textDecoration = 'none';
-            fields.linha.style.cursor = 'default';
-            fields.linha.dataset.line = '-';
-            fields.linha.removeAttribute('href');
-            fields.linha.removeAttribute('title');
-          } else {
-            fields.linha.textContent = lineVal;
-            fields.linha.className = `lr-badge ${getLineBadgeClass(lineVal)}`.trim();
-            fields.linha.style.color = '';
-            fields.linha.style.cursor = '';
-            fields.linha.dataset.line = lineVal;
-            if (NO_ROUTE_LINES.has(lineVal.toUpperCase())) {
-              fields.linha.href = '#';
-              fields.linha.title = 'Percurso indisponível';
-            } else {
-              fields.linha.href = `/percursos?linha=${encodeURIComponent(lineVal)}`;
-              fields.linha.title = `Ver percurso da linha ${lineVal}`;
-            }
-          }
-        }
-
-        ['modelo', 'bandeira', 'local', 'ref', 'observacoes', 'paragensVisiveis', 'dataCaptura'].forEach((key) => {
-          if (fields[key]) fields[key].textContent = item[key] || '-';
-        });
-
-        if (lightbox?.classList.contains('open')) {
-          updateLightbox();
-        }
-
-        preloadAdjacent(currentIndex);
-      }
-
-      async function loadFotos() {
-        try {
-          const res = await fetch('/static/images/fotos/Fotografias%20AdB.csv');
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const raw = (await res.text()).replace(/^\uFEFF/, '');
-          const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-          if (lines.length < 2) throw new Error('CSV vazio');
-
-          const delimiter = lines[0].includes(';') ? ';' : ',';
-          const headers = parseCSVLine(lines[0], delimiter).map(normalizeKey);
-
-          for (let i = 1; i < lines.length; i++) {
-            const cols = parseCSVLine(lines[i], delimiter);
-            const rowObj = {};
-            headers.forEach((h, idx) => {
-              rowObj[h] = (cols[idx] ?? '').trim();
-            });
-
-            const rawCode = rowObj['ref'] || '';
-            if (!rawCode) continue;
-
-            const cleanCode = rawCode.replace(/\.[^.]+$/, '').toLowerCase();
-            const withPrefix = cleanCode.startsWith('web-') ? cleanCode : `web-${cleanCode}`;
-            const dataVal = rowObj['data'] || '';
-            const estadoVal = rowObj['estado'] || rowObj['estadodoveiculo'] || rowObj['estadoveiculo'] || rowObj['status'] || '';
-
-            fotos.push({
-              src: `/static/images/fotos/${withPrefix}.jpg`,
-              ref: rawCode || '-',
-              veiculo: rowObj['veiculo'] || '-',
-              estado: estadoVal,
-              modelo: rowObj['modelo'] || '-',
-              matricula: rowObj['matricula'] || '-',
-              linha: rowObj['linha'] || '-',
-              bandeira: rowObj['bandeira'] || '-',
-              local: rowObj['local'] || '-',
-              observacoes: formatObs(rowObj['observacoes']),
-              paragensVisiveis: formatObs(rowObj['paragensvisiveis']),
-              dataCaptura: formatDateSlashes(dataVal),
-            });
-          }
-
-          // Ordenar: 1. Número de frota -> 2. Data de captura -> 3. Linha -> 4. Ref
-          fotos.sort((a, b) => {
-            const busDiff = parseNumeric(a.veiculo) - parseNumeric(b.veiculo);
-            if (busDiff !== 0) return busDiff;
-
-            const dateDiff = parsePtDateToMs(a.dataCaptura) - parsePtDateToMs(b.dataCaptura);
-            if (dateDiff !== 0) return dateDiff;
-
-            const lineDiff = parseNumeric(a.linha) - parseNumeric(b.linha);
-            if (lineDiff !== 0) return lineDiff;
-
-            return String(a.ref).localeCompare(String(b.ref), 'pt', { numeric: true });
-          });
-
-          if (fotos.length > 0) {
-            if (emptyEl) emptyEl.style.display = 'none';
-            if (viewerEl) viewerEl.style.display = '';
-            if (counterEl) counterEl.classList.add('has-photos');
-            if (searchWrap) searchWrap.style.display = '';
-            showPhoto(0);
-            if (btnPrev) btnPrev.disabled = fotos.length <= 1;
-            if (btnNext) btnNext.disabled = fotos.length <= 1;
-          } else if (emptyEl) {
-            emptyEl.innerHTML = '<p>Nenhuma fotografia encontrada em <code>/static/images/fotos/Fotografias AdB.csv</code>.</p>';
-          }
-        } catch (err) {
-          console.error('Erro ao carregar Fotografias AdB.csv:', err);
-          if (emptyEl) {
-            emptyEl.innerHTML = '<p>Não foi possível carregar o ficheiro <code>Fotografias AdB.csv</code>.</p>';
-          }
-        }
-      }
-
-      // Eventos de navegação e lightbox
-      imgEl?.addEventListener('click', openLightbox);
-      btnPrev?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        showPhoto(currentIndex - 1);
+      modalFechar?.addEventListener('click', () => modal.close());
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) modal.close();
       });
-      btnNext?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        showPhoto(currentIndex + 1);
-      });
-
-      lbClose?.addEventListener('click', closeLightbox);
-      lbPrev?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        showPhoto(currentIndex - 1);
-      });
-      lbNext?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        showPhoto(currentIndex + 1);
-      });
-
-      // Fechar ao clicar fora da imagem
-      lightbox?.addEventListener('click', (e) => {
-        if (e.target === lightbox || e.target === lbWrap) {
-          closeLightbox();
-        }
-      });
-
-      // Swipe (deslizar com o dedo) na janela flutuante em mobile
-      let touchStartX = 0;
-      lightbox?.addEventListener('touchstart', (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-      }, { passive: true });
-      lightbox?.addEventListener('touchend', (e) => {
-        if (fotos.length <= 1) return;
-        const diff = e.changedTouches[0].screenX - touchStartX;
-        if (Math.abs(diff) > 45) {
-          showPhoto(diff < 0 ? currentIndex + 1 : currentIndex - 1);
-        }
-      }, { passive: true });
-
-      // ── MODAL "SOBRE O ARQUIVO" ────────────────────────────────────
-      const infoModal = document.getElementById('archive-info-modal');
-      const btnInfoOpen = document.getElementById('btn-archive-info');
-      const btnInfoClose = document.getElementById('btn-archive-info-close');
-
-      function openInfoModal() {
-        infoModal?.classList.add('open');
-        document.body.style.overflow = 'hidden';
-      }
-
-      function closeInfoModal() {
-        infoModal?.classList.remove('open');
-        if (!lightbox?.classList.contains('open')) {
-          document.body.style.overflow = '';
-        }
-      }
-
-      btnInfoOpen?.addEventListener('click', openInfoModal);
-      btnInfoClose?.addEventListener('click', closeInfoModal);
-
-      infoModal?.addEventListener('click', (e) => {
-        if (e.target === infoModal) closeInfoModal();
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (infoModal?.classList.contains('open')) {
-            closeInfoModal();
-          } else if (lightbox?.classList.contains('open')) {
-            closeLightbox();
-          } else {
-            searchResults?.classList.remove('open');
-          }
-        } else if (e.key === 'ArrowLeft' && fotos.length > 1 && document.activeElement !== searchInput) {
-          showPhoto(currentIndex - 1);
-        } else if (e.key === 'ArrowRight' && fotos.length > 1 && document.activeElement !== searchInput) {
-          showPhoto(currentIndex + 1);
-        }
-      });
-
-      loadFotos();
     </script>
   </body>
 </html>

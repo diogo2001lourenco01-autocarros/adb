@@ -1,0 +1,3034 @@
+[
+  {
+    "numero_frota": "0",
+    "matricula": "25-CX-96",
+    "modelo": "Setra S315UL-GT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "0",
+    "matricula": "BN-77-VU",
+    "modelo": "Irizar Integral (i6s)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2024
+  },
+  {
+    "numero_frota": "101",
+    "matricula": "SP-38-81",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "102",
+    "matricula": "SP-34-71",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "103",
+    "matricula": "SP-34-72",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "104",
+    "matricula": "SP-38-82",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "105",
+    "matricula": "SP-38-83",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "106",
+    "matricula": "NO-70-14",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "107",
+    "matricula": "SP-34-73",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "108",
+    "matricula": "SP-38-84",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "109",
+    "matricula": "SP-34-74",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "110",
+    "matricula": "SP-38-85",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "Fanfarra Os Geraldinos (TUB)",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "111",
+    "matricula": "SP-34-75",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "112",
+    "matricula": "SP-34-76",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "113",
+    "matricula": "SP-38-86",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "114",
+    "matricula": "SP-38-87",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "115",
+    "matricula": "SP-38-88",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "116",
+    "matricula": "SP-38-89",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "117",
+    "matricula": "SP-38-90",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "Escola de Condução Verde Minho",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "118",
+    "matricula": "TR-41-42",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "119",
+    "matricula": "TR-41-43",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "120",
+    "matricula": "TR-41-44",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "121",
+    "matricula": "TR-41-45",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "122",
+    "matricula": "TR-41-46",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "123",
+    "matricula": "TR-41-47",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "124",
+    "matricula": "TR-41-48",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "125",
+    "matricula": "TR-41-49",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "126",
+    "matricula": "TR-41-50",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "127",
+    "matricula": "TR-41-51",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "128",
+    "matricula": "TR-41-52",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "129",
+    "matricula": "OM-67-27",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "130",
+    "matricula": "OM-67-28",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "131",
+    "matricula": "OM-67-29",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "132",
+    "matricula": "OM-67-30",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "133",
+    "matricula": "OM-67-31",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "134",
+    "matricula": "OM-67-32",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "135",
+    "matricula": "OM-67-33",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "136",
+    "matricula": "OM-67-34",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "137",
+    "matricula": "OM-67-35",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "138",
+    "matricula": "OM-67-36",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "139",
+    "matricula": "OM-76-06",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "140",
+    "matricula": "OM-76-07",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "141",
+    "matricula": "OM-76-08",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "142",
+    "matricula": "OM-76-09",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "143",
+    "matricula": "OM-78-42",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "144",
+    "matricula": "TR-71-54",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "145",
+    "matricula": "TR-71-56",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "146",
+    "matricula": "TR-71-55",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "147",
+    "matricula": "TR-71-57",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "148",
+    "matricula": "TR-71-58",
+    "modelo": "Magirus-Deutz 260H110 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1982
+  },
+  {
+    "numero_frota": "149",
+    "matricula": "NP-82-44",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1979
+  },
+  {
+    "numero_frota": "150",
+    "matricula": "NO-56-17",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "151",
+    "matricula": "SS-49-33",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "152",
+    "matricula": "SS-49-35",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "153",
+    "matricula": "SS-49-34",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "154",
+    "matricula": "SS-49-32",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "155",
+    "matricula": "SS-49-01",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "156",
+    "matricula": "SS-49-02",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "157",
+    "matricula": "SS-49-03",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "158",
+    "matricula": "SS-49-04",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1980
+  },
+  {
+    "numero_frota": "159",
+    "matricula": "OT-90-62",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1984
+  },
+  {
+    "numero_frota": "160",
+    "matricula": "OT-90-63",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1984
+  },
+  {
+    "numero_frota": "161",
+    "matricula": "NO-44-63",
+    "modelo": "Magirus-Deutz 230P113",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "162",
+    "matricula": "QM-93-84",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1988
+  },
+  {
+    "numero_frota": "163",
+    "matricula": "QM-93-65",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1988
+  },
+  {
+    "numero_frota": "164",
+    "matricula": "QM-93-66",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1988
+  },
+  {
+    "numero_frota": "165",
+    "matricula": "QQ-60-85",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "166",
+    "matricula": "QQ-84-10",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "167",
+    "matricula": "QQ-84-11",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "168",
+    "matricula": "QQ-84-12",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "169",
+    "matricula": "QQ-99-08",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "170",
+    "matricula": "QR-23-28",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "> Passou Capital Eur. Juventude 2012",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "171",
+    "matricula": "QR-23-29",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "172",
+    "matricula": "QR-49-98",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "173",
+    "matricula": "QR-49-90",
+    "modelo": "Volvo B10R-5639 (Camo UR88)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "174",
+    "matricula": "RQ-57-34",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1991
+  },
+  {
+    "numero_frota": "175",
+    "matricula": "RQ-57-33",
+    "modelo": "Volvo B10R-5639 (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1991
+  },
+  {
+    "numero_frota": "176",
+    "matricula": "66-51-DH",
+    "modelo": "Magirus-Deutz 260H110",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "177",
+    "matricula": "39-15-CR",
+    "modelo": "Magirus-Deutz 260H110",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "178",
+    "matricula": "56-41-DF",
+    "modelo": "Magirus-Deutz 260H110",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "179",
+    "matricula": "39-16-CR",
+    "modelo": "Magirus-Deutz 260H110",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "180",
+    "matricula": "NO-66-45",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "181",
+    "matricula": "TS-91-51",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano Alpha)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "182",
+    "matricula": "NO-66-49",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "183",
+    "matricula": "TS-84-37",
+    "modelo": "Magirus-Deutz 230P113 (Salvador Caetano Alpha)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "184",
+    "matricula": "33-89-HL",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1996
+  },
+  {
+    "numero_frota": "185",
+    "matricula": "34-04-HL",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1996
+  },
+  {
+    "numero_frota": "186",
+    "matricula": "33-90-HL",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1996
+  },
+  {
+    "numero_frota": "187",
+    "matricula": "34-06-HL",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1996
+  },
+  {
+    "numero_frota": "188",
+    "matricula": "13-05-EP",
+    "modelo": "Mercedes-Benz O305 (Daimler)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "189",
+    "matricula": "13-06-EP",
+    "modelo": "Mercedes-Benz O305 (Daimler)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1981
+  },
+  {
+    "numero_frota": "190",
+    "matricula": "68-62-EL",
+    "modelo": "Renault PS150 (Camo Olympus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1801",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "191",
+    "matricula": "68-63-EL",
+    "modelo": "Renault PS150 (Camo Olympus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1802",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "192",
+    "matricula": "68-59-EL",
+    "modelo": "Renault PS150 (Camo Olympus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1803",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "193",
+    "matricula": "68-64-EL",
+    "modelo": "Renault PS150 (Camo Olympus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1804",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "194",
+    "matricula": "68-60-EL",
+    "modelo": "Renault PS150 (Camo Olympus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1805",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "195",
+    "matricula": "03-18-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "196",
+    "matricula": "03-19-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "197",
+    "matricula": "03-20-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "198",
+    "matricula": "03-21-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "199",
+    "matricula": "03-22-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "200",
+    "matricula": "03-23-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "201",
+    "matricula": "03-24-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "202",
+    "matricula": "03-25-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "203",
+    "matricula": "03-26-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "204",
+    "matricula": "03-27-PO",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold MAN 2K)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2000
+  },
+  {
+    "numero_frota": "205",
+    "matricula": "91-01-RP",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2001
+  },
+  {
+    "numero_frota": "206",
+    "matricula": "91-02-RP",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2001
+  },
+  {
+    "numero_frota": "207",
+    "matricula": "91-03-RP",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2001
+  },
+  {
+    "numero_frota": "208",
+    "matricula": "91-04-RP",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2001
+  },
+  {
+    "numero_frota": "209",
+    "matricula": "91-05-RP",
+    "modelo": "MAN NL233 CNG (Salvador Caetano CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2001
+  },
+  {
+    "numero_frota": "210",
+    "matricula": "64-84-UB",
+    "modelo": "MAN NL232 CNG",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1996
+  },
+  {
+    "numero_frota": "211",
+    "matricula": "55-20-TP",
+    "modelo": "Mercedes-Benz O520 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2002
+  },
+  {
+    "numero_frota": "212",
+    "matricula": "55-21-TP",
+    "modelo": "Mercedes-Benz O520 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2002
+  },
+  {
+    "numero_frota": "213",
+    "matricula": "55-22-TP",
+    "modelo": "Mercedes-Benz O520 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2002
+  },
+  {
+    "numero_frota": "214",
+    "matricula": "55-23-TP",
+    "modelo": "Mercedes-Benz O520 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2002
+  },
+  {
+    "numero_frota": "215",
+    "matricula": "46-24-TV",
+    "modelo": "Mercedes-Benz O520 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2002
+  },
+  {
+    "numero_frota": "216",
+    "matricula": "61-54-TV",
+    "modelo": "Mercedes-Benz O520 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2002
+  },
+  {
+    "numero_frota": "217",
+    "matricula": "31-94-VS",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2003
+  },
+  {
+    "numero_frota": "218",
+    "matricula": "31-96-VS",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2003
+  },
+  {
+    "numero_frota": "219",
+    "matricula": "31-97-VS",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2003
+  },
+  {
+    "numero_frota": "220",
+    "matricula": "31-98-VS",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2003
+  },
+  {
+    "numero_frota": "221",
+    "matricula": "31-99-VS",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2003
+  },
+  {
+    "numero_frota": "222",
+    "matricula": "37-AU-64",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2005
+  },
+  {
+    "numero_frota": "223",
+    "matricula": "37-AU-65",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2005
+  },
+  {
+    "numero_frota": "224",
+    "matricula": "37-AU-66",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2005
+  },
+  {
+    "numero_frota": "225",
+    "matricula": "37-AU-67",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2005
+  },
+  {
+    "numero_frota": "226",
+    "matricula": "37-AU-68",
+    "modelo": "MAN 12.220 HOCL/NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2005
+  },
+  {
+    "numero_frota": "227",
+    "matricula": "88-CS-22",
+    "modelo": "Mercedes-Benz O405",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1992
+  },
+  {
+    "numero_frota": "228",
+    "matricula": "88-CS-23",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "229",
+    "matricula": "88-CS-24",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "230",
+    "matricula": "88-CS-25",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "231",
+    "matricula": "88-CS-26",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "232",
+    "matricula": "88-CS-27",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "233",
+    "matricula": "88-CS-28",
+    "modelo": "Mercedes-Benz O405",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1992
+  },
+  {
+    "numero_frota": "234",
+    "matricula": "88-CS-29",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "235",
+    "matricula": "88-CS-30",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "236",
+    "matricula": "88-CS-31",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "237",
+    "matricula": "88-CS-32",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "238",
+    "matricula": "06-CT-30",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "239",
+    "matricula": "06-CT-31",
+    "modelo": "Mercedes-Benz O405N2",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "240",
+    "matricula": "12-DC-36",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "241",
+    "matricula": "12-DC-37",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "242",
+    "matricula": "12-DC-38",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "243",
+    "matricula": "46-FE-57",
+    "modelo": "Mercedes-Benz O405 (Unicar U90)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1992
+  },
+  {
+    "numero_frota": "244",
+    "matricula": "46-FE-56",
+    "modelo": "Mercedes-Benz O405 (Unicar U90)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1992
+  },
+  {
+    "numero_frota": "245",
+    "matricula": "28-FN-03",
+    "modelo": "Mercedes-Benz O405 (Unicar U90)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "246",
+    "matricula": "08-FF-20",
+    "modelo": "Mercedes-Benz O405 (Unicar)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "247",
+    "matricula": "08-FF-21",
+    "modelo": "Mercedes-Benz O405 (Unicar)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "248",
+    "matricula": "28-FN-04",
+    "modelo": "Mercedes-Benz O405 (Unicar U90)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "249",
+    "matricula": "28-FN-06",
+    "modelo": "Mercedes-Benz O405 (Unicar U90)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "250",
+    "matricula": "93-EO-56",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2007)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "251",
+    "matricula": "93-EO-57",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2007)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "252",
+    "matricula": "93-EO-58",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2007)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "253",
+    "matricula": "93-EO-59",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2007)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "254",
+    "matricula": "93-EO-60",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2007)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2007
+  },
+  {
+    "numero_frota": "255",
+    "matricula": "35-FT-04",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "256",
+    "matricula": "35-FT-05",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "257",
+    "matricula": "35-FT-06",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "258",
+    "matricula": "35-FT-07",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "259",
+    "matricula": "35-FT-08",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "260",
+    "matricula": "32-FU-39",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "261",
+    "matricula": "32-FU-40",
+    "modelo": "Mercedes-Benz O405N1",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "262",
+    "matricula": "08-FT-99",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2008)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "263",
+    "matricula": "09-FT-00",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2008)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "264",
+    "matricula": "09-FT-01",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2008)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "265",
+    "matricula": "09-FT-02",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2008)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "266",
+    "matricula": "09-FT-03",
+    "modelo": "MAN 12.240 HOCL/R-NL (Irmãos Mota Atomic Midi UR2008)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "267",
+    "matricula": "24-11-EJ",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1575",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "268",
+    "matricula": "79-17-EJ",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1581",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "269",
+    "matricula": "79-19-EJ",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1585",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "270",
+    "matricula": "79-42-EJ",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1582",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "271",
+    "matricula": "32-18-EM",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1584",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "272",
+    "matricula": "15-50-EM",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1583",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "273",
+    "matricula": "97-19-CH",
+    "modelo": "Mercedes-Benz O405 (Camo U1001S)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1560",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "274",
+    "matricula": "80-05-CS",
+    "modelo": "Mercedes-Benz O405 (Camo U1001S)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1570",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "275",
+    "matricula": "80-06-CS",
+    "modelo": "Mercedes-Benz O405 (Camo U1001S)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1566",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "276",
+    "matricula": "97-20-CH",
+    "modelo": "Mercedes-Benz O405 (Camo U1001S)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1563",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "277",
+    "matricula": "80-08-CS",
+    "modelo": "Mercedes-Benz O405 (Camo U1001S)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1568",
+    "ano_primeira_matricula": 1993
+  },
+  {
+    "numero_frota": "278",
+    "matricula": "95-88-EL",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1596",
+    "ano_primeira_matricula": 1994
+  },
+  {
+    "numero_frota": "279",
+    "matricula": "55-02-ES",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1606",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "280",
+    "matricula": "88-62-EX",
+    "modelo": "Mercedes-Benz O405 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1619",
+    "ano_primeira_matricula": 1995
+  },
+  {
+    "numero_frota": "281",
+    "matricula": "46-JA-81",
+    "modelo": "Volvo B7R LE (Irmãos Mota Atomic URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "282",
+    "matricula": "46-JA-82",
+    "modelo": "Volvo B7R LE (Irmãos Mota Atomic URB)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "283",
+    "matricula": "03-MM-57",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "284",
+    "matricula": "03-MM-58",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "285",
+    "matricula": "03-MM-59",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "286",
+    "matricula": "03-MM-60",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "287",
+    "matricula": "03-MM-61",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "288",
+    "matricula": "03-MM-62",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "289",
+    "matricula": "03-MM-63",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "290",
+    "matricula": "03-MM-64",
+    "modelo": "Mercedes-Benz Sprinter 519CDi (UNVI)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "291",
+    "matricula": "99-54-ZD",
+    "modelo": "Mercedes-Benz Sprinter 416CDi (Evobus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1811",
+    "ano_primeira_matricula": 2004
+  },
+  {
+    "numero_frota": "292",
+    "matricula": "17-BI-69",
+    "modelo": "Mercedes-Benz 416CDi NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1812",
+    "ano_primeira_matricula": 2006
+  },
+  {
+    "numero_frota": "293",
+    "matricula": "84-BL-00",
+    "modelo": "Mercedes-Benz 416CDi NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1813",
+    "ano_primeira_matricula": 2006
+  },
+  {
+    "numero_frota": "294",
+    "matricula": "35-BN-78",
+    "modelo": "Mercedes-Benz 416CDi NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1814",
+    "ano_primeira_matricula": 2006
+  },
+  {
+    "numero_frota": "295",
+    "matricula": "06-CB-83",
+    "modelo": "Mercedes-Benz Sprinter 416CDi (Evobus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1815",
+    "ano_primeira_matricula": 2006
+  },
+  {
+    "numero_frota": "305",
+    "matricula": "83-71-JM",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1700",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "306",
+    "matricula": "93-34-JX",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1701",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "307",
+    "matricula": "45-36-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1709",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "308",
+    "matricula": "45-37-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1714",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "309",
+    "matricula": "45-38-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1711",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "310",
+    "matricula": "45-40-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1706",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "311",
+    "matricula": "45-41-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1702",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "312",
+    "matricula": "45-42-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1712",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "313",
+    "matricula": "45-43-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1713",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "314",
+    "matricula": "45-45-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1705",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "315",
+    "matricula": "45-46-LP",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1703",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "316",
+    "matricula": "24-07-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1722",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "317",
+    "matricula": "24-10-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1718",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "318",
+    "matricula": "24-11-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1716",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "319",
+    "matricula": "24-15-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1719",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "320",
+    "matricula": "24-16-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1717",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "321",
+    "matricula": "24-17-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1720",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "322",
+    "matricula": "24-19-LU",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1723",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "323",
+    "matricula": "93-91-ME",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1762",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "324",
+    "matricula": "94-03-ME",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1763",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "325",
+    "matricula": "09-38-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1767",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "326",
+    "matricula": "09-39-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1782",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "327",
+    "matricula": "09-41-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1787",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "328",
+    "matricula": "09-44-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1773",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "329",
+    "matricula": "09-45-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1769",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "330",
+    "matricula": "09-47-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1771",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "331",
+    "matricula": "09-48-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1780",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "332",
+    "matricula": "09-60-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1761",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "333",
+    "matricula": "09-63-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1775",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "334",
+    "matricula": "09-64-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1774",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "335",
+    "matricula": "09-65-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1768",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "336",
+    "matricula": "09-66-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1777",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "337",
+    "matricula": "09-67-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1776",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "338",
+    "matricula": "09-68-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1788",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "339",
+    "matricula": "09-70-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1783",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "340",
+    "matricula": "09-71-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1781",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "341",
+    "matricula": "09-72-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1784",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "342",
+    "matricula": "29-53-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1770",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "343",
+    "matricula": "29-54-MI",
+    "modelo": "Mercedes-Benz O405N2 (Camo Camus)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1772",
+    "ano_primeira_matricula": 1998
+  },
+  {
+    "numero_frota": "344",
+    "matricula": "03-VT-84",
+    "modelo": "Setra S415NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "345",
+    "matricula": "04-VT-40",
+    "modelo": "Setra S415NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "346",
+    "matricula": "05-VT-73",
+    "modelo": "Setra S415NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "347",
+    "matricula": "06-VT-60",
+    "modelo": "Setra S415NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "348",
+    "matricula": "06-VT-67",
+    "modelo": "Setra S415NF (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2010
+  },
+  {
+    "numero_frota": "349",
+    "matricula": "AE-78-FD",
+    "modelo": "Volvo 8700 LE",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "350",
+    "matricula": "AE-77-GP",
+    "modelo": "Volvo 8700 LE",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "351",
+    "matricula": "AE-42-GB",
+    "modelo": "Volvo 8700 LE",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "352",
+    "matricula": "AE-36-FF",
+    "modelo": "Volvo 8700 LE",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "353",
+    "matricula": "AE-42-FV",
+    "modelo": "Volvo 8700 LE",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "354",
+    "matricula": "AE-53-FD",
+    "modelo": "Volvo 8700 LE",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2011
+  },
+  {
+    "numero_frota": "401",
+    "matricula": "FD-32-06",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1983
+  },
+  {
+    "numero_frota": "402",
+    "matricula": "FD-32-05",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1983
+  },
+  {
+    "numero_frota": "403",
+    "matricula": "MP-17-79",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1983
+  },
+  {
+    "numero_frota": "404",
+    "matricula": "QN-04-25",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1987
+  },
+  {
+    "numero_frota": "405",
+    "matricula": "QN-04-26",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1987
+  },
+  {
+    "numero_frota": "406",
+    "matricula": "QN-04-28",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1987
+  },
+  {
+    "numero_frota": "407",
+    "matricula": "QR-10-04",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "408",
+    "matricula": "QR-50-07",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "409",
+    "matricula": "QR-50-08",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1989
+  },
+  {
+    "numero_frota": "410",
+    "matricula": "RQ-57-36",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1991
+  },
+  {
+    "numero_frota": "411",
+    "matricula": "RQ-57-37",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1991
+  },
+  {
+    "numero_frota": "412",
+    "matricula": "PQ-11-33",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1991
+  },
+  {
+    "numero_frota": "413",
+    "matricula": "RQ-57-35",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1991
+  },
+  {
+    "numero_frota": "414",
+    "matricula": "PT-52-23",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1041",
+    "ano_primeira_matricula": 1986
+  },
+  {
+    "numero_frota": "415",
+    "matricula": "QO-61-44",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1062",
+    "ano_primeira_matricula": 1988
+  },
+  {
+    "numero_frota": "416",
+    "matricula": "TP-46-08",
+    "modelo": "Volvo B10MA (Camo)",
+    "estado": "abatido",
+    "observacoes": "ex STCP 1026",
+    "ano_primeira_matricula": 1986
+  },
+  {
+    "numero_frota": "417",
+    "matricula": "57-JR-42",
+    "modelo": "Mercedes-Benz O405GN2 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "418",
+    "matricula": "57-JR-43",
+    "modelo": "Mercedes-Benz O405GN2 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "419",
+    "matricula": "57-JR-44",
+    "modelo": "Mercedes-Benz O405GN2 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "420",
+    "matricula": "57-JR-45",
+    "modelo": "Mercedes-Benz O405GN2 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "421",
+    "matricula": "57-JR-46",
+    "modelo": "Mercedes-Benz O405GN2 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "422",
+    "matricula": "57-JR-47",
+    "modelo": "Mercedes-Benz O405GN2 (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 1997
+  },
+  {
+    "numero_frota": "423",
+    "matricula": "BM-85-MU",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "424",
+    "matricula": "BM-10-MX",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "425",
+    "matricula": "BM-60-MX",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "426",
+    "matricula": "BM-66-MX",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "427",
+    "matricula": "BM-04-NA",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "428",
+    "matricula": "BM-70-OD",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "429",
+    "matricula": "BM-18-OH",
+    "modelo": "Mercedes-Benz O530G CNG (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2008
+  },
+  {
+    "numero_frota": "900",
+    "matricula": "AJ-98-VC",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "901",
+    "matricula": "AJ-99-VC",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "902",
+    "matricula": "AJ-00-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "903",
+    "matricula": "AJ-01-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "904",
+    "matricula": "AJ-02-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "905",
+    "matricula": "AJ-03-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "906",
+    "matricula": "AJ-04-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "907",
+    "matricula": "AJ-05-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "908",
+    "matricula": "AJ-06-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "909",
+    "matricula": "AJ-07-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "910",
+    "matricula": "AJ-08-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "911",
+    "matricula": "AJ-09-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "912",
+    "matricula": "AJ-10-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "913",
+    "matricula": "AJ-11-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "914",
+    "matricula": "AJ-12-VD",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "915",
+    "matricula": "AJ-23-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "916",
+    "matricula": "AJ-24-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "917",
+    "matricula": "AJ-25-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "918",
+    "matricula": "AJ-26-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "919",
+    "matricula": "AJ-27-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "920",
+    "matricula": "AJ-28-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "921",
+    "matricula": "AJ-29-ZZ",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "922",
+    "matricula": "AL-28-HG",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "923",
+    "matricula": "AL-29-HG",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "924",
+    "matricula": "AL-30-HG",
+    "modelo": "Mercedes-Benz Conecto NGT (Evobus)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2021
+  },
+  {
+    "numero_frota": "1001",
+    "matricula": "71-VI-23",
+    "modelo": "Caetano CBN006e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2018
+  },
+  {
+    "numero_frota": "1002",
+    "matricula": "71-VI-29",
+    "modelo": "Caetano CBN006e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2018
+  },
+  {
+    "numero_frota": "1003",
+    "matricula": "71-VI-47",
+    "modelo": "Caetano CBN006e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2018
+  },
+  {
+    "numero_frota": "1004",
+    "matricula": "72-VI-10",
+    "modelo": "Caetano CBN006e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2018
+  },
+  {
+    "numero_frota": "1005",
+    "matricula": "72-VI-23",
+    "modelo": "Caetano CBN006e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2018
+  },
+  {
+    "numero_frota": "1006",
+    "matricula": "72-VI-33",
+    "modelo": "Caetano CBN006e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2018
+  },
+  {
+    "numero_frota": "1007",
+    "matricula": "99-ZV-33",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1008",
+    "matricula": "AA-06-PX",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1009",
+    "matricula": "AA-11-PX",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1010",
+    "matricula": "AA-14-PX",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1011",
+    "matricula": "AA-70-PX",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1012",
+    "matricula": "AA-83-PX",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1013",
+    "matricula": "AA-90-PZ",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2020
+  },
+  {
+    "numero_frota": "1014",
+    "matricula": "AZ-08-JX",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1015",
+    "matricula": "AZ-09-ZV",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1016",
+    "matricula": "AZ-10-ZV",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1017",
+    "matricula": "AZ-00-ZZ",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1018",
+    "matricula": "AZ-63-ZZ",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1019",
+    "matricula": "BA-37-AB",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1020",
+    "matricula": "BD-09-ZT",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1021",
+    "matricula": "BD-24-ZT",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1022",
+    "matricula": "BD-62-ZS",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1023",
+    "matricula": "BD-19-ZT",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1024",
+    "matricula": "BD-93-ZS",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1025",
+    "matricula": "BD-72-ZQ",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1026",
+    "matricula": "BD-22-ZT",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1027",
+    "matricula": "BD-10-ZR",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1028",
+    "matricula": "BD-84-ZQ",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1029",
+    "matricula": "BD-57-ZS",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1030",
+    "matricula": "BD-91-ZQ",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1031",
+    "matricula": "BD-45-ZR",
+    "modelo": "Caetano CBN010e (CaetanoBus e-CityGold)",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1032",
+    "matricula": "BF-00-TR",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1033",
+    "matricula": "BF-02-TT",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1034",
+    "matricula": "BF-60-TT",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1035",
+    "matricula": "BF-28-TR",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2024
+  },
+  {
+    "numero_frota": "1036",
+    "matricula": "BF-42-TR",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2024
+  },
+  {
+    "numero_frota": "1037",
+    "matricula": "BF-81-TR",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2024
+  },
+  {
+    "numero_frota": "1038",
+    "matricula": "BF-47-UN",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1039",
+    "matricula": "BF-16-UM",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1040",
+    "matricula": "BF-81-UP",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1041",
+    "matricula": "BF-80-UN",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1042",
+    "matricula": "BF-99-UN",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1043",
+    "matricula": "BF-58-UJ",
+    "modelo": "Zhongtong",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2023
+  },
+  {
+    "numero_frota": "1044",
+    "matricula": "CB-03-LX",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1045",
+    "matricula": "CB-09-MB",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1046",
+    "matricula": "CB-13-LV",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1047",
+    "matricula": "CB-25-LU",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1048",
+    "matricula": "CB-27-MA",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1049",
+    "matricula": "CB-28-NX",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1050",
+    "matricula": "CB-35-NZ",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1051",
+    "matricula": "CB-37-LX",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1052",
+    "matricula": "CB-44-LU",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1053",
+    "matricula": "CB-45-LZ",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1054",
+    "matricula": "CB-51-LT",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1055",
+    "matricula": "CB-55-LZ",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1056",
+    "matricula": "CB-56-NX",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1057",
+    "matricula": "CB-60-LX",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1058",
+    "matricula": "CB-70-NV",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1059",
+    "matricula": "CB-81-NS",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1060",
+    "matricula": "CB-85-NS",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1061",
+    "matricula": "CB-86-NT",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1062",
+    "matricula": "CB-89-LT",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1063",
+    "matricula": "CB-96-LV",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1064",
+    "matricula": "CE-32-LJ",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1065",
+    "matricula": "CE-51-LG",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1066",
+    "matricula": "CE-69-LD",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1067",
+    "matricula": "CE-74-LH",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1068",
+    "matricula": "CE-96-LF",
+    "modelo": "Yutong U12",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1069",
+    "matricula": "CE-00-LM",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1070",
+    "matricula": "CE-08-LG",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1071",
+    "matricula": "CE-19-LH",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1072",
+    "matricula": "CE-20-LG",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1073",
+    "matricula": "CE-22-LG",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1074",
+    "matricula": "CE-31-LM",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1075",
+    "matricula": "CE-49-LF",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1076",
+    "matricula": "CE-57-LH",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1077",
+    "matricula": "CE-59-OZ",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  },
+  {
+    "numero_frota": "1078",
+    "matricula": "CE-82-LD",
+    "modelo": "Yutong U10",
+    "estado": "abatido",
+    "observacoes": "",
+    "ano_primeira_matricula": 2026
+  }
+]
