@@ -92,7 +92,9 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
 function classeEstado(estado?: string): string {
   const e = (estado || '').toLowerCase();
   if (e.includes('abat')) return 'badge-estado badge-estado--abatido';
-  if (e.includes('inativ') || e.includes('reserva') || e.includes('parado')) return 'badge-estado badge-estado--inativo';
+  if (e.includes('inativ') || e.includes('reserva') || e.includes('parado')) {
+    return 'badge-estado badge-estado--inativo';
+  }
   return 'badge-estado badge-estado--ativo';
 }
 
@@ -295,8 +297,9 @@ const anosDisponiveis = Array.from(
         cursor: pointer;
         display: flex;
         flex-direction: column;
+        transition: transform 0.15s ease, border-color 0.15s ease;
       }
-      .foto-card:hover { border-color: var(--adb-blue-light); }
+      .foto-card:hover { transform: translateY(-2px); border-color: var(--adb-blue-light); }
 
       .foto-thumb {
         aspect-ratio: 16 / 10;
@@ -306,10 +309,10 @@ const anosDisponiveis = Array.from(
       .foto-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
       .foto-body {
-        padding: 14px;
+        padding: 13px 14px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 7px;
       }
 
       .linha-veiculo-estado {
@@ -320,7 +323,7 @@ const anosDisponiveis = Array.from(
       }
       .veiculo-txt {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 15px;
+        font-size: 14.5px;
         color: #fff;
       }
 
@@ -329,7 +332,7 @@ const anosDisponiveis = Array.from(
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.4px;
-        padding: 3px 9px;
+        padding: 2px 8px;
         border-radius: 999px;
         white-space: nowrap;
       }
@@ -349,7 +352,6 @@ const anosDisponiveis = Array.from(
         color: #fca5a5;
       }
 
-      /* Recriação de chapa de matrícula portuguesa */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
@@ -361,43 +363,33 @@ const anosDisponiveis = Array.from(
         overflow: hidden;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-variant-numeric: tabular-nums;
-        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
       }
       .chapa-pt__eu {
-        width: 22px;
+        width: 20px;
         background: #003399;
         color: #ffcc00;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        font-size: 9px;
+        font-size: 8.5px;
         line-height: 1;
-        gap: 1px;
         padding: 2px 0;
       }
       .chapa-pt__codigo {
-        padding: 3px 10px;
-        font-size: 14px;
-        letter-spacing: 1px;
+        padding: 2px 9px;
+        font-size: 13px;
+        letter-spacing: 0.9px;
         display: flex;
         align-items: center;
       }
 
-      .campo-linha {
-        font-size: 13px;
-        line-height: 1.35;
+      .foto-resumo {
+        font-size: 12.5px;
         color: var(--text-muted);
-      }
-      .campo-linha strong {
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-weight: 900;
-      }
-      .campo-ref {
-        font-size: 12px;
-        color: var(--adb-blue-light);
-        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .vazio {
@@ -412,7 +404,7 @@ const anosDisponiveis = Array.from(
 
       dialog.modal-foto {
         margin: auto;
-        width: min(760px, 94vw);
+        width: min(820px, 95vw);
         background: var(--bg-surface);
         color: #fff;
         border: 1px solid var(--border-subtle);
@@ -420,30 +412,68 @@ const anosDisponiveis = Array.from(
         padding: 0;
         overflow: hidden;
       }
-      dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+      dialog::backdrop { background: rgba(0, 0, 0, 0.78); }
+
       .modal-head {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 12px;
         padding: 14px 18px;
         border-bottom: 1px solid var(--border-subtle);
       }
-      .modal-close {
+      .modal-nav-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .modal-btn {
         background: var(--bg-input);
         color: #fff;
         border: 1px solid var(--border-subtle);
         border-radius: 8px;
         padding: 6px 12px;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
         cursor: pointer;
+      }
+      .modal-btn:hover { border-color: var(--adb-blue-light); }
+
+      .modal-stage {
+        position: relative;
+        background: var(--bg-input);
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .modal-img {
         width: 100%;
-        max-height: 55vh;
+        max-height: 58vh;
         object-fit: contain;
-        background: var(--bg-input);
         display: block;
       }
+      .modal-seta {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        background: rgba(13, 25, 36, 0.85);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-seta:hover { border-color: var(--adb-blue-light); background: var(--adb-blue); }
+      .modal-seta--prev { left: 12px; }
+      .modal-seta--next { right: 12px; }
+
       .modal-lista {
         padding: 16px 18px;
         display: flex;
@@ -451,6 +481,9 @@ const anosDisponiveis = Array.from(
         gap: 6px;
         font-size: 13.5px;
       }
+      .campo-linha { font-size: 13.5px; line-height: 1.4; color: var(--text-muted); }
+      .campo-linha strong { color: #fff; font-family: 'DINBlack', Helvetica, Arial, sans-serif; }
+      .campo-ref { font-size: 12.5px; color: var(--adb-blue-light); font-variant-numeric: tabular-nums; }
     </style>
   </head>
   <body>
@@ -529,6 +562,8 @@ const anosDisponiveis = Array.from(
               .join(' ')
               .toLowerCase();
 
+            const resumo = [item.modelo, item.bandeira, item.local].filter(Boolean).join(' · ');
+
             return (
               <article
                 class="foto-card"
@@ -571,13 +606,7 @@ const anosDisponiveis = Array.from(
                     <span class="chapa-pt__codigo">{item.matricula}</span>
                   </div>
 
-                  <div class="campo-linha"><strong>Modelo:</strong> {item.modelo}</div>
-                  <div class="campo-linha"><strong>Bandeira:</strong> {item.bandeira || '—'}</div>
-                  <div class="campo-linha"><strong>Local:</strong> {item.local || '—'}</div>
-                  <div class="campo-linha"><strong>Paragens visíveis:</strong> {item.paragens || '—'}</div>
-                  <div class="campo-linha"><strong>Observações:</strong> {item.obs || '—'}</div>
-                  <div class="campo-linha"><strong>Data:</strong> {item.data || '—'}</div>
-                  <div class="campo-ref"><strong>Ref:</strong> {item.ref}</div>
+                  {resumo && <div class="foto-resumo">{resumo}</div>}
                 </div>
               </article>
             );
@@ -589,9 +618,22 @@ const anosDisponiveis = Array.from(
     <dialog class="modal-foto" id="modal-foto">
       <div class="modal-head">
         <strong id="modal-titulo">Fotografia</strong>
-        <button type="button" class="modal-close" id="modal-fechar">Fechar</button>
+        <div class="modal-nav-group">
+          <span id="modal-contador" class="campo-ref"></span>
+          <button type="button" class="modal-btn" id="modal-fechar">Fechar</button>
+        </div>
       </div>
-      <img class="modal-img" id="modal-img" src="" alt="" />
+
+      <div class="modal-stage">
+        <button type="button" class="modal-seta modal-seta--prev" id="modal-prev" aria-label="Fotografia anterior">
+          ‹
+        </button>
+        <img class="modal-img" id="modal-img" src="" alt="" />
+        <button type="button" class="modal-seta modal-seta--next" id="modal-next" aria-label="Fotografia seguinte">
+          ›
+        </button>
+      </div>
+
       <div class="modal-lista" id="modal-info"></div>
     </dialog>
 
@@ -605,6 +647,9 @@ const anosDisponiveis = Array.from(
       const galeria = document.getElementById('galeria-arquivo');
       const cards = Array.from(galeria.querySelectorAll('.foto-card'));
 
+      let cardsVisiveis = cards.slice();
+      let indiceAtual = 0;
+
       function aplicarFiltros() {
         if (!cards.length) return;
         const q = (inputPesquisa?.value || '').trim().toLowerCase();
@@ -612,7 +657,7 @@ const anosDisponiveis = Array.from(
         const ano = selectAno?.value || '';
         const soStcp = Boolean(checkStcp?.checked);
 
-        let visiveis = 0;
+        cardsVisiveis = [];
         for (const card of cards) {
           const matchQ = !q || (card.dataset.search || '').includes(q);
           const matchModelo = !modelo || card.dataset.modelo === modelo;
@@ -621,11 +666,11 @@ const anosDisponiveis = Array.from(
 
           const show = matchQ && matchModelo && matchAno && matchStcp;
           card.style.display = show ? '' : 'none';
-          if (show) visiveis++;
+          if (show) cardsVisiveis.push(card);
         }
 
         let vazio = galeria.querySelector('.vazio-filtro');
-        if (visiveis === 0) {
+        if (cardsVisiveis.length === 0) {
           if (!vazio) {
             vazio = document.createElement('div');
             vazio.className = 'vazio vazio-filtro';
@@ -644,41 +689,61 @@ const anosDisponiveis = Array.from(
 
       const modal = document.getElementById('modal-foto');
       const modalTitulo = document.getElementById('modal-titulo');
+      const modalContador = document.getElementById('modal-contador');
       const modalImg = document.getElementById('modal-img');
       const modalInfo = document.getElementById('modal-info');
       const modalFechar = document.getElementById('modal-fechar');
+      const modalPrev = document.getElementById('modal-prev');
+      const modalNext = document.getElementById('modal-next');
+
+      function renderModal(idx) {
+        if (!cardsVisiveis.length) return;
+        indiceAtual = (idx + cardsVisiveis.length) % cardsVisiveis.length;
+        const d = cardsVisiveis[indiceAtual].dataset;
+
+        modalTitulo.textContent = `${d.veiculo || 'Veículo'} · Ref ${d.ref || ''}`;
+        modalContador.textContent = `${indiceAtual + 1} / ${cardsVisiveis.length}`;
+        modalImg.src = d.img || '';
+        modalImg.alt = modalTitulo.textContent;
+
+        modalInfo.innerHTML = `
+          <div class="linha-veiculo-estado">
+            <span class="veiculo-txt">${d.veiculo || '—'}</span>
+            <span class="${d.estadoClasse || 'badge-estado badge-estado--ativo'}">${d.estado || '—'}</span>
+          </div>
+          <div class="chapa-pt">
+            <span class="chapa-pt__eu"><span>★</span><span>P</span></span>
+            <span class="chapa-pt__codigo">${d.matricula || '—'}</span>
+          </div>
+          <div class="campo-linha"><strong>Modelo:</strong> ${d.modeloTxt || '—'}</div>
+          <div class="campo-linha"><strong>Bandeira:</strong> ${d.bandeira || '—'}</div>
+          <div class="campo-linha"><strong>Local:</strong> ${d.local || '—'}</div>
+          <div class="campo-linha"><strong>Paragens visíveis:</strong> ${d.paragens || '—'}</div>
+          <div class="campo-linha"><strong>Observações:</strong> ${d.obs || '—'}</div>
+          <div class="campo-linha"><strong>Data:</strong> ${d.data || '—'}</div>
+          <div class="campo-ref"><strong>Ref:</strong> ${d.ref || '—'}</div>
+        `;
+      }
 
       for (const card of cards) {
         card.addEventListener('click', () => {
-          const d = card.dataset;
-          modalTitulo.textContent = `${d.veiculo || 'Veículo'} · Ref ${d.ref || ''}`;
-          modalImg.src = d.img || '';
-          modalImg.alt = modalTitulo.textContent;
-
-          modalInfo.innerHTML = `
-            <div class="linha-veiculo-estado">
-              <span class="veiculo-txt">${d.veiculo || '—'}</span>
-              <span class="${d.estadoClasse || 'badge-estado badge-estado--ativo'}">${d.estado || '—'}</span>
-            </div>
-            <div class="chapa-pt">
-              <span class="chapa-pt__eu"><span>★</span><span>P</span></span>
-              <span class="chapa-pt__codigo">${d.matricula || '—'}</span>
-            </div>
-            <div class="campo-linha"><strong>Modelo:</strong> ${d.modeloTxt || '—'}</div>
-            <div class="campo-linha"><strong>Bandeira:</strong> ${d.bandeira || '—'}</div>
-            <div class="campo-linha"><strong>Local:</strong> ${d.local || '—'}</div>
-            <div class="campo-linha"><strong>Paragens visíveis:</strong> ${d.paragens || '—'}</div>
-            <div class="campo-linha"><strong>Observações:</strong> ${d.obs || '—'}</div>
-            <div class="campo-linha"><strong>Data:</strong> ${d.data || '—'}</div>
-            <div class="campo-ref"><strong>Ref:</strong> ${d.ref || '—'}</div>
-          `;
+          const idx = cardsVisiveis.indexOf(card);
+          renderModal(idx >= 0 ? idx : 0);
           modal.showModal();
         });
       }
 
+      modalPrev?.addEventListener('click', () => renderModal(indiceAtual - 1));
+      modalNext?.addEventListener('click', () => renderModal(indiceAtual + 1));
       modalFechar?.addEventListener('click', () => modal.close());
       modal?.addEventListener('click', (e) => {
         if (e.target === modal) modal.close();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!modal?.open) return;
+        if (e.key === 'ArrowLeft') renderModal(indiceAtual - 1);
+        if (e.key === 'ArrowRight') renderModal(indiceAtual + 1);
       });
     </script>
   </body>
