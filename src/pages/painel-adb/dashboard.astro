@@ -1,0 +1,36 @@
+---
+export const prerender = false;
+
+const expectedSecret = import.meta.env.ADMIN_SESSION_SECRET;
+const sessionCookie = Astro.cookies.get('adb_admin_session')?.value;
+
+if (!sessionCookie || !expectedSecret || sessionCookie !== expectedSecret) {
+  return Astro.redirect('/painel-adb');
+}
+
+// Botão de terminar sessão (logout)
+if (Astro.request.method === 'POST') {
+  Astro.cookies.delete('adb_admin_session', { path: '/' });
+  return Astro.redirect('/painel-adb');
+}
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Painel Admin — AdB</title>
+  </head>
+  <body style="background:#0d1924; color:#fff; font-family:Helvetica, Arial, sans-serif; padding:40px; margin:0;">
+    <h1>Painel de Administração</h1>
+    <p>Só quem tem sessão iniciada consegue ver esta página.</p>
+
+    <form method="POST" style="margin-top:24px;">
+      <button type="submit" style="padding:10px 18px; border:none; border-radius:8px; background:#d62828; color:#fff; font-weight:bold; cursor:pointer;">
+        Terminar sessão
+      </button>
+    </form>
+  </body>
+</html>

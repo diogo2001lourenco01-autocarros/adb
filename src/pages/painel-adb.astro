@@ -1,0 +1,111 @@
+---
+export const prerender = false;
+
+let error = '';
+
+const expectedSecret = import.meta.env.ADMIN_SESSION_SECRET;
+const sessionCookie = Astro.cookies.get('adb_admin_session')?.value;
+
+// Se já estiver autenticado, entra direto no dashboard
+if (sessionCookie && expectedSecret && sessionCookie === expectedSecret) {
+  return Astro.redirect('/painel-adb/dashboard');
+}
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  const password = data.get('password')?.toString() || '';
+  const adminPassword = import.meta.env.ADMIN_PASSWORD;
+
+  if (adminPassword && expectedSecret && password === adminPassword) {
+    Astro.cookies.set('adb_admin_session', expectedSecret, {
+      httpOnly: true,
+      secure: import.meta.env.PROD,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60 * 24, // 24 horas
+    });
+    return Astro.redirect('/painel-adb/dashboard');
+  } else {
+    error = 'Palavra-passe incorreta.';
+  }
+}
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Acesso Restrito — AdB</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0d1924;
+        color: #fff;
+        font-family: Helvetica, Arial, sans-serif;
+      }
+      .login-card {
+        width: 100%;
+        max-width: 360px;
+        background: #132333;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 14px;
+        padding: 32px 28px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 18px;
+        text-align: center;
+      }
+      input[type="password"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 11px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: #0d1924;
+        color: #fff;
+        font-size: 15px;
+        margin-bottom: 14px;
+        outline: none;
+      }
+      input[type="password"]:focus {
+        border-color: #027cb7;
+      }
+      button {
+        width: 100%;
+        padding: 11px;
+        border: none;
+        border-radius: 8px;
+        background: #027cb7;
+        color: #fff;
+        font-weight: bold;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #038cd0;
+      }
+      .error {
+        color: #ff6b6b;
+        font-size: 13px;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <form method="POST" class="login-card">
+      <h1>Acesso Interno</h1>
+      {error && <p class="error">{error}</p>}
+      <input type="password" name="password" placeholder="Palavra-passe" required autofocus />
+      <button type="submit">Entrar</button>
+    </form>
+  </body>
+</html>
