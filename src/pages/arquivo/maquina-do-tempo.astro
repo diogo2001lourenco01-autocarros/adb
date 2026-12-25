@@ -1,0 +1,458 @@
+---
+export const prerender = false;
+
+import linha57 from '../../data/arquivo-linhas/57.json';
+
+interface Paragem {
+  codigo: string;
+  nome: string;
+  terminal?: 'origem' | 'destino';
+}
+
+interface BlocoTerminal {
+  paragem: string;
+  diasUteis: string[];
+  sabados: string[];
+  domingos: string[];
+}
+
+interface VersaoLinha {
+  id: string;
+  titulo: string;
+  desde: string;
+  ate: string | null;
+  paragens: Paragem[];
+  horariosTerminais?: {
+    origem: BlocoTerminal;
+    destino: BlocoTerminal;
+  };
+}
+
+interface AlteracaoLinha {
+  id: string;
+  nivel: 1 | 2 | 3;
+  titulo: string;
+  inicio: string;
+  fim: string | null;
+  descricao: string;
+  paragensAfetadas?: string[];
+  estadoParagem?: 'nova' | 'removida' | 'desviada' | 'suspensa';
+}
+
+interface DadosLinha {
+  linha: string;
+  nome: string;
+  versoes: VersaoLinha[];
+  alteracoes: AlteracaoLinha[];
+}
+
+const linhasDisponiveis: Record<string, DadosLinha> = {
+  '57': linha57 as DadosLinha,
+};
+
+const linhaParam = Astro.url.searchParams.get('linha') || '57';
+const dataParam = Astro.url.searchParams.get('data') || '2026-12-25';
+
+const showN1 = Astro.url.searchParams.has('n1') ? Astro.url.searchParams.get('n1') === '1' : true;
+const showN2 = Astro.url.searchParams.has('n2') ? Astro.url.searchParams.get('n2') === '1' : true;
+const showN3 = Astro.url.searchParams.has('n3') ? Astro.url.searchParams.get('n3') === '1' : true;
+
+const dadosLinha = linhasDisponiveis[linhaParam] ?? (linha57 as DadosLinha);
+
+const versaoAtiva =
+  dadosLinha.versoes.find(
+    (v) => v.desde <= dataParam && (!v.ate || dataParam <= v.ate)
+  ) ?? dadosLinha.versoes[0];
+
+const alteracoesAtivas = (dadosLinha.alteracoes || []).filter((alt) => {
+  const naData = alt.inicio <= dataParam && (!alt.fim || dataParam <= alt.fim);
+  if (!naData) return false;
+  if (alt.nivel === 1) return showN1;
+  if (alt.nivel === 2) return showN2;
+  if (alt.nivel === 3) return showN3;
+  return false;
+});
+
+function moverData(isoDate: string, deltaDias: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1));
+  dt.setUTCDate(dt.getUTCDate() + deltaDias);
+  return dt.toISOString().slice(0, 10);
+}
+
+const dataAnterior = moverData(dataParam, -1);
+const dataSeguinte = moverData(dataParam, 1);
+
+const estadoPorParagem = new Map<string, { nivel: 1 | 2 | 3; estado: string; titulo: string }>();
+for (const alt of alteracoesAtivas) {
+  for (const cod of alt.paragensAfetadas || []) {
+    const anterior = estadoPorParagem.get(cod);
+    if (!anterior || alt.nivel >= anterior.nivel) {
+      estadoPorParagem.set(cod, {
+        nivel: alt.nivel,
+        estado: alt.estadoParagem || 'alterada',
+        titulo: alt.titulo,
+      });
+    }
+  }
+}
+
+const rotuloNivel: Record<1 | 2 | 3, string> = {
+  1: 'Nível 1 · Definitiva',
+  2: 'Nível 2 · Prevista / Provisória',
+  3: 'Nível 3 · Curta / Imprecisa',
+};
+
+function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
+  const params = new URLSearchParams({
+    linha: novaLinha,
+    data: novaData,
+    n1: showN1 ? '1' : '0',
+    n2: showN2 ? '1' : '0',
+    n3: showN3 ? '1' : '0',
+  });
+  return `/arquivo/maquina-do-tempo?${params.toString()}`;
+}
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Máquina do Tempo — Arquivo AdB</title>
+    <style is:global>
+      :root {
+        --bg-deep: #0d1924;
+        --bg-surface: #132333;
+        --bg-input: #0a141d;
+        --adb-blue: #027cb7;
+        --adb-blue-light: #5ec0f5;
+        --border-subtle: rgba(255, 255, 255, 0.1);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        min-height: 100vh;
+        background: var(--bg-deep);
+        color: #fff;
+        font-family: system-ui, -apple-system, Helvetica, Arial, sans-serif;
+        padding: 24px 16px 56px;
+      }
+
+      .wrap { max-width: 1140px; margin: 0 auto; }
+
+      .nav {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      .nav a, .nav span {
+        padding: 8px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        background: var(--bg-surface);
+        color: #d6ebff;
+        border: 1px solid var(--border-subtle);
+      }
+      .nav a.ativo {
+        background: var(--adb-blue);
+        border-color: var(--adb-blue);
+        color: #fff;
+      }
+      .nav span.disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+
+      h1 { font-size: 28px; margin-bottom: 14px; }
+      h2 { font-size: 18px; color: var(--adb-blue-light); margin-bottom: 8px; }
+      h3 { font-size: 15px; margin-top: 18px; margin-bottom: 10px; color: #e6f3ff; }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+      }
+      .controls label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.78);
+      }
+      .controls select,
+      .controls input[type="date"] {
+        background: var(--bg-input);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 14px;
+      }
+      .checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .checks label {
+        flex-direction: row;
+        align-items: center;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .btn-nav, .btn-apply {
+        padding: 9px 14px;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid var(--border-subtle);
+        cursor: pointer;
+      }
+      .btn-nav { background: var(--bg-input); color: #fff; }
+      .btn-apply { background: var(--adb-blue); border-color: var(--adb-blue); color: #fff; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .stack { display: flex; flex-direction: column; gap: 20px; }
+
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .meta {
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.75);
+        margin-bottom: 12px;
+      }
+
+      .espinha {
+        list-style: none;
+        margin: 12px 0 0 8px;
+        border-left: 3px solid var(--adb-blue);
+      }
+      .espinha li {
+        position: relative;
+        padding: 0 0 16px 20px;
+      }
+      .espinha li:last-child { padding-bottom: 2px; }
+      .espinha li::before {
+        content: "";
+        position: absolute;
+        left: -7.5px;
+        top: 4px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--adb-blue-light);
+        border: 2px solid var(--bg-surface);
+      }
+      .espinha li.terminal::before {
+        width: 16px;
+        height: 16px;
+        left: -9.5px;
+        top: 2px;
+        background: #fff;
+        border: 3px solid var(--adb-blue);
+      }
+      .terminal-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: rgba(2, 124, 183, 0.25);
+        color: var(--adb-blue-light);
+        margin-left: 6px;
+      }
+
+      .tag {
+        display: inline-block;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        margin-left: 6px;
+      }
+      .n1 { background: rgba(31, 157, 58, 0.24); color: #7ef29d; }
+      .n2 { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+      .n3 { background: rgba(214, 40, 40, 0.28); color: #fca5a5; }
+
+      .terminais-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 8px;
+      }
+      .terminal-box {
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .terminal-box strong { color: var(--adb-blue-light); display: block; margin-bottom: 6px; }
+      .terminal-box p { font-size: 13px; color: rgba(255, 255, 255, 0.85); margin-top: 4px; }
+
+      .mapa-box {
+        border: 1px dashed rgba(94, 192, 245, 0.45);
+        border-radius: 10px;
+        padding: 26px 16px;
+        text-align: center;
+        background: var(--bg-input);
+        color: #9ec5e6;
+        font-size: 13.5px;
+      }
+
+      .alt-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+      .alt-item {
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .alt-item small { display: block; color: rgba(255, 255, 255, 0.72); margin-top: 4px; }
+
+      @media (max-width: 880px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav class="nav" aria-label="Secções do arquivo">
+        <a href="/arquivo">Fotografias</a>
+        <a href="/arquivo/maquina-do-tempo" class="ativo">Máquina do Tempo</a>
+        <span class="disabled" aria-disabled="true">Folhetos (em breve)</span>
+      </nav>
+
+      <h1>Máquina do Tempo</h1>
+
+      <form method="GET" class="controls">
+        <label>
+          Linha
+          <select name="linha">
+            {Object.keys(linhasDisponiveis).map((cod) => (
+              <option value={cod} selected={cod === dadosLinha.linha}>Linha {cod}</option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Data
+          <input type="date" name="data" value={dataParam} />
+        </label>
+
+        <a class="btn-nav" href={buildUrl(dataAnterior)}>← Dia anterior</a>
+        <a class="btn-nav" href={buildUrl(dataSeguinte)}>Dia seguinte →</a>
+
+        <div class="checks">
+          <label><input type="checkbox" name="n1" value="1" checked={showN1} /> Nível 1</label>
+          <label><input type="checkbox" name="n2" value="1" checked={showN2} /> Nível 2</label>
+          <label><input type="checkbox" name="n3" value="1" checked={showN3} /> Nível 3</label>
+        </div>
+
+        <button type="submit" class="btn-apply">Aplicar</button>
+      </form>
+
+      <div class="grid">
+        <div class="stack">
+          <section class="card">
+            <h2>Linha {dadosLinha.linha} — {dadosLinha.nome}</h2>
+            <p class="meta">
+              Data: <strong>{dataParam}</strong> · Versão: <strong>{versaoAtiva?.titulo}</strong>
+            </p>
+
+            <h3>Espinha de paragens</h3>
+            <ol class="espinha">
+              {(versaoAtiva?.paragens || []).map((p) => {
+                const info = estadoPorParagem.get(p.codigo);
+                const isTerminal = Boolean(p.terminal);
+                return (
+                  <li class={isTerminal ? 'terminal' : undefined}>
+                    <strong>{p.nome}</strong> <small style="opacity:.65;">({p.codigo})</small>
+                    {p.terminal && (
+                      <span class="terminal-badge">
+                        {p.terminal === 'origem' ? 'Terminal origem' : 'Terminal destino'}
+                      </span>
+                    )}
+                    {info && (
+                      <span class={`tag n${info.nivel}`}>
+                        {info.estado} · Nível {info.nivel}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+
+            <h3>Horário (apenas paragens terminais)</h3>
+            {versaoAtiva?.horariosTerminais ? (
+              <div class="terminais-grid">
+                {(['origem', 'destino'] as const).map((extremo) => {
+                  const bloco = versaoAtiva.horariosTerminais![extremo];
+                  return (
+                    <div class="terminal-box">
+                      <strong>{extremo === 'origem' ? 'Origem' : 'Destino'} · {bloco.paragem}</strong>
+                      <p><b>Dias úteis:</b> {bloco.diasUteis.join(', ') || '—'}</p>
+                      <p><b>Sábados:</b> {bloco.sabados.join(', ') || '—'}</p>
+                      <p><b>Domingos:</b> {bloco.domingos.join(', ') || '—'}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p class="meta">Sem horários de terminais registados para esta versão.</p>
+            )}
+          </section>
+        </div>
+
+        <aside class="stack">
+          <section class="card">
+            <h2>Mapa da linha (SVG)</h2>
+            <div class="mapa-box">
+              Espaço reservado para o desenho vetorial futuro da linha {dadosLinha.linha}.
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>Alterações ativas na data</h2>
+            {alteracoesAtivas.length === 0 ? (
+              <p class="meta">Sem alterações registadas para a data e filtros selecionados.</p>
+            ) : (
+              <ul class="alt-list">
+                {alteracoesAtivas.map((alt) => (
+                  <li class="alt-item">
+                    <span class={`tag n${alt.nivel}`}>{rotuloNivel[alt.nivel]}</span>
+                    <div style="margin-top:6px;"><strong>{alt.titulo}</strong></div>
+                    <small>
+                      {alt.inicio}{alt.fim && alt.fim !== alt.inicio ? ` → ${alt.fim}` : ''} — {alt.descricao}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
+    </div>
+  </body>
+</html>

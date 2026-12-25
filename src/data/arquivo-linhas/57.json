@@ -1,0 +1,63 @@
+{
+  "linha": "57",
+  "nome": "Estação — Santa Marta",
+  "versoes": [
+    {
+      "id": "v1",
+      "titulo": "Percurso base",
+      "desde": "2024-01-01",
+      "ate": null,
+      "paragens": [
+        { "codigo": "SMR1", "nome": "Central / Estação", "terminal": "origem" },
+        { "codigo": "LIB4", "nome": "Av. da Liberdade" },
+        { "codigo": "STM9", "nome": "Santa Marta", "terminal": "destino" }
+      ],
+      "horariosTerminais": {
+        "origem": {
+          "paragem": "Central / Estação (SMR1)",
+          "diasUteis": ["07:00", "07:30", "08:00", "19:30", "20:00"],
+          "sabados": ["08:00", "09:00", "19:00"],
+          "domingos": ["09:00", "11:00", "18:00"]
+        },
+        "destino": {
+          "paragem": "Santa Marta (STM9)",
+          "diasUteis": ["07:20", "07:50", "08:20", "19:50", "20:20"],
+          "sabados": ["08:20", "09:20", "19:20"],
+          "domingos": ["09:20", "11:20", "18:20"]
+        }
+      }
+    }
+  ],
+  "alteracoes": [
+    {
+      "id": "n1-2024",
+      "nivel": 1,
+      "titulo": "Inauguração da ligação a Santa Marta",
+      "inicio": "2024-01-01",
+      "fim": null,
+      "descricao": "Alteração definitiva: entrada em serviço do terminal de Santa Marta.",
+      "paragensAfetadas": ["STM9"],
+      "estadoParagem": "nova"
+    },
+    {
+      "id": "n2-obras-lib",
+      "nivel": 2,
+      "titulo": "Obras na Av. da Liberdade",
+      "inicio": "2026-03-10",
+      "fim": "2026-04-20",
+      "descricao": "Desvio provisório previsto por percurso alternativo.",
+      "paragensAfetadas": ["LIB4"],
+      "estadoParagem": "desviada"
+    },
+    {
+      "id": "n3-evento",
+      "nivel": 3,
+      "titulo": "Evento desportivo matinal",
+      "inicio": "2026-12-25",
+      "fim": "2026-12-25",
+      "descricao": "Corte de duração curta/imprecisa com suspensão temporária.",
+      "paragensAfetadas": ["LIB4"],
+      "estadoParagem": "suspensa"
+    }
+  ]
+}
