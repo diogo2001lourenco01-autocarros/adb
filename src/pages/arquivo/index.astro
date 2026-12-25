@@ -1,16 +1,112 @@
 ---
+export const prerender = false;
+
+import fs from 'node:fs';
+import path from 'node:path';
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+import { enriquecerFoto, type FotoArquivo } from '@/lib/arquivo-frota';
 
-interface FotoSimples {
+interface FotoItem {
   id: string;
   ficheiro: string;
-  titulo: string;
+  numero_frota?: string;
+  matricula?: string;
+  linha?: string;
+  data?: string;
   legenda?: string;
 }
 
-const fotos: FotoSimples[] = [];
+function parseCsvLinha(linha: string): string[] {
+  const out: string[] = [];
+  let atual = '';
+  let aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (ch === '"') {
+      aspas = !aspas;
+    } else if ((ch === ',' || ch === ';') && !aspas) {
+      out.push(atual.trim());
+      atual = '';
+    } else {
+      atual += ch;
+    }
+  }
+  out.push(atual.trim());
+  return out;
+}
+
+function inferirFrotaDoNome(ficheiro: string): string | undefined {
+  const base = path.basename(ficheiro, path.extname(ficheiro));
+  const m = base.match(/^web-(\d{1,4})\d{4,}$/i);
+  if (m) return String(Number(m[1]));
+  const m2 = base.match(/(?:^|[-_])(\d{1,4})(?:[-_]|$)/);
+  return m2 ? String(Number(m2[1])) : undefined;
+}
+
+function carregarFotosCsv(): FotoItem[] {
+  const candidatos = [
+    path.join(process.cwd(), 'public/images/fotos/Fotografias AdB.csv'),
+    path.join(process.cwd(), 'src/images/fotos/Fotografias AdB.csv'),
+  ];
+
+  const ficheiroCsv = candidatos.find((p) => fs.existsSync(p));
+  if (!ficheiroCsv) return [];
+
+  try {
+    const raw = fs.readFileSync(ficheiroCsv, 'utf-8').replace(/^\uFEFF/, '');
+    const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (linhas.length <= 1) return [];
+
+    const headers = parseCsvLinha(linhas[0]).map((h) => h.toLowerCase());
+    const idx = (nomes: string[]) => {
+      for (const n of nomes) {
+        const i = headers.indexOf(n);
+        if (i !== -1) return i;
+      }
+      return -1;
+    };
+
+    const iId = idx(['id', 'codigo', 'código']);
+    const iFicheiro = idx(['ficheiro', 'arquivo', 'imagem', 'foto', 'url', 'src', 'path']);
+    const iFrota = idx(['numero_frota', 'frota', 'n_frota', 'nº frota', 'bus']);
+    const iMatricula = idx(['matricula', 'matrícula']);
+    const iLinha = idx(['linha', 'rota']);
+    const iData = idx(['data']);
+    const iLegenda = idx(['legenda', 'titulo', 'título', 'descricao', 'descrição', 'observacoes', 'observações']);
+
+    return linhas
+      .slice(1)
+      .map((linha, i) => {
+        const cols = parseCsvLinha(linha);
+        const ficheiroRaw = iFicheiro >= 0 ? cols[iFicheiro] || '' : '';
+        const ficheiro =
+          ficheiroRaw && !ficheiroRaw.startsWith('/') && !ficheiroRaw.startsWith('http')
+            ? `/images/fotos/${ficheiroRaw}`
+            : ficheiroRaw;
+
+        const frotaCsv = iFrota >= 0 ? cols[iFrota] : '';
+        const numero_frota = frotaCsv || inferirFrotaDoNome(ficheiro);
+
+        return {
+          id: (iId >= 0 && cols[iId]) || `foto-${i + 1}`,
+          ficheiro,
+          numero_frota,
+          matricula: iMatricula >= 0 ? cols[iMatricula] : undefined,
+          linha: iLinha >= 0 ? cols[iLinha] : undefined,
+          data: iData >= 0 ? cols[iData] : undefined,
+          legenda: iLegenda >= 0 ? cols[iLegenda] : undefined,
+        };
+      })
+      .filter((f) => Boolean(f.ficheiro));
+  } catch {
+    return [];
+  }
+}
+
+const fotosBase = carregarFotosCsv();
+const fotosEnriquecidas = fotosBase.map((f) => enriquecerFoto(f as FotoArquivo));
 ---
 
 <!doctype html>
@@ -66,32 +162,28 @@ const fotos: FotoSimples[] = [];
       }
 
       .nav {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
         margin-bottom: 22px;
+      }
+      @media (max-width: 720px) {
+        .nav { grid-template-columns: 1fr; }
       }
 
       .nav-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 15px;
+        height: 52px;
+        width: 100%;
+        padding: 0 16px;
         border-radius: 10px;
         text-decoration: none;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
-        letter-spacing: 0.3px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
         background: var(--bg-surface);
-        color: #d6ebff;
         border: 1px solid var(--border-subtle);
         transition: background 0.15s ease, border-color 0.15s ease;
-      }
-
-      .nav-item svg {
-        width: 16px;
-        height: 16px;
-        flex-shrink: 0;
       }
 
       a.nav-item:hover {
@@ -102,13 +194,26 @@ const fotos: FotoSimples[] = [];
       a.nav-item.ativo {
         background: var(--adb-blue);
         border-color: var(--adb-blue);
-        color: #fff;
       }
 
       .nav-item.disabled {
         opacity: 0.55;
         cursor: not-allowed;
         user-select: none;
+      }
+
+      .nav-svg {
+        height: 20px;
+        width: auto;
+        max-width: 145px;
+        object-fit: contain;
+        display: block;
+        transform-origin: center bottom;
+      }
+
+      .nav-svg--maquina {
+        height: 21.5px;
+        transform: translateY(1px) scaleY(0.92);
       }
 
       .badge-breve {
@@ -118,7 +223,8 @@ const fotos: FotoSimples[] = [];
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        color: rgba(255, 255, 255, 0.8);
+        color: rgba(255, 255, 255, 0.85);
+        white-space: nowrap;
       }
 
       h1 {
@@ -126,12 +232,7 @@ const fotos: FotoSimples[] = [];
         font-size: 30px;
         margin-bottom: 6px;
       }
-
-      .sub {
-        color: var(--text-muted);
-        font-size: 15px;
-        margin-bottom: 20px;
-      }
+      .sub { color: var(--text-muted); font-size: 15px; margin-bottom: 20px; }
 
       .galeria {
         display: grid;
@@ -154,7 +255,6 @@ const fotos: FotoSimples[] = [];
         background: var(--bg-input);
         overflow: hidden;
       }
-
       .foto-thumb img {
         width: 100%;
         height: 100%;
@@ -174,7 +274,6 @@ const fotos: FotoSimples[] = [];
         border: 1px dashed var(--border-subtle);
         border-radius: 14px;
         color: var(--text-muted);
-        font-size: 14.5px;
       }
 
       dialog.modal-foto {
@@ -220,30 +319,20 @@ const fotos: FotoSimples[] = [];
     <main class="arquivo-main">
       <nav class="nav" aria-label="Secções do arquivo">
         <a href="/arquivo" class="nav-item ativo" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <circle cx="8.5" cy="10.5" r="1.5" />
-            <path d="M21 15l-5-5L5 19" />
-          </svg>
-          <span>Fotos</span>
+          <img src="/images/fotografias.svg" alt="Fotos" class="nav-svg" />
         </a>
 
         <span class="nav-item disabled" aria-disabled="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-            <path d="M3.6 9h2.4M18 9h2.4" />
-          </svg>
-          <span>Máquina do Tempo</span>
+          <img
+            src="/images/maquina-do-tempo.svg"
+            alt="Máquina do Tempo"
+            class="nav-svg nav-svg--maquina"
+          />
           <span class="badge-breve">brevemente</span>
         </span>
 
         <a href="/arquivo/folhetos" class="nav-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M4 6l5-2 6 4 5-2v12l-5 2-6-4-5 2z" />
-            <path d="M9 4v12M15 8v12" />
-          </svg>
-          <span>Folhetos</span>
+          <img src="/images/folhetos.svg" alt="Folhetos" class="nav-svg" />
         </a>
       </nav>
 
@@ -251,25 +340,40 @@ const fotos: FotoSimples[] = [];
       <p class="sub">Galeria fotográfica dos autocarros de Braga.</p>
 
       <section class="galeria" id="galeria-arquivo">
-        {fotos.length === 0 ? (
+        {fotosEnriquecidas.length === 0 ? (
           <div class="vazio">Sem fotografias configuradas nesta página.</div>
         ) : (
-          fotos.map((foto) => (
-            <article
-              class="foto-card"
-              data-titulo={foto.titulo}
-              data-img={foto.ficheiro}
-              data-legenda={foto.legenda || ''}
-            >
-              <div class="foto-thumb">
-                <img src={foto.ficheiro} alt={foto.titulo} loading="lazy" />
-              </div>
-              <div class="foto-body">
-                <div class="foto-titulo">{foto.titulo}</div>
-                {foto.legenda && <div class="foto-legenda">{foto.legenda}</div>}
-              </div>
-            </article>
-          ))
+          fotosEnriquecidas.map((item) => {
+            const v = item.veiculo;
+            const titulo = `Nº ${item.numero_frota || v?.numero_frota || '0'} · ${item.matricula || v?.matricula || '—'}`;
+            const detalhe = [
+              v?.modelo,
+              v?.ano_primeira_matricula ? `1.ª mat. ${v.ano_primeira_matricula}` : '',
+              v?.observacoes,
+              item.linha ? `Linha ${item.linha}` : '',
+              item.data,
+              item.legenda,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+
+            return (
+              <article
+                class="foto-card"
+                data-titulo={titulo}
+                data-img={item.ficheiro}
+                data-legenda={detalhe}
+              >
+                <div class="foto-thumb">
+                  <img src={item.ficheiro} alt={titulo} loading="lazy" />
+                </div>
+                <div class="foto-body">
+                  <div class="foto-titulo">{titulo}</div>
+                  {detalhe && <div class="foto-legenda">{detalhe}</div>}
+                </div>
+              </article>
+            );
+          })
         )}
       </section>
     </main>
