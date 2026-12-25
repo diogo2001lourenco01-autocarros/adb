@@ -282,7 +282,9 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       .palco-foto {
         position: relative;
         background: var(--bg-input);
-        min-height: 460px;
+        aspect-ratio: 3 / 2;
+        width: 100%;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -292,7 +294,6 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       .slide-foto img {
         width: 100%;
         height: 100%;
-        max-height: 68vh;
         object-fit: cover;
         display: block;
       }
@@ -320,18 +321,28 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       .seta-palco--prev { left: 10px; }
       .seta-palco--next { right: 10px; }
 
-      .tabela-specs { display: flex; flex-direction: column; background: var(--bg-row); }
-      .specs-panel { display: none; flex-direction: column; height: 100%; }
+      .tabela-specs {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: var(--bg-row);
+      }
+      .specs-panel {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        padding: 6px 0;
+      }
       .specs-panel.is-active { display: flex; }
 
       .spec-row {
         display: grid;
-        grid-template-columns: 145px minmax(0, 1fr);
+        grid-template-columns: 140px minmax(0, 1fr);
         align-items: center;
-        gap: 12px;
-        padding: 13px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        min-height: 52px;
+        gap: 10px;
+        padding: 8px 16px;
+        min-height: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
       .spec-row:nth-child(even) { background: var(--bg-row-alt); }
       .spec-row:last-child { border-bottom: none; }
@@ -362,6 +373,7 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
+        line-height: 1;
         height: 24px;
         padding: 0 7px;
         border-radius: 5px;
@@ -380,27 +392,33 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
+      /* Badges de estado — mesmo tamanho e formato do .bus-badge, cor sólida e sem contorno */
       .badge-estado {
+        box-sizing: border-box;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
+        font-size: 12.5px;
+        line-height: 1;
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 5px;
+        border: none;
         text-transform: uppercase;
-        padding: 2px 8px;
-        border-radius: 999px;
+        color: #ffffff;
+        white-space: nowrap;
       }
       .badge-estado--ativo {
-        background: rgba(16, 185, 129, 0.18);
-        border: 1px solid rgba(52, 211, 153, 0.55);
-        color: #6ee7b7;
+        background-color: #1f9d3a;
       }
       .badge-estado--inativo {
-        background: rgba(245, 158, 11, 0.18);
-        border: 1px solid rgba(251, 191, 36, 0.55);
-        color: #fcd34d;
+        background-color: #f5cb00;
+        color: #000000;
       }
       .badge-estado--abatido {
-        background: rgba(239, 68, 68, 0.2);
-        border: 1px solid rgba(248, 113, 113, 0.6);
-        color: #fca5a5;
+        background-color: #d62828;
       }
 
       /* Toast igual à Lista do Dia */
@@ -430,15 +448,15 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         background: #ffffff;
         color: #14171a;
         border: 2px solid #0b0d0f;
-        border-radius: 6px;
+        border-radius: 5px;
         overflow: hidden;
         line-height: 1;
         font-family: 'DINBlack', 'Arial Narrow', Impact, sans-serif;
         font-variant-numeric: tabular-nums;
       }
       .chapa-pt__eu {
-        width: 24px;
-        padding: 2px;
+        width: 19px;
+        padding: 1px 1px;
         background: #0038a8;
         display: flex;
         align-items: center;
@@ -447,10 +465,10 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       }
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
-        padding: 3px 10px;
-        font-size: 16px;
+        padding: 2px 7px;
+        font-size: 14px;
         font-weight: 900;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.03em;
         display: inline-flex;
         align-items: center;
       }
