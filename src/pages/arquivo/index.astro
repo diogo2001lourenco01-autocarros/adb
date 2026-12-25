@@ -2,25 +2,22 @@
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
-import MatriculaPt from '@/components/MatriculaPt.astro';
 import csvRaw from '../../../public/static/images/fotos/Fotografias AdB.csv?raw';
-import { enriquecerFoto, type FotoArquivo } from '@/lib/arquivo-frota';
 
 interface FotoCsvRow {
-  id: string;
   ref: string;
   ficheiro: string;
-  data?: string;
-  autor?: string;
-  linha?: string;
-  matricula?: string;
-  numero_frota?: string;
-  estado?: string;
-  modelo?: string;
-  bandeira?: string;
-  local?: string;
-  observacoes?: string;
-  paragens?: string;
+  veiculo: string;
+  estado: string;
+  matricula: string;
+  modelo: string;
+  linha: string;
+  bandeira: string;
+  local: string;
+  paragens: string;
+  observacoes: string;
+  data: string;
+  searchBlob: string;
 }
 
 function parseCsvLinha(linha: string): string[] {
@@ -42,6 +39,21 @@ function parseCsvLinha(linha: string): string[] {
   return out;
 }
 
+function formatarMatriculaPt(mat?: string): string {
+  const limpa = (mat || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  if (limpa.length !== 6) return (mat || '—').toUpperCase();
+  return `${limpa.slice(0, 2)}-${limpa.slice(2, 4)}-${limpa.slice(4, 6)}`;
+}
+
+function classeEstado(estado?: string): string {
+  const e = (estado || '').toLowerCase();
+  if (e.includes('abat')) return 'badge-estado badge-estado--abatido';
+  if (e.includes('inativ') || e.includes('reserva') || e.includes('parado')) {
+    return 'badge-estado badge-estado--inativo';
+  }
+  return 'badge-estado badge-estado--ativo';
+}
+
 function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
   const raw = (rawCsv || '').replace(/^\uFEFF/, '');
   const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -52,7 +64,6 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
 
   const iRef = idx('ref');
   const iData = idx('data');
-  const iAutor = idx('autor');
   const iLinha = idx('linha');
   const iMatricula = idx('matrícula') !== -1 ? idx('matrícula') : idx('matricula');
   const iVeiculo = idx('veículo') !== -1 ? idx('veículo') : idx('veiculo');
@@ -65,93 +76,52 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
 
   return linhas
     .slice(1)
-    .map((linha, i) => {
+    .map((linha) => {
       const cols = parseCsvLinha(linha);
       const ref = (iRef >= 0 ? cols[iRef] || '' : '').trim();
       if (!ref) return null;
 
+      const veiculo = (iVeiculo >= 0 ? cols[iVeiculo] : '') || '0';
+      const estado = (iEstado >= 0 ? cols[iEstado] : '') || 'Ativo';
+      const matricula = formatarMatriculaPt(iMatricula >= 0 ? cols[iMatricula] : '');
+      const modelo = (iModelo >= 0 ? cols[iModelo] : '') || '—';
+      const linhaNum = (iLinha >= 0 ? cols[iLinha] : '') || '—';
+      const bandeira = (iBandeira >= 0 ? cols[iBandeira] : '') || '—';
+      const local = (iLocal >= 0 ? cols[iLocal] : '') || '—';
+      const paragens = (iParagens >= 0 ? cols[iParagens] : '') || '—';
+      const observacoes = (iObs >= 0 ? cols[iObs] : '') || '—';
+      const data = (iData >= 0 ? cols[iData] : '') || '—';
+
+      const searchBlob = [ref, veiculo, estado, matricula, modelo, linhaNum, bandeira, local, paragens, observacoes, data]
+        .join(' ')
+        .toLowerCase();
+
       return {
-        id: ref || `foto-${i + 1}`,
         ref,
         ficheiro: `/static/images/fotos/web-${ref}.jpg`,
-        data: iData >= 0 ? cols[iData] : undefined,
-        autor: iAutor >= 0 ? cols[iAutor] : undefined,
-        linha: iLinha >= 0 ? cols[iLinha] : undefined,
-        matricula: iMatricula >= 0 ? cols[iMatricula] : undefined,
-        numero_frota: iVeiculo >= 0 ? cols[iVeiculo] : undefined,
-        estado: iEstado >= 0 ? cols[iEstado] : undefined,
-        modelo: iModelo >= 0 ? cols[iModelo] : undefined,
-        bandeira: iBandeira >= 0 ? cols[iBandeira] : undefined,
-        local: iLocal >= 0 ? cols[iLocal] : undefined,
-        observacoes: iObs >= 0 ? cols[iObs] : undefined,
-        paragens: iParagens >= 0 ? cols[iParagens] : undefined,
+        veiculo,
+        estado,
+        matricula,
+        modelo,
+        linha: linhaNum,
+        bandeira,
+        local,
+        paragens,
+        observacoes,
+        data,
+        searchBlob,
       };
     })
     .filter((item): item is FotoCsvRow => item !== null);
 }
 
-function classeEstado(estado?: string): string {
-  const e = (estado || '').toLowerCase();
-  if (e.includes('abat')) return 'badge-estado badge-estado--abatido';
-  if (e.includes('inativ') || e.includes('reserva') || e.includes('parado')) {
-    return 'badge-estado badge-estado--inativo';
-  }
-  return 'badge-estado badge-estado--ativo';
-}
+const slides = carregarFotosCsv(csvRaw);
 
-function formatarMatriculaPt(mat?: string): string {
-  const limpa = (mat || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  if (limpa.length !== 6) return (mat || '—').toUpperCase();
-  return `${limpa.slice(0, 2)}-${limpa.slice(2, 4)}-${limpa.slice(4, 6)}`;
-}
-
-const fotosBase = carregarFotosCsv(csvRaw);
-
-const slides = fotosBase.map((f) => {
-  const enriched = enriquecerFoto({
-    id: f.id,
-    ficheiro: f.ficheiro,
-    numero_frota: f.numero_frota,
-    matricula: f.matricula,
-    linha: f.linha,
-    data: f.data,
-    legenda: f.observacoes,
-  } as FotoArquivo);
-
-  const v = enriched.veiculo;
-  const searchBlob = [
-    f.ref,
-    f.numero_frota,
-    v?.numero_frota,
-    f.matricula,
-    v?.matricula,
-    f.modelo,
-    v?.modelo,
-    f.linha,
-    f.bandeira,
-    f.local,
-    f.paragens,
-    f.observacoes,
-    v?.observacoes,
-    f.data,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-
+const estrelas = Array.from({ length: 12 }, (_, i) => {
+  const ang = (i * 30 - 90) * (Math.PI / 180);
   return {
-    ...f,
-    veiculo: f.numero_frota || v?.numero_frota || '0',
-    estado: f.estado || v?.estado || 'Ativo',
-    matricula: formatarMatriculaPt(f.matricula || v?.matricula || ''),
-    modelo: f.modelo || v?.modelo || '—',
-    linha: f.linha || '—',
-    bandeira: f.bandeira || '—',
-    local: f.local || '—',
-    paragens: f.paragens || '—',
-    observacoes: f.observacoes || v?.observacoes || '—',
-    data: f.data || '—',
-    searchBlob,
+    cx: (18 + 9.2 * Math.cos(ang)).toFixed(2),
+    cy: (14 + 9.2 * Math.sin(ang)).toFixed(2),
   };
 });
 ---
@@ -301,16 +271,8 @@ const slides = fotosBase.map((f) => {
         align-items: center;
         justify-content: center;
       }
-      .slide-foto {
-        display: none;
-        width: 100%;
-        height: 100%;
-      }
-      .slide-foto.is-active {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
+      .slide-foto { display: none; width: 100%; height: 100%; }
+      .slide-foto.is-active { display: flex; align-items: center; justify-content: center; }
       .slide-foto img {
         width: 100%;
         height: 100%;
@@ -342,16 +304,8 @@ const slides = fotosBase.map((f) => {
       .seta-palco--prev { left: 10px; }
       .seta-palco--next { right: 10px; }
 
-      .tabela-specs {
-        display: flex;
-        flex-direction: column;
-        background: var(--bg-row);
-      }
-      .specs-panel {
-        display: none;
-        flex-direction: column;
-        height: 100%;
-      }
+      .tabela-specs { display: flex; flex-direction: column; background: var(--bg-row); }
+      .specs-panel { display: none; flex-direction: column; height: 100%; }
       .specs-panel.is-active { display: flex; }
 
       .spec-row {
@@ -426,6 +380,7 @@ const slides = fotosBase.map((f) => {
         display: flex;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
       }
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
@@ -520,7 +475,27 @@ const slides = fotosBase.map((f) => {
                 <div class="spec-row">
                   <span class="spec-label">Matrícula</span>
                   <div class="spec-value">
-                    <MatriculaPt matricula={item.matricula} tamanho="card" />
+                    <span class="chapa-pt" aria-label={`Matrícula ${item.matricula}`}>
+                      <span class="chapa-pt__eu" aria-hidden="true">
+                        <svg viewBox="0 0 36 58" class="chapa-pt__eu-svg">
+                          {estrelas.map((s) => (
+                            <circle cx={s.cx} cy={s.cy} r="1.45" fill="#f5c400" />
+                          ))}
+                          <text
+                            x="18"
+                            y="50"
+                            text-anchor="middle"
+                            fill="#ffffff"
+                            font-family="DINBlack, Helvetica, Arial, sans-serif"
+                            font-size="25"
+                            font-weight="900"
+                          >
+                            P
+                          </text>
+                        </svg>
+                      </span>
+                      <span class="chapa-pt__codigo">{item.matricula}</span>
+                    </span>
                   </div>
                 </div>
                 <div class="spec-row">
@@ -603,25 +578,13 @@ const slides = fotosBase.map((f) => {
       }
 
       inputPesquisa?.addEventListener('input', aplicarPesquisa);
-      btnPrev?.addEventListener('click', () => {
-        posAtual -= 1;
-        atualizarVista();
-      });
-      btnNext?.addEventListener('click', () => {
-        posAtual += 1;
-        atualizarVista();
-      });
+      btnPrev?.addEventListener('click', () => { posAtual -= 1; atualizarVista(); });
+      btnNext?.addEventListener('click', () => { posAtual += 1; atualizarVista(); });
 
       document.addEventListener('keydown', (e) => {
         if (document.activeElement === inputPesquisa) return;
-        if (e.key === 'ArrowLeft') {
-          posAtual -= 1;
-          atualizarVista();
-        }
-        if (e.key === 'ArrowRight') {
-          posAtual += 1;
-          atualizarVista();
-        }
+        if (e.key === 'ArrowLeft') { posAtual -= 1; atualizarVista(); }
+        if (e.key === 'ArrowRight') { posAtual += 1; atualizarVista(); }
       });
     </script>
   </body>
