@@ -48,6 +48,10 @@ function getLineMeta(linha: string) {
   return LINE_META_MAP.get(String(linha).trim()) || null;
 }
 
+function isForaDeServico(linha: string): boolean {
+  return String(linha).trim().toUpperCase() === 'FS';
+}
+
 function parseCsvLinha(linha: string): string[] {
   const out: string[] = [];
   let atual = '';
@@ -208,6 +212,7 @@ const slidesMeta = slides.map((s, idx) => ({
   veiculo: s.veiculo,
   fuelClass: getFuelClass(s.veiculo),
   linha: s.linha,
+  isFs: isForaDeServico(s.linha),
   matricula: s.matricula,
   estado: s.estado,
   estadoClass: classeEstado(s.estado),
@@ -450,6 +455,7 @@ const slidesMeta = slides.map((s, idx) => ({
         border: 1px solid var(--border-subtle);
         border-radius: 10px;
         overflow: hidden;
+        align-items: stretch;
       }
       @media (max-width: 960px) {
         .palco-arquivo { grid-template-columns: 1fr; }
@@ -518,7 +524,10 @@ const slidesMeta = slides.map((s, idx) => ({
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: #fff;
-        padding: 12px 16px;
+        height: 40px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       }
 
@@ -526,20 +535,23 @@ const slidesMeta = slides.map((s, idx) => ({
         display: none;
         flex-direction: column;
         justify-content: center;
-        padding: 4px 0;
       }
       .specs-panel.is-active { display: flex; }
 
-      /* Fundo uniforme sem cores alternadas — apenas separador subtil */
+      /* Altura fixa uniforme em todas as linhas — sem saltar píxeis */
       .spec-row {
         display: grid;
         grid-template-columns: 140px minmax(0, 1fr);
         align-items: center;
         gap: 10px;
-        padding: 8px 16px;
-        min-height: 0;
+        height: 42px;
+        padding: 0 16px;
         background: transparent;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .spec-row--obs {
+        height: 60px;
       }
       .spec-row:last-child { border-bottom: none; }
 
@@ -549,22 +561,30 @@ const slidesMeta = slides.map((s, idx) => ({
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--adb-blue-light);
+        white-space: nowrap;
       }
       .spec-value {
         font-size: 14px;
-        line-height: 1.4;
+        line-height: 1.3;
         color: #fff;
         display: flex;
         align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
-        word-break: break-word;
+        min-width: 0;
+        overflow: hidden;
       }
-
-      /* Espaço fixo para 2 linhas no campo Observações */
+      .spec-value--ellipsis {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .spec-value--obs {
-        min-height: 2.8em;
-        align-items: center;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.35;
       }
 
       /* Badge de linha — igual à Lista do Dia / Percursos */
@@ -587,6 +607,16 @@ const slidesMeta = slides.map((s, idx) => ({
         cursor: pointer;
       }
       .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
+      .lr-badge--fs {
+        width: auto;
+        padding: 0 9px;
+        background-color: #ffffff;
+        color: #000000;
+        border: none;
+        font-size: 11.5px;
+        letter-spacing: 0.03em;
+        cursor: default;
+      }
       .term-central { background-color: var(--term-central); }
       .term-agrolongo { background-color: var(--term-agrolongo); }
       .term-raio { background-color: var(--term-raio); }
@@ -795,6 +825,7 @@ const slidesMeta = slides.map((s, idx) => ({
             {slides.map((item, idx) => {
               const fuelClass = getFuelClass(item.veiculo);
               const abatido = isAbatido(item.estado);
+              const fsLinha = isForaDeServico(item.linha);
               const lineMeta = getLineMeta(item.linha);
               const noRoute = NO_ROUTE_LINES.has(String(item.linha).trim());
 
@@ -825,7 +856,7 @@ const slidesMeta = slides.map((s, idx) => ({
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Modelo</span>
-                    <div class="spec-value">{item.modelo}</div>
+                    <div class="spec-value spec-value--ellipsis" title={item.modelo}>{item.modelo}</div>
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Matrícula</span>
@@ -856,7 +887,9 @@ const slidesMeta = slides.map((s, idx) => ({
                   <div class="spec-row">
                     <span class="spec-label">Linha</span>
                     <div class="spec-value">
-                      {lineMeta ? (
+                      {fsLinha ? (
+                        <span class="lr-badge lr-badge--fs">FORA DE SERVIÇO</span>
+                      ) : lineMeta ? (
                         noRoute ? (
                           <button
                             type="button"
@@ -881,19 +914,19 @@ const slidesMeta = slides.map((s, idx) => ({
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Bandeira</span>
-                    <div class="spec-value">{item.bandeira}</div>
+                    <div class="spec-value spec-value--ellipsis" title={item.bandeira}>{item.bandeira}</div>
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Local</span>
-                    <div class="spec-value">{item.local}</div>
+                    <div class="spec-value spec-value--ellipsis" title={item.local}>{item.local}</div>
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Paragens visíveis</span>
-                    <div class="spec-value">{item.paragens}</div>
+                    <div class="spec-value spec-value--ellipsis" title={item.paragens}>{item.paragens}</div>
                   </div>
-                  <div class="spec-row">
+                  <div class="spec-row spec-row--obs">
                     <span class="spec-label">Observações</span>
-                    <div class="spec-value spec-value--obs">{item.observacoes}</div>
+                    <div class="spec-value spec-value--obs" title={item.observacoes}>{item.observacoes}</div>
                   </div>
                   <div class="spec-row">
                     <span class="spec-label">Data de captura</span>
@@ -990,7 +1023,7 @@ const slidesMeta = slides.map((s, idx) => ({
               <div class="search-line-ref">REF ${m.ref}</div>
               <div class="search-line-main">
                 <span class="bus-badge bus-badge--sm ${m.fuelClass}">${m.veiculo}</span>
-                <span>Linha ${m.linha}</span>
+                <span>${m.isFs ? 'FORA DE SERVIÇO' : `Linha ${m.linha}`}</span>
                 <span class="sep">·</span>
                 <span>${m.matricula}</span>
               </div>
