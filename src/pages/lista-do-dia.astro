@@ -122,6 +122,13 @@ if (env?.DB) {
     console.error("SSR Allocation fetch error:", err);
   }
 }
+
+const vhChunkSize = Math.ceil(busHistory.length / 3) || 1;
+const busHistoryCols = [
+  busHistory.slice(0, vhChunkSize),
+  busHistory.slice(vhChunkSize, vhChunkSize * 2),
+  busHistory.slice(vhChunkSize * 2),
+];
 ---
 
 <!doctype html>
@@ -319,41 +326,55 @@ if (env?.DB) {
         color: var(--adb-blue-light);
       }
       .vh-summary { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-      .vh-list { max-height: 420px; overflow-y: auto; }
+
+      .vh-list {
+        max-height: 560px;
+        overflow-y: auto;
+      }
       .vh-list::-webkit-scrollbar { width: 6px; }
       .vh-list::-webkit-scrollbar-thumb {
         background: rgba(255, 255, 255, 0.18);
         border-radius: 4px;
       }
+
+      .vh-list-columns {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .vh-col {
+        display: flex;
+        flex-direction: column;
+      }
+
       .vh-row {
         display: grid;
-        grid-template-columns: 112px 1fr;
+        grid-template-columns: 104px 1fr;
         align-items: center;
-        gap: 12px;
-        padding: 9px 18px;
+        gap: 10px;
+        padding: 9px 16px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
-      .vh-row:last-child { border-bottom: none; }
+      .vh-col .vh-row:last-child { border-bottom: none; }
+
       .vh-date-link {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 13px;
         color: #fff;
         text-decoration: none;
       }
-      .vh-services { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+      .vh-services { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
       .vh-empty-day { font-size: 13px; color: var(--text-dim); }
 
-      @media (min-width: 901px) {
-        .vh-list {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+      @media (min-width: 1024px) {
+        .vh-list-columns {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
         }
-        .vh-row:nth-child(odd) {
+        .vh-col {
           border-right: 1px solid rgba(255, 255, 255, 0.06);
         }
-        .vh-row:nth-last-child(2):nth-child(odd),
-        .vh-row:last-child {
-          border-bottom: none;
+        .vh-col:last-child {
+          border-right: none;
         }
       }
 
@@ -777,22 +798,28 @@ if (env?.DB) {
                   <div class="vh-services"><span class="vh-empty-day">Sem registos</span></div>
                 </div>
               ) : (
-                busHistory.map((dayItem) => (
-                  <div class="vh-row">
-                    <a href={`/lista-do-dia?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link">
-                      {dayItem.pt}
-                    </a>
-                    <div class="vh-services" data-lines={dayItem.lines.join(',')}>
-                      {dayItem.lines.length === 0 ? (
-                        <span class="vh-empty-day">Sem registos</span>
-                      ) : (
-                        dayItem.lines.map((ln) => (
-                          <span class="lr-badge" data-hist-line={ln}>{ln}</span>
-                        ))
-                      )}
+                <div class="vh-list-columns">
+                  {busHistoryCols.map((colItems) => (
+                    <div class="vh-col">
+                      {colItems.map((dayItem) => (
+                        <div class="vh-row">
+                          <a href={`/lista-do-dia?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link">
+                            {dayItem.pt}
+                          </a>
+                          <div class="vh-services" data-lines={dayItem.lines.join(',')}>
+                            {dayItem.lines.length === 0 ? (
+                              <span class="vh-empty-day">Sem registos</span>
+                            ) : (
+                              dayItem.lines.map((ln) => (
+                                <span class="lr-badge" data-hist-line={ln}>{ln}</span>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
           </div>
