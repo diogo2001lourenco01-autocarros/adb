@@ -54,9 +54,9 @@ const navItems = [
         <svg class="cta-border-svg" aria-hidden="true">
           <defs>
             <linearGradient id="cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#bae6fd" />
+              <stop offset="0%" stop-color="#7dd3fc" />
               <stop offset="50%" stop-color="#ffffff" />
-              <stop offset="100%" stop-color="#7dd3fc" />
+              <stop offset="100%" stop-color="#38bdf8" />
             </linearGradient>
           </defs>
           <rect
@@ -126,9 +126,9 @@ const navItems = [
       <svg class="cta-border-svg" aria-hidden="true">
         <defs>
           <linearGradient id="mobile-cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#bae6fd" />
+            <stop offset="0%" stop-color="#7dd3fc" />
             <stop offset="50%" stop-color="#ffffff" />
-            <stop offset="100%" stop-color="#7dd3fc" />
+            <stop offset="100%" stop-color="#38bdf8" />
           </linearGradient>
         </defs>
         <rect
@@ -165,7 +165,7 @@ const navItems = [
     position: sticky;
     top: 0;
     z-index: 200;
-    background: linear-gradient(180deg, rgba(10, 21, 31, 0.92) 0%, rgba(10, 21, 31, 0.8) 100%);
+    background: linear-gradient(180deg, rgba(10, 21, 31, 0.88) 0%, rgba(10, 21, 31, 0.72) 100%);
     backdrop-filter: blur(18px) saturate(160%);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -288,7 +288,7 @@ const navItems = [
     flex-shrink: 0;
   }
 
-  /* Stroke SVG uniforme */
+  /* Stroke de luz SVG apenas por fora (velocidade 100% uniforme) */
   .cta-border-svg {
     position: absolute;
     inset: -1px;
@@ -317,33 +317,34 @@ const navItems = [
     height: 40px;
     padding: 0 18px;
     border-radius: 999px;
-    background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
+    background: rgba(2, 124, 183, 0.22);
     border: 1px solid rgba(125, 211, 252, 0.28);
     box-shadow:
-      0 6px 18px rgba(2, 124, 183, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      0 6px 18px rgba(2, 124, 183, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
     color: #fff;
     text-decoration: none;
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
     font-size: 13px;
     letter-spacing: 0.02em;
     white-space: nowrap;
-    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
   }
   .header-cta:hover {
-    filter: brightness(1.08);
+    background: rgba(2, 124, 183, 0.36);
     transform: translateY(-1px);
     box-shadow:
-      0 8px 22px rgba(2, 124, 183, 0.48),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      0 8px 22px rgba(2, 124, 183, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   .header-cta:hover .cta-border-rect {
     animation-duration: 2.2s;
   }
   .header-cta.is-active {
+    background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
     box-shadow:
-      0 0 0 2px rgba(77, 184, 240, 0.45),
-      0 8px 22px rgba(2, 124, 183, 0.45);
+      0 0 0 2px rgba(77, 184, 240, 0.4),
+      0 8px 22px rgba(2, 124, 183, 0.42);
   }
   .cta-icon {
     width: 15px;
@@ -449,9 +450,9 @@ const navItems = [
     height: 48px;
     padding: 0 20px;
     border-radius: 999px;
-    background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
+    background: rgba(2, 124, 183, 0.22);
     border: 1px solid rgba(125, 211, 252, 0.28);
-    box-shadow: 0 8px 20px rgba(2, 124, 183, 0.35);
+    box-shadow: 0 8px 20px rgba(2, 124, 183, 0.25);
     color: #fff;
     text-decoration: none;
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
