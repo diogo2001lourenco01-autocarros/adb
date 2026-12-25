@@ -2,6 +2,7 @@
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+import MatriculaPt from '@/components/MatriculaPt.astro';
 import csvRaw from '../../../public/static/images/fotos/Fotografias AdB.csv?raw';
 import { enriquecerFoto, type FotoArquivo } from '@/lib/arquivo-frota';
 
@@ -106,7 +107,7 @@ function formatarMatriculaPt(mat?: string): string {
 
 const fotosBase = carregarFotosCsv(csvRaw);
 
-const fotosEnriquecidas = fotosBase.map((f) => {
+const slides = fotosBase.map((f) => {
   const enriched = enriquecerFoto({
     id: f.id,
     ficheiro: f.ficheiro,
@@ -118,31 +119,19 @@ const fotosEnriquecidas = fotosBase.map((f) => {
   } as FotoArquivo);
 
   const v = enriched.veiculo;
-  const matricula = formatarMatriculaPt(f.matricula || v?.matricula || '');
-  const frota = f.numero_frota || v?.numero_frota || '0';
-  const modelo = f.modelo || v?.modelo || 'Modelo não identificado';
-  const estado = f.estado || v?.estado || 'Ativo';
-  const obs = f.observacoes || v?.observacoes || '';
-  const anoMat = v?.ano_primeira_matricula;
-
   return {
     ...f,
-    matricula,
-    frota,
-    modelo,
-    estado,
-    obs,
-    anoMat,
+    veiculo: f.numero_frota || v?.numero_frota || '0',
+    estado: f.estado || v?.estado || 'Ativo',
+    matricula: formatarMatriculaPt(f.matricula || v?.matricula || ''),
+    modelo: f.modelo || v?.modelo || 'Modelo não identificado',
+    bandeira: f.bandeira || '—',
+    local: f.local || '—',
+    paragens: f.paragens || '—',
+    observacoes: f.observacoes || v?.observacoes || '—',
+    data: f.data || '—',
   };
 });
-
-const modelosDisponiveis = Array.from(
-  new Set(fotosEnriquecidas.map((f) => f.modelo).filter((m) => m && m !== 'Modelo não identificado'))
-).sort((a, b) => a.localeCompare(b, 'pt'));
-
-const anosDisponiveis = Array.from(
-  new Set(fotosEnriquecidas.map((f) => f.anoMat).filter((y): y is number => typeof y === 'number'))
-).sort((a, b) => b - a);
 ---
 
 <!doctype html>
@@ -175,7 +164,7 @@ const anosDisponiveis = Array.from(
         --adb-blue: #027cb7;
         --adb-blue-light: #5ec0f5;
         --border-subtle: rgba(255, 255, 255, 0.12);
-        --text-muted: rgba(255, 255, 255, 0.74);
+        --text-muted: rgba(255, 255, 255, 0.76);
       }
 
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -244,95 +233,113 @@ const anosDisponiveis = Array.from(
         white-space: nowrap;
       }
 
-      h1 { font-family: 'DINBlack', Helvetica, Arial, sans-serif; font-size: 30px; margin-bottom: 6px; }
-      .sub { color: var(--text-muted); font-size: 15px; margin-bottom: 20px; }
+      .topo-arquivo {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      h1 { font-family: 'DINBlack', Helvetica, Arial, sans-serif; font-size: 30px; }
+      .contador { font-size: 14px; color: var(--adb-blue-light); font-variant-numeric: tabular-nums; }
 
-      .filtros {
+      .carrossel {
         display: grid;
-        grid-template-columns: 1.6fr 1fr 1fr auto;
-        gap: 10px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+        gap: 20px;
         background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 18px;
+        align-items: stretch;
+      }
+      @media (max-width: 900px) {
+        .carrossel { grid-template-columns: 1fr; }
+      }
+
+      .carrossel-media {
+        position: relative;
+        background: var(--bg-input);
+        border-radius: 12px;
+        overflow: hidden;
+        min-height: 360px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .carrossel-slide {
+        display: none;
+        width: 100%;
+        height: 100%;
+      }
+      .carrossel-slide.is-active {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .carrossel-slide img {
+        width: 100%;
+        max-height: 62vh;
+        object-fit: contain;
+        display: block;
+      }
+
+      .seta-carrossel {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        background: rgba(13, 25, 36, 0.85);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+      .seta-carrossel:hover { background: var(--adb-blue); border-color: var(--adb-blue-light); }
+      .seta-carrossel--prev { left: 12px; }
+      .seta-carrossel--next { right: 12px; }
+
+      .carrossel-specs {
+        background: var(--bg-input);
         border: 1px solid var(--border-subtle);
         border-radius: 12px;
-        padding: 14px;
-        margin-bottom: 20px;
-        align-items: center;
-      }
-      .filtros input, .filtros select {
-        height: 38px;
-        background: var(--bg-input);
-        color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 8px;
-        padding: 0 12px;
-        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
-        outline: none;
-      }
-      .check-stcp {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 13.5px;
-        white-space: nowrap;
-        cursor: pointer;
-        padding: 0 6px;
-      }
-      @media (max-width: 960px) { .filtros { grid-template-columns: 1fr 1fr; } }
-      @media (max-width: 640px) { .filtros { grid-template-columns: 1fr; } }
-
-      .galeria {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-      }
-      @media (max-width: 960px) { .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-      @media (max-width: 640px) { .galeria { grid-template-columns: 1fr; } }
-
-      .foto-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: 14px;
-        overflow: hidden;
-        cursor: pointer;
+        padding: 18px;
         display: flex;
         flex-direction: column;
-        transition: transform 0.15s ease, border-color 0.15s ease;
+        gap: 10px;
       }
-      .foto-card:hover { transform: translateY(-2px); border-color: var(--adb-blue-light); }
-
-      .foto-thumb {
-        aspect-ratio: 16 / 10;
-        background: var(--bg-input);
-        overflow: hidden;
-      }
-      .foto-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-      .foto-body {
-        padding: 13px 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-      }
+      .spec-panel { display: none; flex-direction: column; gap: 10px; }
+      .spec-panel.is-active { display: flex; }
 
       .linha-veiculo-estado {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-subtle);
       }
       .veiculo-txt {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 14.5px;
+        font-size: 19px;
         color: #fff;
       }
 
       .badge-estado {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
+        font-size: 11.5px;
         text-transform: uppercase;
         letter-spacing: 0.4px;
-        padding: 2px 8px;
+        padding: 4px 10px;
         border-radius: 999px;
         white-space: nowrap;
       }
@@ -352,138 +359,67 @@ const anosDisponiveis = Array.from(
         color: #fca5a5;
       }
 
+      /* Chapa de matrícula portuguesa */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
         width: fit-content;
-        background: #f5f5f5;
-        color: #111;
-        border: 2px solid #1b1f24;
-        border-radius: 5px;
+        background: #ffffff;
+        color: #14171a;
+        border: 2.5px solid #0b0d0f;
+        border-radius: 7px;
         overflow: hidden;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        line-height: 1;
+        user-select: none;
+        font-family: 'DINBlack', 'Arial Narrow', Impact, sans-serif;
         font-variant-numeric: tabular-nums;
       }
       .chapa-pt__eu {
-        width: 20px;
-        background: #003399;
-        color: #ffcc00;
+        width: 30px;
+        padding: 2px;
+        background: #0038a8;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        font-size: 8.5px;
-        line-height: 1;
-        padding: 2px 0;
+        flex-shrink: 0;
       }
+      .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
-        padding: 2px 9px;
-        font-size: 13px;
-        letter-spacing: 0.9px;
-        display: flex;
+        padding: 5px 14px;
+        font-size: 21px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        display: inline-flex;
         align-items: center;
+        white-space: nowrap;
       }
 
-      .foto-resumo {
-        font-size: 12.5px;
+      .spec-linha {
+        font-size: 14px;
+        line-height: 1.4;
         color: var(--text-muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      }
+      .spec-linha strong {
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+      .spec-ref {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: 13px;
+        color: var(--adb-blue-light);
+        font-variant-numeric: tabular-nums;
       }
 
       .vazio {
-        grid-column: 1 / -1;
         text-align: center;
-        padding: 42px 16px;
+        padding: 48px 18px;
         background: var(--bg-surface);
         border: 1px dashed var(--border-subtle);
         border-radius: 14px;
         color: var(--text-muted);
       }
-
-      dialog.modal-foto {
-        margin: auto;
-        width: min(820px, 95vw);
-        background: var(--bg-surface);
-        color: #fff;
-        border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        padding: 0;
-        overflow: hidden;
-      }
-      dialog::backdrop { background: rgba(0, 0, 0, 0.78); }
-
-      .modal-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 18px;
-        border-bottom: 1px solid var(--border-subtle);
-      }
-      .modal-nav-group {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .modal-btn {
-        background: var(--bg-input);
-        color: #fff;
-        border: 1px solid var(--border-subtle);
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        cursor: pointer;
-      }
-      .modal-btn:hover { border-color: var(--adb-blue-light); }
-
-      .modal-stage {
-        position: relative;
-        background: var(--bg-input);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .modal-img {
-        width: 100%;
-        max-height: 58vh;
-        object-fit: contain;
-        display: block;
-      }
-      .modal-seta {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 42px;
-        height: 42px;
-        border-radius: 999px;
-        background: rgba(13, 25, 36, 0.85);
-        color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 20px;
-        line-height: 1;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .modal-seta:hover { border-color: var(--adb-blue-light); background: var(--adb-blue); }
-      .modal-seta--prev { left: 12px; }
-      .modal-seta--next { right: 12px; }
-
-      .modal-lista {
-        padding: 16px 18px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 13.5px;
-      }
-      .campo-linha { font-size: 13.5px; line-height: 1.4; color: var(--text-muted); }
-      .campo-linha strong { color: #fff; font-family: 'DINBlack', Helvetica, Arial, sans-serif; }
-      .campo-ref { font-size: 12.5px; color: var(--adb-blue-light); font-variant-numeric: tabular-nums; }
     </style>
   </head>
   <body>
@@ -509,241 +445,105 @@ const anosDisponiveis = Array.from(
         </a>
       </nav>
 
-      <h1>Arquivo de Fotografias</h1>
-      <p class="sub">{fotosEnriquecidas.length} fotografias carregadas de Fotografias AdB.csv.</p>
+      <div class="topo-arquivo">
+        <h1>Arquivo de Fotografias</h1>
+        <span class="contador" id="contador-slides">
+          {slides.length > 0 ? `1 / ${slides.length}` : '0 / 0'}
+        </span>
+      </div>
 
-      <section class="filtros" aria-label="Filtros do arquivo">
-        <input
-          type="search"
-          id="filtro-pesquisa"
-          placeholder="Pesquisar ref, frota, matrícula, linha, local ou ex-STCP..."
-          autocomplete="off"
-        />
+      {slides.length === 0 ? (
+        <div class="vazio">Sem fotografias no CSV.</div>
+      ) : (
+        <section class="carrossel" aria-label="Carrossel de fotografias">
+          <div class="carrossel-media">
+            <button
+              type="button"
+              class="seta-carrossel seta-carrossel--prev"
+              id="btn-prev"
+              aria-label="Fotografia anterior"
+            >
+              ‹
+            </button>
 
-        <select id="filtro-modelo" aria-label="Filtrar por modelo">
-          <option value="">Todos os modelos</option>
-          {modelosDisponiveis.map((m) => (
-            <option value={m}>{m}</option>
-          ))}
-        </select>
+            {slides.map((item, idx) => (
+              <div class:list={['carrossel-slide', idx === 0 && 'is-active']} data-index={idx}>
+                <img
+                  src={item.ficheiro}
+                  alt={`Ref ${item.ref} — Veículo ${item.veiculo}`}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                />
+              </div>
+            ))}
 
-        <select id="filtro-ano" aria-label="Filtrar por ano de 1.ª matrícula">
-          <option value="">Todos os anos (1.ª mat.)</option>
-          {anosDisponiveis.map((y) => (
-            <option value={String(y)}>{y}</option>
-          ))}
-        </select>
+            <button
+              type="button"
+              class="seta-carrossel seta-carrossel--next"
+              id="btn-next"
+              aria-label="Fotografia seguinte"
+            >
+              ›
+            </button>
+          </div>
 
-        <label class="check-stcp">
-          <input type="checkbox" id="filtro-stcp" />
-          Apenas ex-STCP
-        </label>
-      </section>
-
-      <section class="galeria" id="galeria-arquivo">
-        {fotosEnriquecidas.length === 0 ? (
-          <div class="vazio">Sem fotografias configuradas nesta página.</div>
-        ) : (
-          fotosEnriquecidas.map((item) => {
-            const isStcp = /stcp/i.test(item.obs || '');
-            const searchBlob = [
-              item.ref,
-              item.frota,
-              item.matricula,
-              item.modelo,
-              item.linha,
-              item.bandeira,
-              item.local,
-              item.obs,
-              item.paragens,
-              item.data,
-            ]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase();
-
-            const resumo = [item.modelo, item.bandeira, item.local].filter(Boolean).join(' · ');
-
-            return (
-              <article
-                class="foto-card"
-                data-search={searchBlob}
-                data-modelo={item.modelo}
-                data-ano={item.anoMat ? String(item.anoMat) : ''}
-                data-stcp={isStcp ? '1' : '0'}
-                data-img={item.ficheiro}
-                data-veiculo={`Veículo ${item.frota}`}
-                data-estado={item.estado}
-                data-estado-classe={classeEstado(item.estado)}
-                data-matricula={item.matricula}
-                data-modelo-txt={item.modelo}
-                data-bandeira={item.bandeira || '—'}
-                data-local={item.local || '—'}
-                data-paragens={item.paragens || '—'}
-                data-obs={item.obs || '—'}
-                data-data={item.data || '—'}
-                data-ref={item.ref}
-              >
-                <div class="foto-thumb">
-                  <img
-                    src={item.ficheiro}
-                    alt={`Ref ${item.ref} — Veículo ${item.frota}`}
-                    loading="lazy"
-                  />
+          <aside class="carrossel-specs" aria-label="Especificações da fotografia">
+            {slides.map((item, idx) => (
+              <div class:list={['spec-panel', idx === 0 && 'is-active']} data-index={idx}>
+                <div class="linha-veiculo-estado">
+                  <span class="veiculo-txt">Veículo {item.veiculo}</span>
+                  <span class={classeEstado(item.estado)}>{item.estado}</span>
                 </div>
 
-                <div class="foto-body">
-                  <div class="linha-veiculo-estado">
-                    <span class="veiculo-txt">Veículo {item.frota}</span>
-                    <span class={classeEstado(item.estado)}>{item.estado}</span>
-                  </div>
+                <MatriculaPt matricula={item.matricula} tamanho="modal" />
 
-                  <div class="chapa-pt" aria-label={`Matrícula ${item.matricula}`}>
-                    <span class="chapa-pt__eu">
-                      <span>★</span>
-                      <span>P</span>
-                    </span>
-                    <span class="chapa-pt__codigo">{item.matricula}</span>
-                  </div>
-
-                  {resumo && <div class="foto-resumo">{resumo}</div>}
-                </div>
-              </article>
-            );
-          })
-        )}
-      </section>
+                <div class="spec-linha"><strong>Modelo:</strong> {item.modelo}</div>
+                <div class="spec-linha"><strong>Bandeira:</strong> {item.bandeira}</div>
+                <div class="spec-linha"><strong>Local:</strong> {item.local}</div>
+                <div class="spec-linha"><strong>Paragens visíveis:</strong> {item.paragens}</div>
+                <div class="spec-linha"><strong>Observações:</strong> {item.observacoes}</div>
+                <div class="spec-linha"><strong>Data:</strong> {item.data}</div>
+                <div class="spec-ref"><strong>Ref:</strong> {item.ref}</div>
+              </div>
+            ))}
+          </aside>
+        </section>
+      )}
     </main>
-
-    <dialog class="modal-foto" id="modal-foto">
-      <div class="modal-head">
-        <strong id="modal-titulo">Fotografia</strong>
-        <div class="modal-nav-group">
-          <span id="modal-contador" class="campo-ref"></span>
-          <button type="button" class="modal-btn" id="modal-fechar">Fechar</button>
-        </div>
-      </div>
-
-      <div class="modal-stage">
-        <button type="button" class="modal-seta modal-seta--prev" id="modal-prev" aria-label="Fotografia anterior">
-          ‹
-        </button>
-        <img class="modal-img" id="modal-img" src="" alt="" />
-        <button type="button" class="modal-seta modal-seta--next" id="modal-next" aria-label="Fotografia seguinte">
-          ›
-        </button>
-      </div>
-
-      <div class="modal-lista" id="modal-info"></div>
-    </dialog>
 
     <Footer />
 
     <script is:inline>
-      const inputPesquisa = document.getElementById('filtro-pesquisa');
-      const selectModelo = document.getElementById('filtro-modelo');
-      const selectAno = document.getElementById('filtro-ano');
-      const checkStcp = document.getElementById('filtro-stcp');
-      const galeria = document.getElementById('galeria-arquivo');
-      const cards = Array.from(galeria.querySelectorAll('.foto-card'));
+      const slides = Array.from(document.querySelectorAll('.carrossel-slide'));
+      const specs = Array.from(document.querySelectorAll('.spec-panel'));
+      const contador = document.getElementById('contador-slides');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
 
-      let cardsVisiveis = cards.slice();
-      let indiceAtual = 0;
+      let atual = 0;
 
-      function aplicarFiltros() {
-        if (!cards.length) return;
-        const q = (inputPesquisa?.value || '').trim().toLowerCase();
-        const modelo = selectModelo?.value || '';
-        const ano = selectAno?.value || '';
-        const soStcp = Boolean(checkStcp?.checked);
+      function mostrarSlide(idx) {
+        if (!slides.length) return;
+        atual = (idx + slides.length) % slides.length;
 
-        cardsVisiveis = [];
-        for (const card of cards) {
-          const matchQ = !q || (card.dataset.search || '').includes(q);
-          const matchModelo = !modelo || card.dataset.modelo === modelo;
-          const matchAno = !ano || card.dataset.ano === ano;
-          const matchStcp = !soStcp || card.dataset.stcp === '1';
+        slides.forEach((el, i) => el.classList.toggle('is-active', i === atual));
+        specs.forEach((el, i) => el.classList.toggle('is-active', i === atual));
 
-          const show = matchQ && matchModelo && matchAno && matchStcp;
-          card.style.display = show ? '' : 'none';
-          if (show) cardsVisiveis.push(card);
+        const imgAtiva = slides[atual]?.querySelector('img');
+        if (imgAtiva && imgAtiva.loading === 'lazy') {
+          imgAtiva.loading = 'eager';
         }
 
-        let vazio = galeria.querySelector('.vazio-filtro');
-        if (cardsVisiveis.length === 0) {
-          if (!vazio) {
-            vazio = document.createElement('div');
-            vazio.className = 'vazio vazio-filtro';
-            vazio.textContent = 'Nenhuma fotografia corresponde aos filtros selecionados.';
-            galeria.appendChild(vazio);
-          }
-        } else if (vazio) {
-          vazio.remove();
+        if (contador) {
+          contador.textContent = `${atual + 1} / ${slides.length}`;
         }
       }
 
-      inputPesquisa?.addEventListener('input', aplicarFiltros);
-      selectModelo?.addEventListener('change', aplicarFiltros);
-      selectAno?.addEventListener('change', aplicarFiltros);
-      checkStcp?.addEventListener('change', aplicarFiltros);
-
-      const modal = document.getElementById('modal-foto');
-      const modalTitulo = document.getElementById('modal-titulo');
-      const modalContador = document.getElementById('modal-contador');
-      const modalImg = document.getElementById('modal-img');
-      const modalInfo = document.getElementById('modal-info');
-      const modalFechar = document.getElementById('modal-fechar');
-      const modalPrev = document.getElementById('modal-prev');
-      const modalNext = document.getElementById('modal-next');
-
-      function renderModal(idx) {
-        if (!cardsVisiveis.length) return;
-        indiceAtual = (idx + cardsVisiveis.length) % cardsVisiveis.length;
-        const d = cardsVisiveis[indiceAtual].dataset;
-
-        modalTitulo.textContent = `${d.veiculo || 'Veículo'} · Ref ${d.ref || ''}`;
-        modalContador.textContent = `${indiceAtual + 1} / ${cardsVisiveis.length}`;
-        modalImg.src = d.img || '';
-        modalImg.alt = modalTitulo.textContent;
-
-        modalInfo.innerHTML = `
-          <div class="linha-veiculo-estado">
-            <span class="veiculo-txt">${d.veiculo || '—'}</span>
-            <span class="${d.estadoClasse || 'badge-estado badge-estado--ativo'}">${d.estado || '—'}</span>
-          </div>
-          <div class="chapa-pt">
-            <span class="chapa-pt__eu"><span>★</span><span>P</span></span>
-            <span class="chapa-pt__codigo">${d.matricula || '—'}</span>
-          </div>
-          <div class="campo-linha"><strong>Modelo:</strong> ${d.modeloTxt || '—'}</div>
-          <div class="campo-linha"><strong>Bandeira:</strong> ${d.bandeira || '—'}</div>
-          <div class="campo-linha"><strong>Local:</strong> ${d.local || '—'}</div>
-          <div class="campo-linha"><strong>Paragens visíveis:</strong> ${d.paragens || '—'}</div>
-          <div class="campo-linha"><strong>Observações:</strong> ${d.obs || '—'}</div>
-          <div class="campo-linha"><strong>Data:</strong> ${d.data || '—'}</div>
-          <div class="campo-ref"><strong>Ref:</strong> ${d.ref || '—'}</div>
-        `;
-      }
-
-      for (const card of cards) {
-        card.addEventListener('click', () => {
-          const idx = cardsVisiveis.indexOf(card);
-          renderModal(idx >= 0 ? idx : 0);
-          modal.showModal();
-        });
-      }
-
-      modalPrev?.addEventListener('click', () => renderModal(indiceAtual - 1));
-      modalNext?.addEventListener('click', () => renderModal(indiceAtual + 1));
-      modalFechar?.addEventListener('click', () => modal.close());
-      modal?.addEventListener('click', (e) => {
-        if (e.target === modal) modal.close();
-      });
+      btnPrev?.addEventListener('click', () => mostrarSlide(atual - 1));
+      btnNext?.addEventListener('click', () => mostrarSlide(atual + 1));
 
       document.addEventListener('keydown', (e) => {
-        if (!modal?.open) return;
-        if (e.key === 'ArrowLeft') renderModal(indiceAtual - 1);
-        if (e.key === 'ArrowRight') renderModal(indiceAtual + 1);
+        if (e.key === 'ArrowLeft') mostrarSlide(atual - 1);
+        if (e.key === 'ArrowRight') mostrarSlide(atual + 1);
       });
     </script>
   </body>
