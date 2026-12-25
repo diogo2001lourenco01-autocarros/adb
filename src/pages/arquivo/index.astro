@@ -112,6 +112,11 @@ function parseDataTimestamp(dataStr?: string): number {
   return Date.UTC(Number(y), Number(mo) - 1, Number(d));
 }
 
+function formatCounter(atual: number, total: number): string {
+  const padLen = Math.max(2, String(total).length);
+  return `${String(atual).padStart(padLen, '0')}/${String(total).padStart(padLen, '0')}`;
+}
+
 function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
   const raw = (rawCsv || '').replace(/^\uFEFF/, '');
   const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -214,7 +219,7 @@ const slidesMeta = slides.map((s, idx) => ({
   linha: s.linha,
   isFs: isForaDeServico(s.linha),
   matricula: s.matricula,
-  local: s.local,
+  data: s.data,
   estado: s.estado,
   estadoClass: classeEstado(s.estado),
   searchBlob: s.searchBlob,
@@ -250,6 +255,8 @@ const slidesMeta = slides.map((s, idx) => ({
         --bg-row: #0d1d2b;
         --bg-input: #08121b;
         --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(77, 184, 240, 0.45);
         --adb-blue-light: #4db8f0;
         --border-subtle: rgba(255, 255, 255, 0.12);
         --text-muted: rgba(255, 255, 255, 0.76);
@@ -347,6 +354,25 @@ const slidesMeta = slides.map((s, idx) => ({
       }
       .pesquisa-input:focus { border-color: var(--adb-blue-light); }
 
+      /* Contador — azul translúcido, cantos arredondados consistentes e largura fixa */
+      .contador-pilula {
+        height: 44px;
+        width: 84px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        background: var(--adb-blue-soft);
+        border: 1.5px solid var(--adb-blue-border);
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 14.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+
       /* Dropdown de pré-visualização da pesquisa */
       .search-dropdown {
         position: absolute;
@@ -408,7 +434,13 @@ const slidesMeta = slides.map((s, idx) => ({
         gap: 4px;
         min-width: 0;
       }
-      .search-line-ref {
+      .search-line-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        line-height: 1;
+      }
+      .search-ref-code {
         font-size: 11px;
         color: var(--adb-blue-light);
         font-variant-numeric: tabular-nums;
@@ -422,16 +454,10 @@ const slidesMeta = slides.map((s, idx) => ({
         font-size: 13px;
         color: #fff;
       }
-      .search-line-estado {
-        display: flex;
-        align-items: center;
-      }
-      .search-line-local {
+      .search-line-data {
         font-size: 12px;
         color: var(--text-muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums;
         line-height: 1.25;
       }
       .search-empty {
@@ -439,21 +465,6 @@ const slidesMeta = slides.map((s, idx) => ({
         font-size: 13px;
         color: var(--text-muted);
         text-align: center;
-      }
-
-      .contador-pilula {
-        height: 44px;
-        padding: 0 18px;
-        border-radius: 8px;
-        background: var(--adb-blue);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 15px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
       }
 
       .palco-arquivo {
@@ -486,7 +497,26 @@ const slidesMeta = slides.map((s, idx) => ({
         height: 100%;
         object-fit: cover;
         display: block;
+        cursor: zoom-in;
       }
+
+      .zoom-hint {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        background: rgba(8, 18, 27, 0.78);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 11.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .zoom-hint svg { width: 14px; height: 14px; display: block; }
 
       /* Botões redondos do carrossel com chevron SVG */
       .seta-palco {
@@ -688,9 +718,10 @@ const slidesMeta = slides.map((s, idx) => ({
         white-space: nowrap;
       }
       .badge-estado--sm {
-        height: 18px;
-        font-size: 10px;
-        padding: 0 6px;
+        height: 17px;
+        font-size: 9.5px;
+        padding: 0 5px;
+        border-radius: 4px;
       }
       .badge-estado--ativo { background-color: #1f9d3a; }
       .badge-estado--inativo { background-color: #f5cb00; color: #000000; }
@@ -711,21 +742,21 @@ const slidesMeta = slides.map((s, idx) => ({
         font-size: 13px;
         opacity: 0;
         pointer-events: none;
-        z-index: 999;
+        z-index: 1200;
         transition: opacity 0.2s ease, transform 0.2s ease;
       }
       .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      /* Chapa de matrícula portuguesa — largura fixa para nunca saltar/variar */
+      /* Chapa de matrícula portuguesa — mais estreita e com largura fixa em ambos os sítios */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
-        width: 112px;
-        height: 26px;
+        width: 84px;
+        height: 23px;
         flex-shrink: 0;
         background: #ffffff;
         color: #14171a;
-        border: 2px solid #0b0d0f;
+        border: 1.5px solid #0b0d0f;
         border-radius: 4px;
         overflow: hidden;
         line-height: 1;
@@ -733,7 +764,7 @@ const slidesMeta = slides.map((s, idx) => ({
         font-variant-numeric: tabular-nums;
       }
       .chapa-pt__eu {
-        width: 17px;
+        width: 15px;
         padding: 1px;
         background: #0038a8;
         display: flex;
@@ -744,31 +775,138 @@ const slidesMeta = slides.map((s, idx) => ({
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
         flex: 1;
-        padding: 0 4px;
-        font-size: 13.5px;
+        padding: 0 2px;
+        font-size: 12px;
         font-weight: 900;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.015em;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         white-space: nowrap;
       }
 
-      /* Versão compacta da chapa no dropdown — também com largura fixa */
+      /* Versão compacta da chapa no dropdown — mais estreita e fixa */
       .chapa-pt--sm {
-        width: 94px;
-        height: 22px;
+        width: 72px;
+        height: 20px;
         border-width: 1.5px;
         border-radius: 3.5px;
       }
       .chapa-pt--sm .chapa-pt__eu {
-        width: 14px;
+        width: 12px;
       }
       .chapa-pt--sm .chapa-pt__codigo {
-        font-size: 11.5px;
-        padding: 0 3px;
-        letter-spacing: 0.02em;
+        font-size: 10.5px;
+        padding: 0 1px;
+        letter-spacing: 0.01em;
       }
+
+      /* Lightbox com zoom real (PC e telemóvel) */
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(5, 11, 17, 0.96);
+        display: none;
+        flex-direction: column;
+        touch-action: none;
+        user-select: none;
+      }
+      .lightbox.is-open { display: flex; }
+
+      .lightbox-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        background: rgba(11, 23, 34, 0.92);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        z-index: 3;
+      }
+      .lightbox-info {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lightbox-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .lb-btn {
+        height: 34px;
+        min-width: 34px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lb-btn:hover { background: var(--adb-blue); border-color: var(--adb-blue-light); }
+      .lb-btn--close { background: rgba(214, 40, 40, 0.25); border-color: rgba(214, 40, 40, 0.6); }
+      .lb-btn--close:hover { background: #d62828; border-color: #d62828; }
+      .lb-zoom-label {
+        font-size: 12px;
+        color: var(--adb-blue-light);
+        min-width: 44px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lightbox-stage {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+        touch-action: none;
+      }
+      .lightbox-stage.is-dragging { cursor: grabbing; }
+      .lightbox-img {
+        max-width: 96vw;
+        max-height: calc(100vh - 84px);
+        object-fit: contain;
+        transform-origin: center center;
+        will-change: transform;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      .lb-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        background: rgba(8, 18, 27, 0.78);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 3;
+      }
+      .lb-nav:hover { background: var(--adb-blue); border-color: var(--adb-blue-light); }
+      .lb-nav svg { width: 20px; height: 20px; display: block; }
+      .lb-nav--prev { left: 12px; }
+      .lb-nav--next { right: 12px; }
 
       .vazio {
         padding: 48px 20px;
@@ -811,7 +949,7 @@ const slidesMeta = slides.map((s, idx) => ({
           <div class="search-dropdown" id="search-dropdown" role="listbox" aria-label="Pré-visualização da pesquisa"></div>
         </div>
         <span class="contador-pilula" id="contador-arquivo">
-          {slides.length > 0 ? `1/${slides.length}` : '0/0'}
+          {slides.length > 0 ? formatCounter(1, slides.length) : '00/00'}
         </span>
       </div>
 
@@ -836,6 +974,7 @@ const slidesMeta = slides.map((s, idx) => ({
                   src={item.ficheiro}
                   alt={`Ref ${item.ref} — Veículo ${item.veiculo}`}
                   loading={idx === 0 ? 'eager' : 'lazy'}
+                  data-zoom-open
                 />
               </div>
             ))}
@@ -845,6 +984,16 @@ const slidesMeta = slides.map((s, idx) => ({
                 <path d="M9 5l7 7-7 7" />
               </svg>
             </button>
+
+            <span class="zoom-hint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <line x1="11" y1="8" x2="11" y2="14" />
+                <line x1="8" y1="11" x2="14" y2="11" />
+              </svg>
+              Clica para ampliar
+            </span>
           </div>
 
           <div class="tabela-specs">
@@ -972,6 +1121,36 @@ const slidesMeta = slides.map((s, idx) => ({
       )}
     </main>
 
+    <!-- Lightbox de zoom real -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Visualização ampliada da fotografia">
+      <div class="lightbox-topbar">
+        <div class="lightbox-info" id="lb-info">—</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-zoom-out" aria-label="Diminuir zoom">−</button>
+          <span class="lb-zoom-label" id="lb-zoom-label">100%</span>
+          <button type="button" class="lb-btn" id="lb-zoom-in" aria-label="Aumentar zoom">+</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" aria-label="Repor zoom">Repor</button>
+          <button type="button" class="lb-btn lb-btn--close" id="lb-close" aria-label="Fechar">Fechar</button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage" id="lb-stage">
+        <button type="button" class="lb-nav lb-nav--prev" id="lb-prev" aria-label="Fotografia anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+
+        <img class="lightbox-img" id="lb-img" src="" alt="" draggable="false" />
+
+        <button type="button" class="lb-nav lb-nav--next" id="lb-next" aria-label="Fotografia seguinte">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <Footer />
 
     <script is:inline define:vars={{ slidesMeta, estrelas }}>
@@ -1000,6 +1179,11 @@ const slidesMeta = slides.map((s, idx) => ({
         .map((s) => `<circle cx="${s.cx}" cy="${s.cy}" r="1.45" fill="#f5c400" />`)
         .join('');
 
+      function formatCounter(atual, total) {
+        const padLen = Math.max(2, String(total).length);
+        return `${String(atual).padStart(padLen, '0')}/${String(total).padStart(padLen, '0')}`;
+      }
+
       function buildChapaSmallHtml(matricula) {
         return `
           <span class="chapa-pt chapa-pt--sm" aria-label="Matrícula ${matricula}">
@@ -1026,11 +1210,84 @@ const slidesMeta = slides.map((s, idx) => ({
       let indicesFiltrados = slideEls.map((_, i) => i);
       let posAtual = 0;
 
+      // Lightbox state
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lb-img');
+      const lbInfo = document.getElementById('lb-info');
+      const lbStage = document.getElementById('lb-stage');
+      const lbZoomLabel = document.getElementById('lb-zoom-label');
+      const lbClose = document.getElementById('lb-close');
+      const lbZoomIn = document.getElementById('lb-zoom-in');
+      const lbZoomOut = document.getElementById('lb-zoom-out');
+      const lbZoomReset = document.getElementById('lb-zoom-reset');
+      const lbPrev = document.getElementById('lb-prev');
+      const lbNext = document.getElementById('lb-next');
+
+      let zoom = 1;
+      let panX = 0;
+      let panY = 0;
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 5;
+
+      function applyTransform() {
+        if (!lbImg) return;
+        lbImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`;
+        if (lbZoomLabel) lbZoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      }
+
+      function resetZoom() {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+        applyTransform();
+      }
+
+      function clampZoom(val) {
+        return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, val));
+      }
+
+      function setZoom(nextZoom) {
+        zoom = clampZoom(nextZoom);
+        if (zoom === 1) {
+          panX = 0;
+          panY = 0;
+        }
+        applyTransform();
+      }
+
+      function syncLightboxContent() {
+        if (!lightbox?.classList.contains('is-open') || !indicesFiltrados.length) return;
+        const idxReal = indicesFiltrados[posAtual];
+        const m = slidesMeta[idxReal];
+        if (!m || !lbImg) return;
+        lbImg.src = m.ficheiro;
+        lbImg.alt = `Veículo ${m.veiculo} — ${m.ref}`;
+        if (lbInfo) {
+          const linhaTxt = m.isFs ? 'FORA DE SERVIÇO' : `Linha ${m.linha}`;
+          lbInfo.textContent = `${m.ref} · Veículo ${m.veiculo} · ${linhaTxt} · ${m.data}`;
+        }
+        resetZoom();
+      }
+
+      function openLightbox() {
+        if (!lightbox || !indicesFiltrados.length) return;
+        lightbox.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        syncLightboxContent();
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('is-open');
+        document.body.style.overflow = '';
+        resetZoom();
+      }
+
       function atualizarVista() {
         if (!indicesFiltrados.length) {
           slideEls.forEach((el) => el.classList.remove('is-active'));
           specEls.forEach((el) => el.classList.remove('is-active'));
-          if (contador) contador.textContent = `0/${slideEls.length}`;
+          if (contador) contador.textContent = formatCounter(0, slideEls.length);
           return;
         }
 
@@ -1043,7 +1300,8 @@ const slidesMeta = slides.map((s, idx) => ({
         const imgAtiva = slideEls[idxReal]?.querySelector('img');
         if (imgAtiva && imgAtiva.loading === 'lazy') imgAtiva.loading = 'eager';
 
-        if (contador) contador.textContent = `${posAtual + 1}/${indicesFiltrados.length}`;
+        if (contador) contador.textContent = formatCounter(posAtual + 1, indicesFiltrados.length);
+        syncLightboxContent();
       }
 
       function renderDropdown(q) {
@@ -1064,18 +1322,19 @@ const slidesMeta = slides.map((s, idx) => ({
         dropdown.innerHTML = matches.slice(0, 12).map((m) => `
           <button type="button" class="search-item" data-target-idx="${m.idx}" role="option">
             <div class="search-thumb">
-              <img src="${m.ficheiro}" alt="Ref ${m.ref}" loading="lazy" />
+              <img src="${m.ficheiro}" alt="${m.ref}" loading="lazy" />
             </div>
             <div class="search-meta">
-              <div class="search-line-ref">REF ${m.ref}</div>
+              <div class="search-line-top">
+                <span class="search-ref-code">${m.ref}</span>
+                <span class="${m.estadoClass} badge-estado--sm">${m.estado}</span>
+              </div>
               <div class="search-line-main">
                 <span class="bus-badge bus-badge--sm ${m.fuelClass}">${m.veiculo}</span>
                 <span>${m.isFs ? 'FORA DE SERVIÇO' : `Linha ${m.linha}`}</span>
                 ${buildChapaSmallHtml(m.matricula)}
               </div>
-              <div class="search-line-estado">
-                <span class="${m.estadoClass} badge-estado--sm">${m.estado}</span>
-              </div>
+              <div class="search-line-data">${m.data}</div>
             </div>
           </button>
         `).join('');
@@ -1110,6 +1369,98 @@ const slidesMeta = slides.map((s, idx) => ({
         renderDropdown(q);
       }
 
+      // Abrir lightbox ao clicar na foto
+      document.querySelectorAll('[data-zoom-open]').forEach((img) => {
+        img.addEventListener('click', openLightbox);
+      });
+
+      // Controlos do lightbox
+      lbClose?.addEventListener('click', closeLightbox);
+      lbZoomIn?.addEventListener('click', () => setZoom(zoom + 0.5));
+      lbZoomOut?.addEventListener('click', () => setZoom(zoom - 0.5));
+      lbZoomReset?.addEventListener('click', resetZoom);
+      lbPrev?.addEventListener('click', () => { posAtual -= 1; atualizarVista(); });
+      lbNext?.addEventListener('click', () => { posAtual += 1; atualizarVista(); });
+
+      // Fechar ao clicar fora da imagem (quando não está em zoom)
+      lbStage?.addEventListener('click', (e) => {
+        if (e.target === lbStage && zoom === 1) closeLightbox();
+      });
+
+      // Zoom com roda do rato (PC)
+      lbStage?.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        setZoom(zoom + delta);
+      }, { passive: false });
+
+      // Duplo clique / toque para alternar zoom
+      lbStage?.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.lb-nav')) return;
+        setZoom(zoom > 1 ? 1 : 2.5);
+      });
+
+      // Arrastar (pan) com rato (PC) e toque / pinch-to-zoom (telemóvel)
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+
+      function touchDistance(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+
+      lbStage?.addEventListener('mousedown', (e) => {
+        if (zoom <= 1 || e.target.closest('.lb-nav')) return;
+        isDragging = true;
+        startX = e.clientX - panX;
+        startY = e.clientY - panY;
+        lbStage.classList.add('is-dragging');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        applyTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+        lbStage?.classList.remove('is-dragging');
+      });
+
+      lbStage?.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          pinchStartDist = touchDistance(e.touches[0], e.touches[1]);
+          pinchStartZoom = zoom;
+        } else if (e.touches.length === 1 && zoom > 1) {
+          isDragging = true;
+          startX = e.touches[0].clientX - panX;
+          startY = e.touches[0].clientY - panY;
+        }
+      }, { passive: true });
+
+      lbStage?.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dist = touchDistance(e.touches[0], e.touches[1]);
+          setZoom(pinchStartZoom * (dist / pinchStartDist));
+        } else if (e.touches.length === 1 && isDragging && zoom > 1) {
+          e.preventDefault();
+          panX = e.touches[0].clientX - startX;
+          panY = e.touches[0].clientY - startY;
+          applyTransform();
+        }
+      }, { passive: false });
+
+      lbStage?.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) pinchStartDist = 0;
+        if (e.touches.length === 0) isDragging = false;
+      });
+
       inputPesquisa?.addEventListener('input', aplicarPesquisa);
       inputPesquisa?.addEventListener('focus', () => {
         const q = (inputPesquisa?.value || '').trim().toLowerCase();
@@ -1127,7 +1478,19 @@ const slidesMeta = slides.map((s, idx) => ({
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          dropdown?.classList.remove('is-open');
+          if (lightbox?.classList.contains('is-open')) {
+            closeLightbox();
+          } else {
+            dropdown?.classList.remove('is-open');
+          }
+          return;
+        }
+        if (lightbox?.classList.contains('is-open')) {
+          if (e.key === 'ArrowLeft') { posAtual -= 1; atualizarVista(); }
+          if (e.key === 'ArrowRight') { posAtual += 1; atualizarVista(); }
+          if (e.key === '+' || e.key === '=') setZoom(zoom + 0.5);
+          if (e.key === '-') setZoom(zoom - 0.5);
+          if (e.key === '0') resetZoom();
           return;
         }
         if (document.activeElement === inputPesquisa) return;
