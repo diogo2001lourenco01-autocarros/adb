@@ -11,6 +11,7 @@ interface FolhetoItem {
   tema: string;
   linhas: string[];
   descricao: string;
+  fonte: string;
   imagens: string[];
   searchBlob: string;
 }
@@ -88,6 +89,7 @@ function carregarFolhetosCsv(rawCsv: string): FolhetoItem[] {
   const iTema = headers.indexOf('tema');
   const iLinhas = headers.findIndex((h) => h.startsWith('linha'));
   const iDesc = headers.findIndex((h) => h.startsWith('descri'));
+  const iFonte = headers.findIndex((h) => h.startsWith('fonte'));
   const imgCols = headers
     .map((h, i) => (h.startsWith('imagem') ? i : -1))
     .filter((i) => i >= 0);
@@ -100,6 +102,7 @@ function carregarFolhetosCsv(rawCsv: string): FolhetoItem[] {
       const tema = (iTema >= 0 ? cols[iTema] || '' : '').trim() || 'Folheto';
       const linhasRaw = (iLinhas >= 0 ? cols[iLinhas] || '' : '').trim();
       const descricao = (iDesc >= 0 ? cols[iDesc] || '' : '').trim() || '-';
+      const fonte = (iFonte >= 0 ? cols[iFonte] || '' : '').trim() || '-';
 
       const linhasList = linhasRaw
         .split(/[,/;|]+/)
@@ -113,7 +116,7 @@ function carregarFolhetosCsv(rawCsv: string): FolhetoItem[] {
 
       if (!data && imagens.length === 0) return null;
 
-      const searchBlob = [data, tema, linhasList.join(' '), descricao].join(' ').toLowerCase();
+      const searchBlob = [data, tema, linhasList.join(' '), descricao, fonte].join(' ').toLowerCase();
 
       return {
         id: `folheto-${idx + 1}`,
@@ -122,6 +125,7 @@ function carregarFolhetosCsv(rawCsv: string): FolhetoItem[] {
         tema,
         linhas: linhasList,
         descricao,
+        fonte,
         imagens,
         searchBlob,
       };
@@ -152,6 +156,7 @@ const folhetosClient = folhetos.map((f) => ({
     };
   }),
   descricao: f.descricao,
+  fonte: f.fonte,
   imagens: f.imagens,
   searchBlob: f.searchBlob,
 }));
@@ -443,6 +448,16 @@ const folhetosClient = folhetos.map((f) => ({
         color: var(--text-muted);
         line-height: 1.4;
       }
+      .viewer-fonte {
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.52);
+        line-height: 1.35;
+      }
+      .viewer-fonte strong {
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
+      }
       .viewer-lines {
         display: flex;
         align-items: center;
@@ -567,7 +582,7 @@ const folhetosClient = folhetos.map((f) => ({
         display: block;
       }
 
-      /* Badges das linhas iguais à Lista do Dia / Percursos */
+      /* Badges das linhas — largura e altura fixas (iguais à Lista do Dia) */
       .lr-badge {
         box-sizing: border-box;
         flex-shrink: 0;
@@ -577,15 +592,22 @@ const folhetosClient = folhetos.map((f) => ({
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         line-height: 1;
-        min-width: 38px;
+        width: 38px;
         height: 24px;
-        padding: 0 7px;
+        padding: 0;
         border-radius: 5px;
         color: #fff;
         white-space: nowrap;
         border: 1px solid rgba(255, 255, 255, 0.14);
         text-decoration: none;
         cursor: pointer;
+      }
+      /* Versão compacta na barra lateral de Datas — também com largura e altura fixas */
+      .lr-badge--sm {
+        width: 32px;
+        height: 20px;
+        font-size: 11px;
+        padding: 0;
       }
       .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
       .term-central { background-color: var(--term-central); }
@@ -770,7 +792,7 @@ const folhetosClient = folhetos.map((f) => ({
           type="search"
           id="pesquisa-folhetos"
           class="pesquisa-input"
-          placeholder="Pesquisar por linha, data, tema ou descrição..."
+          placeholder="Pesquisar por linha, data, tema, descrição ou fonte..."
           autocomplete="off"
         />
         <span class="contador-pilula" id="contador-folhetos">
@@ -800,10 +822,7 @@ const folhetosClient = folhetos.map((f) => ({
                       {f.linhas.map((ln) => {
                         const m = getLineMeta(ln);
                         return (
-                          <span
-                            class={`lr-badge ${m.className}${m.darkText ? ' text-dark' : ''}`}
-                            style="height:20px; min-width:28px; font-size:11px; padding:0 5px;"
-                          >
+                          <span class={`lr-badge lr-badge--sm ${m.className}${m.darkText ? ' text-dark' : ''}`}>
                             {ln}
                           </span>
                         );
@@ -846,6 +865,13 @@ const folhetosClient = folhetos.map((f) => ({
                 </div>
                 <h2 class="viewer-tema" id="viewer-tema">{folhetos[0].tema}</h2>
                 <p class="viewer-desc" id="viewer-desc">{folhetos[0].descricao}</p>
+                <p
+                  class="viewer-fonte"
+                  id="viewer-fonte"
+                  style={folhetos[0].fonte && folhetos[0].fonte !== '-' ? '' : 'display:none'}
+                >
+                  <strong>Fonte:</strong> {folhetos[0].fonte}
+                </p>
               </div>
             </div>
 
@@ -951,6 +977,7 @@ const folhetosClient = folhetos.map((f) => ({
       const viewerLines = document.getElementById('viewer-lines');
       const viewerTema = document.getElementById('viewer-tema');
       const viewerDesc = document.getElementById('viewer-desc');
+      const viewerFonte = document.getElementById('viewer-fonte');
       const viewerImg = document.getElementById('viewer-img');
       const imgCounter = document.getElementById('img-counter');
       const thumbsBar = document.getElementById('thumbs-bar');
@@ -1007,6 +1034,7 @@ const folhetosClient = folhetos.map((f) => ({
           if (viewerDate) viewerDate.textContent = '-';
           if (viewerTema) viewerTema.textContent = 'Sem resultados';
           if (viewerDesc) viewerDesc.textContent = 'Nenhum folheto corresponde à pesquisa.';
+          if (viewerFonte) viewerFonte.style.display = 'none';
           if (viewerLines) viewerLines.innerHTML = '';
           if (viewerImg) viewerImg.src = '';
           if (thumbsBar) thumbsBar.innerHTML = '';
@@ -1029,6 +1057,15 @@ const folhetosClient = folhetos.map((f) => ({
         if (viewerDate) viewerDate.textContent = item.data;
         if (viewerTema) viewerTema.textContent = item.tema;
         if (viewerDesc) viewerDesc.textContent = item.descricao;
+        if (viewerFonte) {
+          if (item.fonte && item.fonte !== '-') {
+            viewerFonte.innerHTML = `<strong>Fonte:</strong> ${item.fonte}`;
+            viewerFonte.style.display = '';
+          } else {
+            viewerFonte.textContent = '';
+            viewerFonte.style.display = 'none';
+          }
+        }
         if (viewerLines) {
           viewerLines.innerHTML = item.linhasMeta.map((lm) => {
             const cls = `lr-badge ${lm.className}${lm.darkText ? ' text-dark' : ''}`;

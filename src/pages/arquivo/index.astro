@@ -77,6 +77,12 @@ function limparCelula(valor?: string): string {
   return v;
 }
 
+function formatarEstado(estado?: string): string {
+  const s = (estado || 'Ativo').trim().toLowerCase();
+  if (!s) return 'Ativo';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function formatarMatriculaPt(mat?: string): string {
   const limpa = (mat || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   if (limpa.length !== 6) return (mat || '-').toUpperCase();
@@ -145,7 +151,7 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
       if (!ref) return null;
 
       const veiculo = limparCelula(iVeiculo >= 0 ? cols[iVeiculo] : '');
-      const estado = (iEstado >= 0 ? cols[iEstado] : '') || 'Ativo';
+      const estado = formatarEstado(iEstado >= 0 ? cols[iEstado] : '');
       const matricula = formatarMatriculaPt(iMatricula >= 0 ? cols[iMatricula] : '');
       const modelo = limparCelula(iModelo >= 0 ? cols[iModelo] : '');
       const linhaNum = limparCelula(iLinha >= 0 ? cols[iLinha] : '');
@@ -210,20 +216,25 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
   };
 });
 
-const slidesMeta = slides.map((s, idx) => ({
-  idx,
-  ref: s.ref,
-  ficheiro: s.ficheiro,
-  veiculo: s.veiculo,
-  fuelClass: getFuelClass(s.veiculo),
-  linha: s.linha,
-  isFs: isForaDeServico(s.linha),
-  matricula: s.matricula,
-  data: s.data,
-  estado: s.estado,
-  estadoClass: classeEstado(s.estado),
-  searchBlob: s.searchBlob,
-}));
+const slidesMeta = slides.map((s, idx) => {
+  const lineMeta = getLineMeta(s.linha);
+  return {
+    idx,
+    ref: s.ref,
+    ficheiro: s.ficheiro,
+    veiculo: s.veiculo,
+    fuelClass: getFuelClass(s.veiculo),
+    linha: s.linha,
+    isFs: isForaDeServico(s.linha),
+    lineClass: lineMeta ? lineMeta.className : '',
+    lineDarkText: lineMeta ? lineMeta.darkText : false,
+    matricula: s.matricula,
+    data: s.data,
+    estado: s.estado,
+    estadoClass: classeEstado(s.estado),
+    searchBlob: s.searchBlob,
+  };
+});
 ---
 
 <!doctype html>
@@ -354,12 +365,12 @@ const slidesMeta = slides.map((s, idx) => ({
       }
       .pesquisa-input:focus { border-color: var(--adb-blue-light); }
 
-      /* Contador — azul translúcido, cantos arredondados consistentes e largura fixa */
+      /* Contador — azul translúcido, 100% arredondado e largura fixa */
       .contador-pilula {
         height: 44px;
         width: 84px;
         flex-shrink: 0;
-        border-radius: 8px;
+        border-radius: 999px;
         background: var(--adb-blue-soft);
         border: 1.5px solid var(--adb-blue-border);
         color: var(--adb-blue-light);
@@ -699,33 +710,44 @@ const slidesMeta = slides.map((s, idx) => ({
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
-      /* Badges de estado — mesmo tamanho e formato do .bus-badge, cor sólida e sem contorno */
+      /* Badges de estado — translúcidos, caixa baixa (inicial maiúscula) e altura igual ao .bus-badge */
       .badge-estado {
         box-sizing: border-box;
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         line-height: 1;
         height: 24px;
-        padding: 0 7px;
+        padding: 0 9px;
         border-radius: 5px;
-        border: none;
-        text-transform: uppercase;
-        color: #ffffff;
+        border: 1px solid transparent;
+        text-transform: none;
         white-space: nowrap;
       }
       .badge-estado--sm {
-        height: 17px;
-        font-size: 9.5px;
-        padding: 0 5px;
+        height: 18px;
+        font-size: 10.5px;
+        padding: 0 6px;
         border-radius: 4px;
       }
-      .badge-estado--ativo { background-color: #1f9d3a; }
-      .badge-estado--inativo { background-color: #f5cb00; color: #000000; }
-      .badge-estado--abatido { background-color: #d62828; }
+      .badge-estado--ativo {
+        background-color: rgba(31, 157, 58, 0.18);
+        border-color: rgba(52, 211, 153, 0.45);
+        color: #6ee7b7;
+      }
+      .badge-estado--inativo {
+        background-color: rgba(245, 203, 0, 0.18);
+        border-color: rgba(251, 191, 36, 0.45);
+        color: #fcd34d;
+      }
+      .badge-estado--abatido {
+        background-color: rgba(214, 40, 40, 0.2);
+        border-color: rgba(248, 113, 113, 0.5);
+        color: #fca5a5;
+      }
 
       /* Toast igual à Lista do Dia */
       .line-toast {
@@ -747,12 +769,12 @@ const slidesMeta = slides.map((s, idx) => ({
       }
       .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      /* Chapa de matrícula portuguesa — mais estreita e com largura fixa em ambos os sítios */
+      /* Chapa de matrícula portuguesa — letras/números maiores para menos margem branca */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
         width: 84px;
-        height: 23px;
+        height: 24px;
         flex-shrink: 0;
         background: #ffffff;
         color: #14171a;
@@ -764,7 +786,7 @@ const slidesMeta = slides.map((s, idx) => ({
         font-variant-numeric: tabular-nums;
       }
       .chapa-pt__eu {
-        width: 15px;
+        width: 14px;
         padding: 1px;
         background: #0038a8;
         display: flex;
@@ -775,17 +797,17 @@ const slidesMeta = slides.map((s, idx) => ({
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
         flex: 1;
-        padding: 0 2px;
-        font-size: 12px;
+        padding: 0 1px;
+        font-size: 13.5px;
         font-weight: 900;
-        letter-spacing: 0.015em;
+        letter-spacing: 0.01em;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         white-space: nowrap;
       }
 
-      /* Versão compacta da chapa no dropdown — mais estreita e fixa */
+      /* Versão compacta da chapa no dropdown — letras/números maiores e largura fixa */
       .chapa-pt--sm {
         width: 72px;
         height: 20px;
@@ -796,9 +818,9 @@ const slidesMeta = slides.map((s, idx) => ({
         width: 12px;
       }
       .chapa-pt--sm .chapa-pt__codigo {
-        font-size: 10.5px;
+        font-size: 11.5px;
         padding: 0 1px;
-        letter-spacing: 0.01em;
+        letter-spacing: 0.005em;
       }
 
       /* Lightbox com zoom real (PC e telemóvel) */
@@ -825,13 +847,40 @@ const slidesMeta = slides.map((s, idx) => ({
         z-index: 3;
       }
       .lightbox-info {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
         font-size: 13px;
         color: #fff;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
+      .lightbox-info::-webkit-scrollbar { display: none; }
+      .lightbox-info .bus-badge,
+      .lightbox-info .lr-badge {
+        cursor: default;
+        pointer-events: none;
+      }
+      .lb-info-ref {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        color: var(--adb-blue-light);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .lb-info-data {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .lb-info-sep {
+        color: rgba(255, 255, 255, 0.25);
+        font-size: 12px;
+        user-select: none;
+      }
+
       .lightbox-controls {
         display: flex;
         align-items: center;
@@ -841,8 +890,8 @@ const slidesMeta = slides.map((s, idx) => ({
       .lb-btn {
         height: 34px;
         min-width: 34px;
-        padding: 0 10px;
-        border-radius: 8px;
+        padding: 0 12px;
+        border-radius: 999px;
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.18);
         color: #fff;
@@ -1263,8 +1312,20 @@ const slidesMeta = slides.map((s, idx) => ({
         lbImg.src = m.ficheiro;
         lbImg.alt = `Veículo ${m.veiculo} — ${m.ref}`;
         if (lbInfo) {
-          const linhaTxt = m.isFs ? 'FORA DE SERVIÇO' : `Linha ${m.linha}`;
-          lbInfo.textContent = `${m.ref} · Veículo ${m.veiculo} · ${linhaTxt} · ${m.data}`;
+          const linhaHtml = m.isFs
+            ? `<span class="lr-badge lr-badge--fs">FORA DE SERVIÇO</span>`
+            : m.lineClass
+              ? `<span class="lr-badge ${m.lineClass}${m.lineDarkText ? ' text-dark' : ''}">${m.linha}</span>`
+              : `<span class="lb-info-data">Linha ${m.linha}</span>`;
+
+          lbInfo.innerHTML = `
+            <span class="lb-info-ref">${m.ref}</span>
+            <span class="lb-info-sep">·</span>
+            <span class="bus-badge ${m.fuelClass}">${m.veiculo}</span>
+            ${linhaHtml}
+            <span class="lb-info-sep">·</span>
+            <span class="lb-info-data">${m.data}</span>
+          `;
         }
         resetZoom();
       }
