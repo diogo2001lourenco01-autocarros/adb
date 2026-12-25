@@ -166,6 +166,19 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
     cy: (12.5 + 8.4 * Math.sin(ang)).toFixed(2),
   };
 });
+
+const slidesMeta = slides.map((s, idx) => ({
+  idx,
+  ref: s.ref,
+  ficheiro: s.ficheiro,
+  veiculo: s.veiculo,
+  fuelClass: getFuelClass(s.veiculo),
+  linha: s.linha,
+  matricula: s.matricula,
+  estado: s.estado,
+  estadoClass: classeEstado(s.estado),
+  searchBlob: s.searchBlob,
+}));
 ---
 
 <!doctype html>
@@ -195,7 +208,6 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         --bg-surface: #112232;
         --bg-surface-hover: #172d42;
         --bg-row: #0d1d2b;
-        --bg-row-alt: #102436;
         --bg-input: #08121b;
         --adb-blue: #027cb7;
         --adb-blue-light: #4db8f0;
@@ -268,6 +280,10 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         align-items: center;
         margin-bottom: 16px;
       }
+      .pesquisa-wrap {
+        position: relative;
+        width: 100%;
+      }
       .pesquisa-input {
         width: 100%;
         height: 44px;
@@ -281,6 +297,93 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         outline: none;
       }
       .pesquisa-input:focus { border-color: var(--adb-blue-light); }
+
+      /* Dropdown de pré-visualização da pesquisa */
+      .search-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        background: var(--bg-row);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 10px;
+        max-height: 360px;
+        overflow-y: auto;
+        z-index: 50;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+        display: none;
+      }
+      .search-dropdown.is-open { display: block; }
+      .search-dropdown::-webkit-scrollbar { width: 6px; }
+      .search-dropdown::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+      }
+
+      .search-item {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 78px minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+        padding: 8px 12px;
+        background: transparent;
+        border: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        color: #fff;
+        text-align: left;
+        cursor: pointer;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+      }
+      .search-item:last-child { border-bottom: none; }
+      .search-item:hover { background: var(--bg-surface-hover); }
+
+      .search-thumb {
+        width: 78px;
+        aspect-ratio: 3 / 2;
+        border-radius: 5px;
+        overflow: hidden;
+        background: var(--bg-input);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .search-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .search-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .search-line-ref {
+        font-size: 11px;
+        color: var(--adb-blue-light);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+      .search-line-main {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: #fff;
+      }
+      .search-line-main .sep { color: rgba(255, 255, 255, 0.35); }
+      .search-line-estado {
+        display: flex;
+        align-items: center;
+      }
+      .search-empty {
+        padding: 14px 16px;
+        font-size: 13px;
+        color: var(--text-muted);
+        text-align: center;
+      }
 
       .contador-pilula {
         height: 44px;
@@ -373,6 +476,7 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       }
       .specs-panel.is-active { display: flex; }
 
+      /* Fundo uniforme sem cores alternadas — apenas separador subtil */
       .spec-row {
         display: grid;
         grid-template-columns: 140px minmax(0, 1fr);
@@ -380,9 +484,9 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         gap: 10px;
         padding: 8px 16px;
         min-height: 0;
+        background: transparent;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
-      .spec-row:nth-child(even) { background: var(--bg-row-alt); }
       .spec-row:last-child { border-bottom: none; }
 
       .spec-label {
@@ -426,6 +530,12 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         background-color: rgba(255, 255, 255, 0.08);
         transform: translateY(-1px);
       }
+      .bus-badge--sm {
+        height: 20px;
+        font-size: 11.5px;
+        padding: 0 6px;
+        cursor: inherit;
+      }
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
@@ -448,16 +558,14 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         color: #ffffff;
         white-space: nowrap;
       }
-      .badge-estado--ativo {
-        background-color: #1f9d3a;
+      .badge-estado--sm {
+        height: 18px;
+        font-size: 10px;
+        padding: 0 6px;
       }
-      .badge-estado--inativo {
-        background-color: #f5cb00;
-        color: #000000;
-      }
-      .badge-estado--abatido {
-        background-color: #d62828;
-      }
+      .badge-estado--ativo { background-color: #1f9d3a; }
+      .badge-estado--inativo { background-color: #f5cb00; color: #000000; }
+      .badge-estado--abatido { background-color: #d62828; }
 
       /* Toast igual à Lista do Dia */
       .line-toast {
@@ -543,13 +651,16 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
       </nav>
 
       <div class="barra-topo">
-        <input
-          type="search"
-          id="pesquisa-arquivo"
-          class="pesquisa-input"
-          placeholder="Pesquisar por veículo, modelo, matrícula, linha, local, ref, observações..."
-          autocomplete="off"
-        />
+        <div class="pesquisa-wrap" id="pesquisa-wrap">
+          <input
+            type="search"
+            id="pesquisa-arquivo"
+            class="pesquisa-input"
+            placeholder="Pesquisar por veículo, modelo, matrícula, linha, local, ref, observações..."
+            autocomplete="off"
+          />
+          <div class="search-dropdown" id="search-dropdown" role="listbox" aria-label="Pré-visualização da pesquisa"></div>
+        </div>
         <span class="contador-pilula" id="contador-arquivo">
           {slides.length > 0 ? `1/${slides.length}` : '0/0'}
         </span>
@@ -685,6 +796,10 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
 
     <Footer />
 
+    <script is:inline define:vars={{ slidesMeta }}>
+      window.ARQUIVO_SLIDES_META = slidesMeta;
+    </script>
+
     <script is:inline>
       let arquivoToastTimer;
       function showArquivoToast(msg) {
@@ -701,7 +816,10 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         arquivoToastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
       }
 
+      const slidesMeta = window.ARQUIVO_SLIDES_META || [];
+      const pesquisaWrap = document.getElementById('pesquisa-wrap');
       const inputPesquisa = document.getElementById('pesquisa-arquivo');
+      const dropdown = document.getElementById('search-dropdown');
       const contador = document.getElementById('contador-arquivo');
       const slideEls = Array.from(document.querySelectorAll('.slide-foto'));
       const specEls = Array.from(document.querySelectorAll('.specs-panel'));
@@ -731,6 +849,59 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
         if (contador) contador.textContent = `${posAtual + 1}/${indicesFiltrados.length}`;
       }
 
+      function renderDropdown(q) {
+        if (!dropdown) return;
+        if (!q) {
+          dropdown.classList.remove('is-open');
+          dropdown.innerHTML = '';
+          return;
+        }
+
+        const matches = slidesMeta.filter((m) => m.searchBlob.includes(q));
+        if (!matches.length) {
+          dropdown.innerHTML = '<div class="search-empty">Sem resultados para a pesquisa.</div>';
+          dropdown.classList.add('is-open');
+          return;
+        }
+
+        dropdown.innerHTML = matches.slice(0, 12).map((m) => `
+          <button type="button" class="search-item" data-target-idx="${m.idx}" role="option">
+            <div class="search-thumb">
+              <img src="${m.ficheiro}" alt="Ref ${m.ref}" loading="lazy" />
+            </div>
+            <div class="search-meta">
+              <div class="search-line-ref">REF ${m.ref}</div>
+              <div class="search-line-main">
+                <span class="bus-badge bus-badge--sm ${m.fuelClass}">${m.veiculo}</span>
+                <span>Linha ${m.linha}</span>
+                <span class="sep">·</span>
+                <span>${m.matricula}</span>
+              </div>
+              <div class="search-line-estado">
+                <span class="${m.estadoClass} badge-estado--sm">${m.estado}</span>
+              </div>
+            </div>
+          </button>
+        `).join('');
+
+        dropdown.classList.add('is-open');
+
+        dropdown.querySelectorAll('.search-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetIdx = Number(btn.dataset.targetIdx);
+            const posNoFiltro = indicesFiltrados.indexOf(targetIdx);
+            if (posNoFiltro >= 0) {
+              posAtual = posNoFiltro;
+            } else {
+              indicesFiltrados = slideEls.map((_, i) => i);
+              posAtual = targetIdx;
+            }
+            atualizarVista();
+            dropdown.classList.remove('is-open');
+          });
+        });
+      }
+
       function aplicarPesquisa() {
         const q = (inputPesquisa?.value || '').trim().toLowerCase();
         indicesFiltrados = slideEls
@@ -740,13 +911,29 @@ const estrelas = Array.from({ length: 12 }, (_, i) => {
 
         posAtual = 0;
         atualizarVista();
+        renderDropdown(q);
       }
 
       inputPesquisa?.addEventListener('input', aplicarPesquisa);
+      inputPesquisa?.addEventListener('focus', () => {
+        const q = (inputPesquisa?.value || '').trim().toLowerCase();
+        if (q) renderDropdown(q);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (pesquisaWrap && !pesquisaWrap.contains(e.target)) {
+          dropdown?.classList.remove('is-open');
+        }
+      });
+
       btnPrev?.addEventListener('click', () => { posAtual -= 1; atualizarVista(); });
       btnNext?.addEventListener('click', () => { posAtual += 1; atualizarVista(); });
 
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          dropdown?.classList.remove('is-open');
+          return;
+        }
         if (document.activeElement === inputPesquisa) return;
         if (e.key === 'ArrowLeft') { posAtual -= 1; atualizarVista(); }
         if (e.key === 'ArrowRight') { posAtual += 1; atualizarVista(); }
