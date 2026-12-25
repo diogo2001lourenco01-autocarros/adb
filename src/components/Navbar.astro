@@ -51,6 +51,24 @@ const navItems = [
         href="/lista-do-dia"
         class:list={['header-cta', isActive('lista', '/lista-do-dia') && 'is-active']}
       >
+        <svg class="cta-border-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#bae6fd" />
+              <stop offset="50%" stop-color="#ffffff" />
+              <stop offset="100%" stop-color="#7dd3fc" />
+            </linearGradient>
+          </defs>
+          <rect
+            class="cta-border-rect"
+            x="1"
+            y="1"
+            rx="20"
+            ry="20"
+            pathLength="100"
+            stroke="url(#cta-stroke-grad)"
+          />
+        </svg>
         <svg class="cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="3" />
           <line x1="7" y1="9" x2="17" y2="9" />
@@ -105,6 +123,24 @@ const navItems = [
     <div class="mobile-divider" aria-hidden="true"></div>
 
     <a href="/lista-do-dia" class="mobile-cta">
+      <svg class="cta-border-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="mobile-cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#bae6fd" />
+            <stop offset="50%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#7dd3fc" />
+          </linearGradient>
+        </defs>
+        <rect
+          class="cta-border-rect"
+          x="1"
+          y="1"
+          rx="24"
+          ry="24"
+          pathLength="100"
+          stroke="url(#mobile-cta-stroke-grad)"
+        />
+      </svg>
       <svg class="cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="4" width="18" height="16" rx="3" />
         <line x1="7" y1="9" x2="17" y2="9" />
@@ -116,15 +152,12 @@ const navItems = [
 </div>
 
 <style>
-  @property --cta-angle {
-    syntax: '<angle>';
-    initial-value: 0deg;
-    inherits: false;
-  }
-
-  @keyframes cta-border-orbit {
+  @keyframes cta-stroke-travel {
+    from {
+      stroke-dashoffset: 0;
+    }
     to {
-      --cta-angle: 360deg;
+      stroke-dashoffset: -100;
     }
   }
 
@@ -255,7 +288,27 @@ const navItems = [
     flex-shrink: 0;
   }
 
-  /* Botão CTA "Lista do Dia" com stroke de luz progressivo */
+  /* Stroke SVG uniforme */
+  .cta-border-svg {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    pointer-events: none;
+    overflow: visible;
+  }
+  .cta-border-rect {
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 22 78;
+    animation: cta-stroke-travel 3.6s linear infinite;
+    filter: drop-shadow(0 0 3px rgba(186, 230, 253, 0.75));
+  }
+
+  /* Botão CTA "Lista do Dia" */
   .header-cta {
     position: relative;
     display: inline-flex;
@@ -275,34 +328,8 @@ const navItems = [
     font-size: 13px;
     letter-spacing: 0.02em;
     white-space: nowrap;
-    isolation: isolate;
     transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
   }
-
-  .header-cta::before {
-    content: '';
-    position: absolute;
-    inset: -1.5px;
-    border-radius: 999px;
-    padding: 1.5px;
-    background: conic-gradient(
-      from var(--cta-angle),
-      transparent 0deg,
-      transparent 245deg,
-      rgba(125, 211, 252, 0.35) 290deg,
-      #bae6fd 335deg,
-      #ffffff 352deg,
-      transparent 360deg
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    animation: cta-border-orbit 3.6s linear infinite;
-  }
-
   .header-cta:hover {
     filter: brightness(1.08);
     transform: translateY(-1px);
@@ -310,8 +337,8 @@ const navItems = [
       0 8px 22px rgba(2, 124, 183, 0.48),
       inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
-  .header-cta:hover::before {
-    animation-duration: 2s;
+  .header-cta:hover .cta-border-rect {
+    animation-duration: 2.2s;
   }
   .header-cta.is-active {
     box-shadow:
@@ -423,43 +450,17 @@ const navItems = [
     padding: 0 20px;
     border-radius: 999px;
     background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
-    border: 1px solid rgba(125, 211, 252, 0.45);
+    border: 1px solid rgba(125, 211, 252, 0.28);
     box-shadow: 0 8px 20px rgba(2, 124, 183, 0.35);
     color: #fff;
     text-decoration: none;
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
     font-size: 14.5px;
     letter-spacing: 0.02em;
-    isolation: isolate;
-  }
-
-  .mobile-cta::before {
-    content: '';
-    position: absolute;
-    inset: -1.5px;
-    border-radius: 999px;
-    padding: 1.5px;
-    background: conic-gradient(
-      from var(--cta-angle),
-      transparent 0deg,
-      transparent 245deg,
-      rgba(125, 211, 252, 0.35) 290deg,
-      #bae6fd 335deg,
-      #ffffff 352deg,
-      transparent 360deg
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    animation: cta-border-orbit 3.6s linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .header-cta::before,
-    .mobile-cta::before {
+    .cta-border-rect {
       animation: none;
     }
   }
