@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import linha57 from '../../data/arquivo-linhas/57.json';
+import { getLinhaMeta } from '../../lib/linhas-meta';
 
 interface Paragem {
   codigo: string;
@@ -42,6 +43,7 @@ interface AlteracaoLinha {
 interface DadosLinha {
   linha: string;
   nome: string;
+  cor?: string;
   versoes: VersaoLinha[];
   alteracoes: AlteracaoLinha[];
 }
@@ -58,6 +60,9 @@ const showN2 = Astro.url.searchParams.has('n2') ? Astro.url.searchParams.get('n2
 const showN3 = Astro.url.searchParams.has('n3') ? Astro.url.searchParams.get('n3') === '1' : true;
 
 const dadosLinha = linhasDisponiveis[linhaParam] ?? (linha57 as DadosLinha);
+const metaLinha = getLinhaMeta(dadosLinha.linha);
+const corLinha = dadosLinha.cor || metaLinha.cor;
+const isDarkLine = corLinha.toLowerCase() === '#1b242c';
 
 const versaoAtiva =
   dadosLinha.versoes.find(
@@ -113,6 +118,11 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
   });
   return `/arquivo/maquina-do-tempo?${params.toString()}`;
 }
+
+const origemTexto =
+  versaoAtiva?.horariosTerminais?.origem?.paragem || metaLinha.origem || '—';
+const destinoTexto =
+  versaoAtiva?.horariosTerminais?.destino?.paragem || metaLinha.destino || '—';
 ---
 
 <!doctype html>
@@ -141,7 +151,11 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
         padding: 24px 16px 56px;
       }
 
-      .wrap { max-width: 1140px; margin: 0 auto; }
+      .wrap {
+        max-width: 1140px;
+        margin: 0 auto;
+        --linha-cor: var(--adb-blue);
+      }
 
       .nav {
         display: flex;
@@ -160,8 +174,8 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
         border: 1px solid var(--border-subtle);
       }
       .nav a.ativo {
-        background: var(--adb-blue);
-        border-color: var(--adb-blue);
+        background: var(--linha-cor, var(--adb-blue));
+        border-color: var(--linha-cor, var(--adb-blue));
         color: #fff;
       }
       .nav span.disabled {
@@ -222,7 +236,11 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
         cursor: pointer;
       }
       .btn-nav { background: var(--bg-input); color: #fff; }
-      .btn-apply { background: var(--adb-blue); border-color: var(--adb-blue); color: #fff; }
+      .btn-apply {
+        background: var(--linha-cor, var(--adb-blue));
+        border-color: var(--linha-cor, var(--adb-blue));
+        color: #fff;
+      }
 
       .grid {
         display: grid;
@@ -238,16 +256,59 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
         border-radius: 14px;
         padding: 20px;
       }
+      .linha-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .linha-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 42px;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 6px;
+        background: var(--linha-cor, var(--adb-blue));
+        color: #fff;
+        font-weight: 800;
+        font-size: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .linha-badge.text-dark {
+        color: #000;
+        border-color: rgba(0, 0, 0, 0.2);
+      }
       .meta {
         font-size: 13.5px;
         color: rgba(255, 255, 255, 0.75);
+        margin-bottom: 10px;
+      }
+      .meta-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         margin-bottom: 12px;
+      }
+      .meta-pill {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        color: rgba(255, 255, 255, 0.88);
       }
 
       .espinha {
         list-style: none;
         margin: 12px 0 0 8px;
-        border-left: 3px solid var(--adb-blue);
+        border-left: 3px solid var(--linha-cor, var(--adb-blue));
+      }
+      .espinha.is-dark-line {
+        border-left-width: 5px;
+        box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35);
       }
       .espinha li {
         position: relative;
@@ -262,16 +323,16 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: var(--adb-blue-light);
-        border: 2px solid var(--bg-surface);
+        background: #fff;
+        border: 2.5px solid var(--linha-cor, var(--adb-blue));
       }
       .espinha li.terminal::before {
         width: 16px;
         height: 16px;
         left: -9.5px;
         top: 2px;
-        background: #fff;
-        border: 3px solid var(--adb-blue);
+        background: var(--linha-cor, var(--adb-blue));
+        border: 3px solid #fff;
       }
       .terminal-badge {
         display: inline-block;
@@ -280,8 +341,9 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
         text-transform: uppercase;
         padding: 2px 7px;
         border-radius: 5px;
-        background: rgba(2, 124, 183, 0.25);
-        color: var(--adb-blue-light);
+        background: var(--bg-input);
+        border: 1px solid var(--linha-cor, var(--adb-blue));
+        color: #fff;
         margin-left: 6px;
       }
 
@@ -313,7 +375,7 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
       .terminal-box p { font-size: 13px; color: rgba(255, 255, 255, 0.85); margin-top: 4px; }
 
       .mapa-box {
-        border: 1px dashed rgba(94, 192, 245, 0.45);
+        border: 1px dashed var(--linha-cor, rgba(94, 192, 245, 0.45));
         border-radius: 10px;
         padding: 26px 16px;
         text-align: center;
@@ -337,7 +399,7 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
     </style>
   </head>
   <body>
-    <div class="wrap">
+    <div class="wrap" style={`--linha-cor: ${corLinha};`}>
       <nav class="nav" aria-label="Secções do arquivo">
         <a href="/arquivo">Fotografias</a>
         <a href="/arquivo/maquina-do-tempo" class="ativo">Máquina do Tempo</a>
@@ -376,13 +438,29 @@ function buildUrl(novaData: string, novaLinha = dadosLinha.linha): string {
       <div class="grid">
         <div class="stack">
           <section class="card">
-            <h2>Linha {dadosLinha.linha} — {dadosLinha.nome}</h2>
+            <div class="linha-header">
+              <span class={metaLinha.darkText ? 'linha-badge text-dark' : 'linha-badge'}>
+                {dadosLinha.linha}
+              </span>
+              <h2 style="margin-bottom:0;">{dadosLinha.nome}</h2>
+            </div>
+
             <p class="meta">
               Data: <strong>{dataParam}</strong> · Versão: <strong>{versaoAtiva?.titulo}</strong>
             </p>
 
+            <div class="meta-pills">
+              {metaLinha.zonas.map((z) => (
+                <span class="meta-pill">Zona: {z}</span>
+              ))}
+              {metaLinha.periodos.map((p) => (
+                <span class="meta-pill">Período: {p}</span>
+              ))}
+              <span class="meta-pill">{origemTexto} → {destinoTexto}</span>
+            </div>
+
             <h3>Espinha de paragens</h3>
-            <ol class="espinha">
+            <ol class={isDarkLine ? 'espinha is-dark-line' : 'espinha'}>
               {(versaoAtiva?.paragens || []).map((p) => {
                 const info = estadoPorParagem.get(p.codigo);
                 const isTerminal = Boolean(p.terminal);
