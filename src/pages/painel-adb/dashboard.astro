@@ -17,6 +17,7 @@ if (Astro.request.method === 'POST') {
 const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Lisbon' }));
 if (d.getHours() < 3) d.setDate(d.getDate() - 1);
 const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayPt = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
 
 let minDate = today;
 let maxDate = today;
@@ -203,6 +204,12 @@ if (runtimeEnv?.DB) {
         gap: 12px;
         margin-bottom: 12px;
       }
+      .form-row-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
       .field {
         display: flex;
         flex-direction: column;
@@ -210,7 +217,7 @@ if (runtimeEnv?.DB) {
         margin-bottom: 12px;
       }
       .field label {
-        font-size: 12px;
+        font-size: 11.5px;
         color: var(--text-muted);
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         text-transform: uppercase;
@@ -292,7 +299,7 @@ if (runtimeEnv?.DB) {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 6px 12px;
+        padding: 8px 12px;
         border-radius: 7px;
         background: var(--adb-blue-soft);
         border: 1px solid var(--adb-blue-border);
@@ -300,6 +307,7 @@ if (runtimeEnv?.DB) {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12px;
         cursor: pointer;
+        white-space: nowrap;
       }
       .file-label input { display: none; }
 
@@ -308,7 +316,7 @@ if (runtimeEnv?.DB) {
         border: 1px solid var(--border-subtle);
         border-radius: 10px;
         padding: 14px;
-        min-height: 360px;
+        min-height: 220px;
         max-height: 540px;
         overflow: auto;
         white-space: pre-wrap;
@@ -364,7 +372,7 @@ if (runtimeEnv?.DB) {
       .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
       @media (max-width: 900px) {
-        .grid-2, .form-row { grid-template-columns: 1fr; }
+        .grid-2, .form-row, .form-row-3 { grid-template-columns: 1fr; }
         .brand-logo { height: 22px; }
       }
     </style>
@@ -388,8 +396,9 @@ if (runtimeEnv?.DB) {
 
     <main class="container">
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="tab-md">Editor .md (GitHub Auto-Publish)</button>
-        <button type="button" class="tab-btn" data-tab="tab-listas">Listas do Dia (D1 → .txt / .zip)</button>
+        <button type="button" class="tab-btn active" data-tab="tab-md">Editor .md (GitHub)</button>
+        <button type="button" class="tab-btn" data-tab="tab-listas">Listas do Dia (D1)</button>
+        <button type="button" class="tab-btn" data-tab="tab-arquivo">Arquivo & Fotos (CSV)</button>
       </div>
 
       <!-- TAB 1: GERADOR / EDITOR DE ARTIGOS MD -->
@@ -445,7 +454,13 @@ if (runtimeEnv?.DB) {
 
             <div class="field">
               <label for="md-cover">Caminho da Capa</label>
-              <input type="text" id="md-cover" placeholder="/static/images/artigos/2027-ART-004.jpg" />
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" id="md-cover" placeholder="/static/images/artigos/2027-ART-004.jpg" />
+                <label class="file-label">
+                  Upload capa
+                  <input type="file" id="cover-upload" accept="image/*" />
+                </label>
+              </div>
             </div>
 
             <div class="field">
@@ -490,7 +505,6 @@ if (runtimeEnv?.DB) {
       <section id="tab-listas" class="tab-panel">
         <div class="grid-2">
           <div>
-            <!-- OPÇÕES GERAIS -->
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">1. Escolher 1 Dia (.txt)</h2>
@@ -531,7 +545,6 @@ if (runtimeEnv?.DB) {
               </label>
             </div>
 
-            <!-- INTERVALO DE DIAS -> ZIP -->
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">2. Intervalo de Dias (.zip)</h2>
@@ -572,11 +585,129 @@ if (runtimeEnv?.DB) {
           </div>
         </div>
       </section>
+
+      <!-- TAB 3: ARQUIVO & FOTOS (CSV) -->
+      <section id="tab-arquivo" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Nova Fotografia (Fotografias AdB.csv)</h2>
+              <button type="button" class="btn-mini" id="btn-arq-clear">Limpar</button>
+            </div>
+
+            <div class="form-row-3">
+              <div class="field">
+                <label for="arq-ref">Ref</label>
+                <input type="text" id="arq-ref" placeholder="11000003" />
+              </div>
+              <div class="field">
+                <label for="arq-data">Data</label>
+                <input type="text" id="arq-data" value={todayPt} placeholder="DD-MM-AAAA" />
+              </div>
+              <div class="field">
+                <label for="arq-autor">Autor</label>
+                <input type="text" id="arq-autor" value="Diogo Lourenço" />
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="field">
+                <label for="arq-linha">Linha</label>
+                <input type="text" id="arq-linha" placeholder="57" />
+              </div>
+              <div class="field">
+                <label for="arq-matricula">Matrícula</label>
+                <input type="text" id="arq-matricula" placeholder="99-54-ZD" />
+              </div>
+              <div class="field">
+                <label for="arq-veiculo">Veículo</label>
+                <input type="text" id="arq-veiculo" placeholder="291" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="arq-estado">Estado</label>
+                <select id="arq-estado">
+                  <option value="Ativo">Ativo</option>
+                  <option value="Abatido">Abatido</option>
+                  <option value="Inativo">Inativo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="arq-modelo">Modelo</label>
+                <input type="text" id="arq-modelo" placeholder="Mercedes-Benz Sprinter 416 CDI" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="arq-bandeira">Bandeira</label>
+                <input type="text" id="arq-bandeira" placeholder="57 SANTA MARTA" />
+              </div>
+              <div class="field">
+                <label for="arq-local">Local</label>
+                <input type="text" id="arq-local" placeholder="Avenida da Liberdade" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="arq-obs">Observações</label>
+                <input type="text" id="arq-obs" value="Nenhuma" />
+              </div>
+              <div class="field">
+                <label for="arq-paragens">Paragens visíveis</label>
+                <input type="text" id="arq-paragens" value="Nenhuma" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="arq-fb">Publicação FB</label>
+                <input type="text" id="arq-fb" value={todayPt} placeholder="DD-MM-AAAA" />
+              </div>
+              <div class="field">
+                <label for="arq-site">Publicação site</label>
+                <input type="text" id="arq-site" value={todayPt} placeholder="DD-MM-AAAA" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <!-- UPLOAD DE FOTO PARA O ARQUIVO -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Upload de Foto (Arquivo)</h2>
+              </div>
+              <p class="hint" style="margin-top:0; margin-bottom:12px;">
+                Envia a imagem diretamente para <strong>public/static/images/arquivo/</strong>. Se o campo <strong>Ref</strong> estiver preenchido, o ficheiro é gravado com esse número (ex.: <code>11000003.jpg</code>).
+              </p>
+              <label class="file-label" style="width:100%; justify-content:center; padding:12px;">
+                Escolher fotografia e enviar para o GitHub
+                <input type="file" id="arquivo-upload" accept="image/*" />
+              </label>
+              <div id="arquivo-upload-result" class="hint" style="margin-top:10px;"></div>
+            </div>
+
+            <!-- LINHA CSV PRONTA -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Linha CSV (separador ;)</h2>
+              </div>
+              <pre class="preview-box mono" id="arq-csv-preview" style="min-height:110px;"></pre>
+              <div class="actions">
+                <button type="button" class="btn btn-primary" id="btn-arq-copy">Copiar linha CSV</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <div id="toast" class="toast"></div>
 
-    <script is:inline define:vars={{ today }}>
+    <script is:inline define:vars={{ today, todayPt }}>
       (() => {
         const DRAFT_KEY = 'adb_admin_md_draft_v1';
         const toastEl = document.getElementById('toast');
@@ -616,7 +747,34 @@ if (runtimeEnv?.DB) {
           });
         });
 
-        // ── TAB 1: EDITOR .MD + AUTOSAVE + GITHUB PUBLISH ───────────────
+        // ── HELPER UPLOAD IMAGEM GITHUB ─────────────────────────────────
+        async function uploadImageToGitHub(file, folder, customName) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = async () => {
+              try {
+                const res = await fetch('/api/admin/upload-image', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    filename: customName || file.name,
+                    folder,
+                    base64: String(reader.result || ''),
+                  }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erro no upload');
+                resolve(data);
+              } catch (err) {
+                reject(err);
+              }
+            };
+            reader.onerror = () => reject(new Error('Erro ao ler ficheiro.'));
+            reader.readAsDataURL(file);
+          });
+        }
+
+        // ── TAB 1: EDITOR .MD + AUTOSAVE + GITHUB PUBLISH + UPLOAD CAPA ─
         const mdId = document.getElementById('md-id');
         const mdDate = document.getElementById('md-date');
         const mdTitle = document.getElementById('md-title');
@@ -628,13 +786,13 @@ if (runtimeEnv?.DB) {
         const mdPreview = document.getElementById('md-preview');
         const mdFilename = document.getElementById('md-filename');
         const mdUpload = document.getElementById('md-upload');
+        const coverUpload = document.getElementById('cover-upload');
         const autosaveStatus = document.getElementById('autosave-status');
         const publishBtn = document.getElementById('btn-md-publish');
         const publishHint = document.getElementById('publish-hint');
 
         mdDate.value = today;
 
-        // Carregar rascunho guardado (localStorage)
         try {
           const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
           if (saved) {
@@ -721,6 +879,22 @@ if (runtimeEnv?.DB) {
             if (idVal) mdCover.value = `/static/images/artigos/${idVal}.jpg`;
           }
           updateMdPreview();
+        });
+
+        coverUpload?.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          showToast('A enviar capa para o GitHub...');
+          try {
+            const data = await uploadImageToGitHub(file, 'artigos');
+            mdCover.value = data.publicPath;
+            updateMdPreview();
+            showToast('Capa enviada com sucesso!');
+          } catch (err) {
+            showToast('Erro: ' + err.message);
+          } finally {
+            coverUpload.value = '';
+          }
         });
 
         document.getElementById('btn-md-clear').addEventListener('click', () => {
@@ -847,45 +1021,35 @@ if (runtimeEnv?.DB) {
           const sep = listSep.value;
 
           if (sortBy === 'carro') {
-            // Agrupa linhas por número de frota
             const byBus = new Map();
-
             for (const it of rawItems || []) {
               const carro = String(it.carro || '').trim();
               const linha = String(it.linha || '').trim();
               if (!carro) continue;
-
               if (!byBus.has(carro)) byBus.set(carro, new Set());
               if (linha) byBus.get(carro).add(linha);
             }
-
             const sortedBuses = Array.from(byBus.keys()).sort(naturalCompare);
             const lines = sortedBuses.map((carro) => {
               const sortedLines = Array.from(byBus.get(carro)).sort(naturalCompare);
               return `${carro}${sep}${sortedLines.join(', ')}`;
             });
-
             return { count: sortedBuses.length, output: lines.join('\n') };
           }
 
-          // Modo ordenado por Nº de Linha (agrupa carros por linha)
           const byLine = new Map();
-
           for (const it of rawItems || []) {
             const carro = String(it.carro || '').trim();
             const linha = String(it.linha || '').trim();
             if (!linha || !carro) continue;
-
             if (!byLine.has(linha)) byLine.set(linha, new Set());
             byLine.get(linha).add(carro);
           }
-
           const sortedLineKeys = Array.from(byLine.keys()).sort(naturalCompare);
           const lines = sortedLineKeys.map((linha) => {
             const sortedBuses = Array.from(byLine.get(linha)).sort(naturalCompare);
             return `${linha}${sep}${sortedBuses.join(', ')}`;
           });
-
           return { count: sortedLineKeys.length, output: lines.join('\n') };
         }
 
@@ -898,9 +1062,7 @@ if (runtimeEnv?.DB) {
           listPreview.textContent = output || 'Sem registos para esta data.';
         }
 
-        [listSort, listSep].forEach((el) => {
-          el?.addEventListener('change', renderCurrentDay);
-        });
+        [listSort, listSep].forEach((el) => el?.addEventListener('change', renderCurrentDay));
 
         async function loadSingleDay() {
           const d = singleDateEl.value;
@@ -984,6 +1146,77 @@ if (runtimeEnv?.DB) {
             btnDownloadZip.textContent = 'Descarregar .zip com 1 ficheiro .txt por dia';
           }
         });
+
+        // ── TAB 3: ARQUIVO & FOTOS (CSV) ────────────────────────────────
+        const arqIds = [
+          'arq-ref', 'arq-data', 'arq-autor', 'arq-linha', 'arq-matricula',
+          'arq-veiculo', 'arq-estado', 'arq-modelo', 'arq-bandeira', 'arq-local',
+          'arq-obs', 'arq-paragens', 'arq-fb', 'arq-site',
+        ];
+        const arqEls = arqIds.map((id) => document.getElementById(id));
+        const arqPreview = document.getElementById('arq-csv-preview');
+        const arquivoUpload = document.getElementById('arquivo-upload');
+        const arquivoUploadResult = document.getElementById('arquivo-upload-result');
+
+        function buildArqCsv() {
+          return arqEls.map((el) => String(el?.value || '').replace(/;/g, ',').trim()).join(';');
+        }
+
+        function updateArqPreview() {
+          arqPreview.textContent = buildArqCsv();
+        }
+
+        arqEls.forEach((el) => {
+          el?.addEventListener('input', updateArqPreview);
+          el?.addEventListener('change', updateArqPreview);
+        });
+
+        document.getElementById('btn-arq-clear').addEventListener('click', () => {
+          document.getElementById('arq-ref').value = '';
+          document.getElementById('arq-data').value = todayPt;
+          document.getElementById('arq-autor').value = 'Diogo Lourenço';
+          document.getElementById('arq-linha').value = '';
+          document.getElementById('arq-matricula').value = '';
+          document.getElementById('arq-veiculo').value = '';
+          document.getElementById('arq-estado').value = 'Ativo';
+          document.getElementById('arq-modelo').value = '';
+          document.getElementById('arq-bandeira').value = '';
+          document.getElementById('arq-local').value = '';
+          document.getElementById('arq-obs').value = 'Nenhuma';
+          document.getElementById('arq-paragens').value = 'Nenhuma';
+          document.getElementById('arq-fb').value = todayPt;
+          document.getElementById('arq-site').value = todayPt;
+          updateArqPreview();
+          showToast('Formulário do arquivo limpo.');
+        });
+
+        document.getElementById('btn-arq-copy').addEventListener('click', async () => {
+          await navigator.clipboard.writeText(buildArqCsv());
+          showToast('Linha CSV copiada!');
+        });
+
+        arquivoUpload?.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+
+          const refVal = document.getElementById('arq-ref').value.trim();
+          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+          const targetName = refVal ? `${refVal}.${ext}` : file.name;
+
+          showToast(`A enviar ${targetName}...`);
+          try {
+            const data = await uploadImageToGitHub(file, 'arquivo', targetName);
+            arquivoUploadResult.innerHTML = `<span class="status-ok">Enviado com sucesso:</span> <code>${data.publicPath}</code>`;
+            showToast('Foto enviada para o Arquivo!');
+          } catch (err) {
+            arquivoUploadResult.textContent = 'Erro: ' + err.message;
+            showToast('Erro: ' + err.message);
+          } finally {
+            arquivoUpload.value = '';
+          }
+        });
+
+        updateArqPreview();
       })();
     </script>
   </body>
