@@ -857,6 +857,34 @@ if (env?.DB) {
         min-height: 220px;
       }
 
+      .network-section {
+        padding-bottom: 6px;
+      }
+
+      @media (min-width: 901px) {
+        .network-columns {
+          column-count: 2;
+          column-gap: 28px;
+          padding: 0 22px;
+        }
+
+        .network-group {
+          break-inside: avoid;
+          page-break-inside: avoid;
+          margin-bottom: 10px;
+        }
+
+        .network-columns .terminal-header {
+          padding-left: 0;
+          padding-right: 0;
+        }
+
+        .network-columns .line-row {
+          padding-left: 0;
+          padding-right: 0;
+        }
+      }
+
       .network-header {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 13px;
@@ -869,7 +897,7 @@ if (env?.DB) {
         align-items: center;
         gap: 10px;
       }
-      .network-header:first-child {
+      .network-section:first-child .network-header {
         margin-top: 0;
         padding-top: 10px;
       }
@@ -1743,7 +1771,7 @@ if (env?.DB) {
       }
 
       function renderSectionZones(title, groups) {
-        let sectionHtml = '';
+        const groupsHtml = [];
         let displayedVehicles = 0;
 
         for (const group of groups) {
@@ -1763,19 +1791,26 @@ if (env?.DB) {
           }
 
           if (activeRows.length > 0) {
-            sectionHtml += `
-              <div class="terminal-header">
-                <span class="terminal-dot ${group.className}"></span>
-                <span>${group.name}</span>
+            groupsHtml.push(`
+              <div class="network-group">
+                <div class="terminal-header">
+                  <span class="terminal-dot ${group.className}"></span>
+                  <span>${group.name}</span>
+                </div>
+                ${activeRows.join('')}
               </div>
-              ${activeRows.join('')}
-            `;
+            `);
           }
         }
 
-        if (!sectionHtml) return { html: '', count: 0 };
+        if (groupsHtml.length === 0) return { html: '', count: 0 };
         return {
-          html: `<div class="network-header">${title}</div>${sectionHtml}`,
+          html: `
+            <section class="network-section">
+              <div class="network-header">${title}</div>
+              <div class="network-columns">${groupsHtml.join('')}</div>
+            </section>
+          `,
           count: displayedVehicles,
         };
       }
@@ -1812,7 +1847,12 @@ if (env?.DB) {
         `).join('');
 
         return {
-          html: `<div class="network-header">${title}</div>${rowsHtml}`,
+          html: `
+            <section class="network-section">
+              <div class="network-header">${title}</div>
+              <div class="network-columns"><div class="network-group">${rowsHtml}</div></div>
+            </section>
+          `,
           count: displayedVehicles,
         };
       }
