@@ -2,6 +2,30 @@
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+
+const sugestoesLeitura = [
+  {
+    tag: 'Blog AdB',
+    data: 'Recente',
+    titulo: 'Título do primeiro artigo do Blog AdB',
+    resumo: 'Breve resumo ou introdução do artigo para despertar o interesse do leitor e encaminhar para a leitura completa.',
+    href: '/blog',
+  },
+  {
+    tag: 'Blog AdB',
+    data: 'Recente',
+    titulo: 'Título do segundo artigo do Blog AdB',
+    resumo: 'Breve resumo ou introdução do artigo para despertar o interesse do leitor e encaminhar para a leitura completa.',
+    href: '/blog',
+  },
+  {
+    tag: 'Blog AdB',
+    data: 'Recente',
+    titulo: 'Título do terceiro artigo do Blog AdB',
+    resumo: 'Breve resumo ou introdução do artigo para despertar o interesse do leitor e encaminhar para a leitura completa.',
+    href: '/blog',
+  },
+];
 ---
 
 <!doctype html>
@@ -113,13 +137,15 @@ import Footer from '@/components/Footer.astro';
         padding: 0 24px 56px;
         flex: 1;
         display: flex;
-        align-items: flex-start;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
       }
 
+      /* Cartão principal */
       .maint-card {
         width: 100%;
-        max-width: 760px;
+        max-width: 780px;
         background: var(--bg-surface);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
@@ -130,34 +156,24 @@ import Footer from '@/components/Footer.astro';
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
 
-      .maint-badge {
-        display: inline-flex;
+      .maint-logo {
+        display: flex;
+        justify-content: center;
         align-items: center;
-        gap: 8px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: var(--adb-blue-light);
-        background: var(--adb-blue-soft);
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 999px;
-        padding: 6px 14px;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
       }
-
-      .maint-card h1 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 30px;
-        line-height: 1.2;
-        margin-bottom: 12px;
+      .maint-logo img {
+        height: 36px;
+        width: auto;
+        max-width: 100%;
+        display: block;
       }
 
       .maint-card p {
         font-size: 15px;
-        line-height: 1.6;
+        line-height: 1.65;
         color: var(--text-muted);
-        max-width: 520px;
+        max-width: 560px;
         margin: 0 auto 28px;
       }
 
@@ -193,7 +209,118 @@ import Footer from '@/components/Footer.astro';
         color: var(--text-dim);
       }
 
+      /* ── SECÇÃO: SUGESTÕES DE LEITURA (BLOG AdB) ─────────────────── */
+      .reading-section {
+        width: 100%;
+        max-width: 980px;
+      }
+
+      .reading-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+        padding: 0 2px;
+      }
+      .reading-header h2 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #fff;
+        white-space: nowrap;
+      }
+      .reading-header::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(77, 184, 240, 0.4) 0%, rgba(255, 255, 255, 0.06) 100%);
+      }
+
+      .reading-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .reading-card {
+        background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 20px;
+        text-decoration: none;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      }
+      .reading-card:hover {
+        background: rgba(23, 45, 66, 0.92);
+        border-color: var(--adb-blue-border);
+        transform: translateY(-2px);
+      }
+
+      .reading-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .reading-tag {
+        display: inline-flex;
+        align-items: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--adb-blue-light);
+        background: var(--adb-blue-soft);
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 999px;
+        padding: 4px 10px;
+        line-height: 1;
+      }
+      .reading-date {
+        font-size: 11.5px;
+        color: var(--text-dim);
+      }
+
+      .reading-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 15.5px;
+        line-height: 1.3;
+        color: #fff;
+      }
+
+      .reading-excerpt {
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--text-muted);
+        flex: 1;
+      }
+
+      .reading-cta {
+        margin-top: 4px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.03em;
+        color: var(--adb-blue-light);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
+      @media (max-width: 900px) {
+        .reading-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
       @media (max-width: 760px) {
         .maint-banner {
           height: 190px;
@@ -201,12 +328,13 @@ import Footer from '@/components/Footer.astro';
         .maint-main {
           margin-top: -36px;
           padding: 0 12px 44px;
+          gap: 22px;
         }
         .maint-card {
           padding: 28px 18px;
         }
-        .maint-card h1 {
-          font-size: 24px;
+        .maint-logo img {
+          height: 30px;
         }
         .maint-links {
           grid-template-columns: 1fr;
@@ -225,10 +353,11 @@ import Footer from '@/components/Footer.astro';
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
     <main class="maint-main">
       <section class="maint-card">
-        <span class="maint-badge">Versão Beta Pública</span>
-        <h1>Autocarros de Braga</h1>
+        <div class="maint-logo">
+          <img src="/static/images/portaladb.svg" alt="Portal AdB" />
+        </div>
         <p>
-          O novo portal dos Autocarros de Braga já está disponível em versão beta pública. Explora a rede urbana, acompanha os veículos alocados diariamente e consulta o nosso arquivo fotográfico.
+          Usa o menu para conhecer e explorar as funcionalidades do portal. Esta é uma versão beta e o portal encontra-se em fase de melhoria contínua.
         </p>
 
         <div class="maint-links">
@@ -244,6 +373,27 @@ import Footer from '@/components/Footer.astro';
             <span class="maint-link-title">Arquivo →</span>
             <span class="maint-link-desc">Registos fotográficos da frota</span>
           </a>
+        </div>
+      </section>
+
+      <!-- ── SUGESTÕES DE LEITURA ──────────────────────────────── -->
+      <section class="reading-section" aria-label="Sugestões de leitura">
+        <div class="reading-header">
+          <h2>Sugestões de leitura</h2>
+        </div>
+
+        <div class="reading-grid">
+          {sugestoesLeitura.map((post) => (
+            <a href={post.href} class="reading-card">
+              <div class="reading-meta">
+                <span class="reading-tag">{post.tag}</span>
+                <span class="reading-date">{post.data}</span>
+              </div>
+              <h3 class="reading-title">{post.titulo}</h3>
+              <p class="reading-excerpt">{post.resumo}</p>
+              <span class="reading-cta">Ler artigo →</span>
+            </a>
+          ))}
         </div>
       </section>
     </main>
