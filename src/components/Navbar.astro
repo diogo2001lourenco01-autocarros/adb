@@ -1,6 +1,6 @@
 ---
 interface Props {
-  active?: 'percursos' | 'arquivo' | 'radar' | 'sobre' | 'lista' | '';
+  active?: 'tempo-real' | 'percursos' | 'arquivo' | 'radar' | 'sobre' | 'lista' | '';
 }
 
 const { active = '' } = Astro.props;
@@ -9,8 +9,33 @@ const currentPath = Astro.url.pathname;
 const isActive = (key: string, path: string) =>
   active === key || currentPath === path || currentPath.startsWith(`${path}/`);
 
+const isPercursosActive = isActive('percursos', '/percursos');
+const isListaActive = isActive('lista', '/lista-do-dia');
+const isTempoRealActive =
+  active === 'tempo-real' ||
+  isPercursosActive ||
+  isListaActive ||
+  currentPath === '/tempo-real' ||
+  currentPath.startsWith('/tempo-real/');
+
+const tempoRealItems = [
+  {
+    key: 'percursos',
+    href: '/percursos',
+    label: 'Percursos',
+    desc: 'Paragens, sentidos e veículos ao vivo',
+    active: isPercursosActive,
+  },
+  {
+    key: 'lista',
+    href: '/lista-do-dia',
+    label: 'Lista do Dia',
+    desc: 'Veículos alocados por linha',
+    active: isListaActive,
+  },
+];
+
 const navItems = [
-  { key: 'percursos', href: '/percursos', label: 'Percursos' },
   { key: 'arquivo', href: '/arquivo', label: 'Arquivo' },
   { key: 'radar', href: '/radar-adb', label: 'Radar AdB' },
   { key: 'sobre', href: '/sobre', label: 'Sobre' },
@@ -31,6 +56,37 @@ const navItems = [
 
     <!-- Navegação Desktop em cápsula -->
     <nav class="desktop-nav" aria-label="Navegação principal">
+      <!-- Dropdown Tempo Real -->
+      <div class="nav-dropdown" id="nav-dropdown-tempo-real">
+        <button
+          type="button"
+          class:list={['nav-link nav-dropdown-trigger', isTempoRealActive && 'is-active']}
+          id="tempo-real-trigger"
+          aria-expanded="false"
+          aria-haspopup="true"
+          aria-controls="tempo-real-menu"
+        >
+          <span>Tempo Real</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <div class="nav-dropdown-menu" id="tempo-real-menu" role="menu" aria-label="Opções de Tempo Real">
+          {tempoRealItems.map((sub) => (
+            <a
+              href={sub.href}
+              class:list={['dropdown-item', sub.active && 'is-active']}
+              role="menuitem"
+              aria-current={sub.active ? 'page' : undefined}
+            >
+              <span class="dropdown-item-title">{sub.label}</span>
+              <span class="dropdown-item-desc">{sub.desc}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
       {navItems.map((item) => {
         const ativo = isActive(item.key, item.href);
         return (
@@ -49,8 +105,8 @@ const navItems = [
     <div class="header-actions">
       <a
         href="/lista-do-dia"
-        class:list={['header-cta', isActive('lista', '/lista-do-dia') && 'is-active']}
-        aria-current={isActive('lista', '/lista-do-dia') ? 'page' : undefined}
+        class:list={['header-cta', isListaActive && 'is-active']}
+        aria-current={isListaActive ? 'page' : undefined}
       >
         <svg class="cta-border-svg" aria-hidden="true">
           <defs>
@@ -104,6 +160,40 @@ const navItems = [
 <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
   <div class="mobile-drawer-inner">
     <nav class="mobile-nav" aria-label="Navegação mobile">
+      <!-- Grupo Tempo Real (mobile) -->
+      <div class:list={['mobile-group', isTempoRealActive && 'is-active']}>
+        <button
+          type="button"
+          class:list={['mobile-link mobile-group-trigger', isTempoRealActive && 'is-active']}
+          id="mobile-tempo-real-trigger"
+          aria-expanded="true"
+          aria-controls="mobile-tempo-real-sub"
+        >
+          <span>Tempo Real</span>
+          <svg class="mobile-chevron mobile-group-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <div class="mobile-sublist open" id="mobile-tempo-real-sub">
+          {tempoRealItems.map((sub) => (
+            <a
+              href={sub.href}
+              class:list={['mobile-sublink', sub.active && 'is-active']}
+              aria-current={sub.active ? 'page' : undefined}
+            >
+              <span class="mobile-sublink-text">
+                <strong>{sub.label}</strong>
+                <small>{sub.desc}</small>
+              </span>
+              <svg class="mobile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </a>
+          ))}
+        </div>
+      </div>
+
       {navItems.map((item) => {
         const ativo = isActive(item.key, item.href);
         return (
@@ -125,8 +215,8 @@ const navItems = [
 
     <a
       href="/lista-do-dia"
-      class:list={['mobile-cta', isActive('lista', '/lista-do-dia') && 'is-active']}
-      aria-current={isActive('lista', '/lista-do-dia') ? 'page' : undefined}
+      class:list={['mobile-cta', isListaActive && 'is-active']}
+      aria-current={isListaActive ? 'page' : undefined}
     >
       <svg class="cta-border-svg" aria-hidden="true">
         <defs>
@@ -260,16 +350,19 @@ const navItems = [
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     height: 36px;
     padding: 0 16px;
     border-radius: 999px;
     border: 1px solid transparent;
+    background: transparent;
     color: rgba(255, 255, 255, 0.78);
     font-family: 'DINMedium', Helvetica, Arial, sans-serif;
     font-size: 14px;
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
     transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   }
   .nav-link:hover {
@@ -283,6 +376,93 @@ const navItems = [
     box-shadow:
       0 4px 14px rgba(2, 124, 183, 0.25),
       inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Dropdown Desktop (Tempo Real) */
+  .nav-dropdown {
+    position: relative;
+  }
+  .nav-caret {
+    width: 14px;
+    height: 14px;
+    opacity: 0.75;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+  .nav-dropdown:hover .nav-caret,
+  .nav-dropdown.open .nav-caret {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+  .nav-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    min-width: 248px;
+    padding: 8px;
+    border-radius: 16px;
+    background: rgba(11, 23, 34, 0.96);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 18px 40px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    z-index: 220;
+  }
+  /* Ponte invisível para evitar fechar ao mover o rato do botão para o menu */
+  .nav-dropdown-menu::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -14px;
+    height: 14px;
+  }
+  .nav-dropdown:hover .nav-dropdown-menu,
+  .nav-dropdown.open .nav-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .dropdown-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: 11px;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .dropdown-item.is-active {
+    background: rgba(2, 124, 183, 0.2);
+    border-color: rgba(77, 184, 240, 0.45);
+  }
+  .dropdown-item-title {
+    font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+    font-size: 13.5px;
+    color: #fff;
+    line-height: 1.2;
+  }
+  .dropdown-item-desc {
+    font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.58);
+    line-height: 1.25;
   }
 
   /* Ações à direita */
@@ -421,6 +601,7 @@ const navItems = [
     display: flex;
     align-items: center;
     justify-content: space-between;
+    width: 100%;
     padding: 14px 20px;
     border-radius: 999px;
     color: rgba(255, 255, 255, 0.88);
@@ -429,6 +610,8 @@ const navItems = [
     font-size: 16px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.07);
+    cursor: pointer;
+    text-align: left;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .mobile-link:hover,
@@ -441,10 +624,68 @@ const navItems = [
     width: 17px;
     height: 17px;
     opacity: 0.55;
+    flex-shrink: 0;
   }
   .mobile-link.is-active .mobile-chevron {
     opacity: 1;
     color: #4db8f0;
+  }
+
+  /* Subgrupo mobile Tempo Real */
+  .mobile-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mobile-group-caret {
+    transition: transform 0.2s ease;
+  }
+  .mobile-group-trigger[aria-expanded="true"] .mobile-group-caret {
+    transform: rotate(180deg);
+  }
+  .mobile-sublist {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0 4px 12px;
+  }
+  .mobile-sublist.open {
+    display: flex;
+  }
+  .mobile-sublink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .mobile-sublink:hover,
+  .mobile-sublink.is-active {
+    background: rgba(2, 124, 183, 0.18);
+    border-color: rgba(77, 184, 240, 0.48);
+    color: #fff;
+  }
+  .mobile-sublink-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mobile-sublink-text strong {
+    font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .mobile-sublink-text small {
+    font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.55);
+    line-height: 1.2;
   }
 
   .mobile-divider {
@@ -517,6 +758,35 @@ const navItems = [
     const iconOpen = document.getElementById('icon-open');
     const iconClose = document.getElementById('icon-close');
 
+    // Dropdown Desktop "Tempo Real"
+    const trDropdown = document.getElementById('nav-dropdown-tempo-real');
+    const trTrigger = document.getElementById('tempo-real-trigger');
+
+    function setDropdownOpen(open) {
+      trDropdown?.classList.toggle('open', open);
+      trTrigger?.setAttribute('aria-expanded', String(open));
+    }
+
+    trTrigger?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setDropdownOpen(!trDropdown?.classList.contains('open'));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (trDropdown && !trDropdown.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    });
+
+    // Subgrupo Mobile "Tempo Real"
+    const mobileTrTrigger = document.getElementById('mobile-tempo-real-trigger');
+    const mobileTrSub = document.getElementById('mobile-tempo-real-sub');
+
+    mobileTrTrigger?.addEventListener('click', () => {
+      const isOpen = mobileTrSub?.classList.toggle('open');
+      mobileTrTrigger.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    });
+
     function setMobileOpen(open) {
       mobileDrawer?.classList.toggle('open', open);
       mobileDrawer?.setAttribute('aria-hidden', String(!open));
@@ -535,8 +805,9 @@ const navItems = [
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && mobileDrawer?.classList.contains('open')) {
-        setMobileOpen(false);
+      if (e.key === 'Escape') {
+        if (trDropdown?.classList.contains('open')) setDropdownOpen(false);
+        if (mobileDrawer?.classList.contains('open')) setMobileOpen(false);
       }
     });
 
