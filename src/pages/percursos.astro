@@ -200,7 +200,7 @@ import Footer from '@/components/Footer.astro';
         background: rgba(8, 18, 27, 0.92);
       }
 
-      /* Alternador de vista em cápsula (igual à Navbar e Lista do Dia) */
+      /* Alternador de vista em cápsula */
       .view-toggle {
         display: inline-flex;
         align-items: center;
@@ -608,13 +608,45 @@ import Footer from '@/components/Footer.astro';
         background: #132333 !important;
         color: #fff !important;
         border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 10px !important;
-        padding: 10px 14px !important;
+        border-radius: 14px !important;
+        padding: 12px 14px !important;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif !important;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
       }
       .maplibregl-popup-tip { border-top-color: #132333 !important; }
-      .pu-name { font-family: 'DINBlack'; font-size: 13px; margin-bottom: 2px; }
-      .pu-code { font-size: 11.5px; color: var(--text-muted); }
+      .pu-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .pu-icon {
+        height: 22px;
+        width: auto;
+        display: block;
+        flex-shrink: 0;
+      }
+      .pu-code-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
+        font-size: 12.5px;
+        line-height: 1;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+      }
+      .pu-name {
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-weight: 500;
+        font-size: 13.5px;
+        line-height: 1.25;
+        color: #fff;
+      }
 
       @media (max-width: 960px) {
         .route-workspace { grid-template-columns: 1fr; }
@@ -760,6 +792,21 @@ import Footer from '@/components/Footer.astro';
         LINE_STYLE_MAP[String(p.short_name)] = { cls: p.cls, color: p.color };
       });
 
+      function formatStopCode(id) {
+        return String(id ?? '').trim().padStart(4, '0');
+      }
+
+      function buildStopPopupHTML(name, id) {
+        const code = formatStopCode(id);
+        return `
+          <div class="pu-top">
+            <img src="/static/images/par.svg" alt="Paragem" class="pu-icon" />
+            <span class="pu-code-badge">${code}</span>
+          </div>
+          <div class="pu-name">${name}</div>
+        `;
+      }
+
       let toastTimer;
       function showLineToast(msg) {
         let toast = document.getElementById('line-toast');
@@ -827,7 +874,12 @@ import Footer from '@/components/Footer.astro';
         });
         map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
-        popup = new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: '240px' });
+        popup = new maplibregl.Popup({
+          closeButton: false,
+          closeOnClick: true,
+          offset: 12,
+          maxWidth: '260px',
+        });
 
         map.on('load', () => {
           mapReady = true;
@@ -863,10 +915,7 @@ import Footer from '@/components/Footer.astro';
 
           map.on('click', 'route-stops-circle', (e) => {
             const p = e.features[0].properties;
-            popup.setLngLat(e.lngLat).setHTML(`
-              <div class="pu-name">${p.name}</div>
-              <div class="pu-code">Paragem #${p.id}</div>
-            `).addTo(map);
+            popup.setLngLat(e.lngLat).setHTML(buildStopPopupHTML(p.name, p.id)).addTo(map);
           });
           map.on('mouseenter', 'route-stops-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
           map.on('mouseleave', 'route-stops-circle', () => { map.getCanvas().style.cursor = ''; });
@@ -1103,10 +1152,7 @@ import Footer from '@/components/Footer.astro';
             el.classList.add('active');
             const lngLat = [Number(el.dataset.lon), Number(el.dataset.lat)];
             map.flyTo({ center: lngLat, zoom: 16, speed: 1.4 });
-            popup.setLngLat(lngLat).setHTML(`
-              <div class="pu-name">${el.dataset.name}</div>
-              <div class="pu-code">Paragem #${el.dataset.id}</div>
-            `).addTo(map);
+            popup.setLngLat(lngLat).setHTML(buildStopPopupHTML(el.dataset.name, el.dataset.id)).addTo(map);
           });
         });
 
