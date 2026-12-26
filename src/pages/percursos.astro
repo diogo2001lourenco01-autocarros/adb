@@ -497,11 +497,11 @@ import Footer from '@/components/Footer.astro';
       }
       .od-arrow { color: var(--text-dim); font-size: 14px; }
 
-      /* Navegação de sentidos em pílula */
+      /* Navegação de sentidos em pílula (Ambos | Ascendente | Descendente) */
       .dir-tabs {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 4px;
         background: rgba(7, 16, 24, 0.72);
         border: 1px solid rgba(255, 255, 255, 0.09);
         border-radius: 999px;
@@ -511,11 +511,12 @@ import Footer from '@/components/Footer.astro';
         background: transparent;
         border: 1px solid transparent;
         border-radius: 999px;
-        padding: 7px 10px;
+        padding: 7px 6px;
         color: rgba(255, 255, 255, 0.74);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
+        font-size: 12px;
         cursor: pointer;
+        white-space: nowrap;
         transition: all 0.15s ease;
       }
       .dir-btn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.06); }
@@ -802,7 +803,7 @@ import Footer from '@/components/Footer.astro';
                 <span class="od-label">Origem</span>
                 <span class="od-name" id="active-origin">—</span>
               </div>
-              <span class="od-arrow" aria-hidden="true">→</span>
+              <span class="od-arrow" id="od-arrow" aria-hidden="true">⇄</span>
               <div class="od-item dest">
                 <span class="od-label">Destino</span>
                 <span class="od-name" id="active-dest">—</span>
@@ -810,7 +811,8 @@ import Footer from '@/components/Footer.astro';
             </div>
 
             <div class="dir-tabs">
-              <button type="button" class="dir-btn active" id="btn-dir-0">Ascendente</button>
+              <button type="button" class="dir-btn active" id="btn-dir-all">Ambos</button>
+              <button type="button" class="dir-btn" id="btn-dir-0">Ascendente</button>
               <button type="button" class="dir-btn" id="btn-dir-1">Descendente</button>
             </div>
 
@@ -975,13 +977,14 @@ import Footer from '@/components/Footer.astro';
       let viewMode = 'zones';
       const routeCache = new Map();
       let currentRoute = null;
-      let currentDirId = 0;
+      let currentDirId = 'all'; // 'all' (Ambos), 0 (Ascendente) ou 1 (Descendente)
       let currentVariantIdx = 0;
       let map = null;
       let mapReady = false;
       let popup = null;
       let terminalPopups = [];
       let allLiveVehicles = [];
+      let trackedBusId = null;
 
       function updateLiveBusesOnMap() {
         const pill = document.getElementById('live-map-pill');
@@ -998,8 +1001,10 @@ import Footer from '@/components/Footer.astro';
         const matching = allLiveVehicles.filter((v) => {
           if (v.lineId === null || v.lineId === undefined || v.lineId === 'null' || v.lineId === 'undefined') return false;
           if (String(v.lineId).trim() !== activeLine) return false;
-          const hasDir = v.direction !== null && v.direction !== undefined && v.direction !== 'null' && v.direction !== 'undefined';
-          if (hasDir && Number(v.direction) !== currentDirId) return false;
+          if (currentDirId !== 'all') {
+            const hasDir = v.direction !== null && v.direction !== undefined && v.direction !== 'null' && v.direction !== 'undefined';
+            if (hasDir && Number(v.direction) !== currentDirId) return false;
+          }
           return true;
         });
 
@@ -1022,13 +1027,26 @@ import Footer from '@/components/Footer.astro';
           map.getSource('live-buses')?.setData(geojson);
         }
 
+        // Manter o balão colado ao autocarro selecionado em tempo real
+        if (trackedBusId && popup && popup.isOpen()) {
+          const tracked = matching.find((v) => String(v.busId) === String(trackedBusId));
+          if (tracked) {
+            popup
+              .setLngLat([Number(tracked.lon), Number(tracked.lat)])
+              .setHTML(buildBusPopupHTML(tracked));
+          } else {
+            trackedBusId = null;
+            popup.remove();
+          }
+        }
+
         if (pill && pillText) {
           if (matching.length > 0) {
             pill.classList.remove('off');
             pillText.textContent = `${matching.length} ${matching.length === 1 ? 'veículo ao vivo' : 'veículos ao vivo'}`;
           } else {
             pill.classList.add('off');
-            pillText.textContent = 'Sem veículos neste sentido';
+            pillText.textContent = currentDirId === 'all' ? 'Sem veículos nesta linha' : 'Sem veículos neste sentido';
           }
         }
       }
@@ -1062,6 +1080,7 @@ import Footer from '@/components/Footer.astro';
       function showTerminalPopups(stops) {
         clearTerminalPopups();
         if (popup) popup.remove();
+        trackedBusId = null;
         if (!mapReady || !stops || stops.length === 0) return;
 
         const first = stops[0];
@@ -1128,8 +1147,12 @@ import Footer from '@/components/Footer.astro';
         popup = new maplibregl.Popup({
           closeButton: false,
           closeOnClick: true,
-          offset: 12,
+          offset: 14,
           maxWidth: '260px',
+        });
+
+        popup.on('close', () => {
+          trackedBusId = null;
         });
 
         map.on('load', () => {
@@ -1206,8 +1229,11 @@ import Footer from '@/components/Footer.astro';
 
               map.on('click', 'live-buses-icon', (e) => {
                 clearTerminalPopups();
-                const p = e.features[0].properties;
-                popup.setLngLat(e.lngLat).setHTML(buildBusPopupHTML(p)).addTo(map);
+                const feature = e.features[0];
+                const p = feature.properties;
+                const coords = feature.geometry.coordinates;
+                trackedBusId = String(p.busId);
+                popup.setLngLat(coords).setHTML(buildBusPopupHTML(p)).addTo(map);
               });
               map.on('mouseenter', 'live-buses-icon', () => { map.getCanvas().style.cursor = 'pointer'; });
               map.on('mouseleave', 'live-buses-icon', () => { map.getCanvas().style.cursor = ''; });
@@ -1216,21 +1242,24 @@ import Footer from '@/components/Footer.astro';
           };
           busImg.src = '/static/images/bus.svg';
 
-          // Ao clicar fora das paragens e autocarros, fecha os balões terminais
+          // Ao clicar fora das paragens e autocarros, fecha os balões terminais e pára de seguir
           map.on('click', (e) => {
             const layers = ['route-stops-circle'];
             if (map.getLayer('live-buses-icon')) layers.push('live-buses-icon');
             const features = map.queryRenderedFeatures(e.point, { layers });
             if (features.length === 0) {
               clearTerminalPopups();
+              trackedBusId = null;
             }
           });
 
           // Ao clicar numa paragem
           map.on('click', 'route-stops-circle', (e) => {
             clearTerminalPopups();
-            const p = e.features[0].properties;
-            popup.setLngLat(e.lngLat).setHTML(buildStopPopupHTML(p.name, p.id)).addTo(map);
+            trackedBusId = null;
+            const feature = e.features[0];
+            const p = feature.properties;
+            popup.setLngLat(feature.geometry.coordinates).setHTML(buildStopPopupHTML(p.name, p.id)).addTo(map);
           });
 
           map.on('mouseenter', 'route-stops-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -1404,8 +1433,9 @@ import Footer from '@/components/Footer.astro';
           }
         }
         currentRoute = data;
-        currentDirId = 0;
+        currentDirId = 'all';
         currentVariantIdx = 0;
+        trackedBusId = null;
         renderLinesGrid(lineSearchInput.value);
         renderDirection();
       }
@@ -1423,28 +1453,45 @@ import Footer from '@/components/Footer.astro';
         const dir0 = currentRoute.directions.filter((d) => d.direction_id === 0);
         const dir1 = currentRoute.directions.filter((d) => d.direction_id === 1);
 
+        document.getElementById('btn-dir-all').disabled = dir0.length === 0 && dir1.length === 0;
         document.getElementById('btn-dir-0').disabled = dir0.length === 0;
         document.getElementById('btn-dir-1').disabled = dir1.length === 0;
         if (currentDirId === 0 && dir0.length === 0 && dir1.length > 0) currentDirId = 1;
         if (currentDirId === 1 && dir1.length === 0 && dir0.length > 0) currentDirId = 0;
 
+        document.getElementById('btn-dir-all').classList.toggle('active', currentDirId === 'all');
         document.getElementById('btn-dir-0').classList.toggle('active', currentDirId === 0);
         document.getElementById('btn-dir-1').classList.toggle('active', currentDirId === 1);
 
-        const variants = currentDirId === 0 ? dir0 : dir1;
+        const odArrow = document.getElementById('od-arrow');
+        if (odArrow) odArrow.textContent = currentDirId === 'all' ? '⇄' : '→';
+
         const variantSelect = document.getElementById('variant-select');
-        if (variants.length > 1) {
-          variantSelect.style.display = 'block';
-          variantSelect.innerHTML = variants.map((v, i) =>
-            `<option value="${i}"${i === currentVariantIdx ? ' selected' : ''}>Variante: ${v.headsign}</option>`
-          ).join('');
-        } else {
+        let activeDirs = [];
+        let activeDir = null;
+
+        if (currentDirId === 'all') {
           variantSelect.style.display = 'none';
+          if (dir0[0]) activeDirs.push(dir0[0]);
+          if (dir1[0]) activeDirs.push(dir1[0]);
+          activeDir = activeDirs[0] || currentRoute.directions[0];
+        } else {
+          const variants = currentDirId === 0 ? dir0 : dir1;
+          if (variants.length > 1) {
+            variantSelect.style.display = 'block';
+            variantSelect.innerHTML = variants.map((v, i) =>
+              `<option value="${i}"${i === currentVariantIdx ? ' selected' : ''}>Variante: ${v.headsign}</option>`
+            ).join('');
+          } else {
+            variantSelect.style.display = 'none';
+          }
+          activeDir = variants[currentVariantIdx] || variants[0];
+          if (activeDir) activeDirs.push(activeDir);
         }
 
-        const activeDir = variants[currentVariantIdx] || variants[0];
         if (!activeDir) return;
 
+        // Espinha usa o sentido selecionado (ou o primeiro sentido no modo "Ambos")
         const stops = activeDir.stops || [];
         const nameParts = String(currentRoute.long_name || '')
           .split(/\s*[-–—]\s*/)
@@ -1468,7 +1515,10 @@ import Footer from '@/components/Footer.astro';
 
         document.getElementById('active-origin').textContent = formatStopName(originLabel);
         document.getElementById('active-dest').textContent = formatStopName(destLabel);
-        document.getElementById('spine-headsign').textContent = `Destino: ${formatStopName(activeDir.headsign)}`;
+        document.getElementById('spine-headsign').textContent =
+          currentDirId === 'all'
+            ? 'Ambos os sentidos no mapa'
+            : `Destino: ${formatStopName(activeDir.headsign)}`;
         document.getElementById('spine-count').textContent = `${stops.length} paragens`;
 
         const list = document.getElementById('spine-list');
@@ -1486,6 +1536,7 @@ import Footer from '@/components/Footer.astro';
           el.addEventListener('click', () => {
             if (!mapReady) return;
             clearTerminalPopups();
+            trackedBusId = null;
             list.querySelectorAll('.spine-stop').forEach((s) => s.classList.remove('active'));
             el.classList.add('active');
             const lngLat = [Number(el.dataset.lon), Number(el.dataset.lat)];
@@ -1495,38 +1546,50 @@ import Footer from '@/components/Footer.astro';
         });
 
         if (mapReady) {
-          const lineGeo = activeDir.shape?.length
-            ? {
-                type: 'FeatureCollection',
-                features: [{
-                  type: 'Feature',
-                  geometry: { type: 'LineString', coordinates: activeDir.shape },
-                  properties: { color: meta.color },
-                }],
-              }
-            : { type: 'FeatureCollection', features: [] };
-
-          const stopsGeo = {
-            type: 'FeatureCollection',
-            features: stops.map((st, idx) => ({
+          const lineFeatures = activeDirs
+            .filter((d) => d.shape?.length)
+            .map((d) => ({
               type: 'Feature',
-              geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
-              properties: {
-                id: st.id,
-                name: st.name,
-                color: meta.color,
-                isEndpoint: idx === 0 || idx === stops.length - 1,
-              },
-            })),
-          };
+              geometry: { type: 'LineString', coordinates: d.shape },
+              properties: { color: meta.color },
+            }));
 
-          map.getSource('route-shape')?.setData(lineGeo);
-          map.getSource('route-stops')?.setData(stopsGeo);
+          const stopsMap = new Map();
+          const allStopFeatures = [];
+          activeDirs.forEach((d) => {
+            const dStops = d.stops || [];
+            dStops.forEach((st, idx) => {
+              const key = String(st.id);
+              const isEndpoint = idx === 0 || idx === dStops.length - 1;
+              if (!stopsMap.has(key)) {
+                stopsMap.set(key, {
+                  type: 'Feature',
+                  geometry: { type: 'Point', coordinates: [st.lon, st.lat] },
+                  properties: {
+                    id: st.id,
+                    name: st.name,
+                    color: meta.color,
+                    isEndpoint,
+                  },
+                });
+              } else if (isEndpoint) {
+                stopsMap.get(key).properties.isEndpoint = true;
+              }
+            });
+          });
+          stopsMap.forEach((f) => allStopFeatures.push(f));
 
-          const coords = activeDir.shape?.length ? activeDir.shape : stops.map((s) => [s.lon, s.lat]);
-          if (coords.length > 0) {
+          map.getSource('route-shape')?.setData({ type: 'FeatureCollection', features: lineFeatures });
+          map.getSource('route-stops')?.setData({ type: 'FeatureCollection', features: allStopFeatures });
+
+          const allCoords = [];
+          activeDirs.forEach((d) => {
+            if (d.shape?.length) allCoords.push(...d.shape);
+            else (d.stops || []).forEach((s) => allCoords.push([s.lon, s.lat]));
+          });
+          if (allCoords.length > 0) {
             const bounds = new maplibregl.LngLatBounds();
-            coords.forEach((c) => bounds.extend(c));
+            allCoords.forEach((c) => bounds.extend(c));
             map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 500 });
           }
 
@@ -1536,6 +1599,9 @@ import Footer from '@/components/Footer.astro';
         updateLiveBusesOnMap();
       }
 
+      document.getElementById('btn-dir-all').addEventListener('click', () => {
+        currentDirId = 'all'; currentVariantIdx = 0; renderDirection();
+      });
       document.getElementById('btn-dir-0').addEventListener('click', () => {
         currentDirId = 0; currentVariantIdx = 0; renderDirection();
       });
