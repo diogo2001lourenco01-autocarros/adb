@@ -1202,8 +1202,28 @@ import Footer from '@/components/Footer.astro';
         if (!activeDir) return;
 
         const stops = activeDir.stops || [];
-        document.getElementById('active-origin').textContent = formatStopName(stops[0]?.name);
-        document.getElementById('active-dest').textContent = formatStopName(stops[stops.length - 1]?.name);
+        const nameParts = String(currentRoute.long_name || '')
+          .split(/\s*[-–—]\s*/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        let originLabel = stops[0]?.name || '—';
+        let destLabel = stops[stops.length - 1]?.name || '—';
+
+        if (nameParts.length >= 2) {
+          const firstPart = nameParts[0];
+          const lastPart = nameParts.slice(1).join(' - ');
+          if (currentDirId === 1) {
+            originLabel = lastPart;
+            destLabel = firstPart;
+          } else {
+            originLabel = firstPart;
+            destLabel = lastPart;
+          }
+        }
+
+        document.getElementById('active-origin').textContent = formatStopName(originLabel);
+        document.getElementById('active-dest').textContent = formatStopName(destLabel);
         document.getElementById('spine-headsign').textContent = `Destino: ${formatStopName(activeDir.headsign)}`;
         document.getElementById('spine-count').textContent = `${stops.length} paragens`;
 
