@@ -460,12 +460,6 @@ const busHistoryCols = [
       .vh-date-link:hover { color: var(--adb-blue-light); }
       .vh-services { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
       .vh-empty-day { font-size: 13px; color: var(--text-dim); }
-      .vh-no-data {
-        padding: 28px 18px;
-        text-align: center;
-        font-size: 14px;
-        color: var(--text-dim);
-      }
 
       @media (min-width: 1024px) {
         .vh-list-columns {
@@ -902,7 +896,7 @@ const busHistoryCols = [
               type="search"
               id="vh-search-input"
               name="bus"
-              value={queryBus}
+              value={isQueryBusValid ? queryBus : ''}
               placeholder="Histórico de um veículo (ex: 418, 912, 1005)..."
               autocomplete="off"
               inputmode="numeric"
@@ -912,7 +906,7 @@ const busHistoryCols = [
               class="search-clear-btn"
               id="vh-search-clear"
               aria-label="Limpar pesquisa de histórico"
-              hidden={!queryBus}
+              hidden={!isQueryBusValid}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -921,12 +915,12 @@ const busHistoryCols = [
             </button>
           </div>
           <button type="submit" class="vh-submit-btn">Ver últimos 30 dias</button>
-          {queryBus && (
+          {queryBus && isQueryBusValid && (
             <a href={`/lista-do-dia?date=${encodeURIComponent(queryDate)}`} class="vh-clear-btn">Limpar</a>
           )}
         </form>
 
-        {queryBus && (
+        {queryBus && isQueryBusValid && (
           <div class="vh-results-panel" id="vh-results-panel">
             <div class="vh-results-head">
               <div class="vh-vehicle-title">
@@ -934,49 +928,43 @@ const busHistoryCols = [
                 <span class="bus-badge" id="vh-badge-id" data-bus={queryBus}>{queryBus}</span>
               </div>
               <span class="vh-summary">
-                {!isQueryBusValid
-                  ? 'Sem dados'
-                  : busHistoryActiveDays === 0
-                    ? 'Sem registos nos últimos 30 dias'
-                    : `${busHistoryActiveDays} ${busHistoryActiveDays === 1 ? 'dia com serviço' : 'dias com serviço'}`}
+                {busHistoryActiveDays === 0
+                  ? 'Sem registos nos últimos 30 dias'
+                  : `${busHistoryActiveDays} ${busHistoryActiveDays === 1 ? 'dia com serviço' : 'dias com serviço'}`}
               </span>
             </div>
 
-            {!isQueryBusValid ? (
-              <div class="vh-no-data">Sem dados</div>
-            ) : (
-              <div class="vh-list" id="vh-list">
-                {busHistory.length === 0 ? (
-                  <div class="vh-row">
-                    <span class="vh-empty-day">—</span>
-                    <div class="vh-services"><span class="vh-empty-day">Sem registos</span></div>
-                  </div>
-                ) : (
-                  <div class="vh-list-columns">
-                    {busHistoryCols.map((colItems) => (
-                      <div class="vh-col">
-                        {colItems.map((dayItem) => (
-                          <div class="vh-row">
-                            <a href={`/lista-do-dia?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link">
-                              {dayItem.pt}
-                            </a>
-                            <div class="vh-services" data-lines={dayItem.lines.join(',')}>
-                              {dayItem.lines.length === 0 ? (
-                                <span class="vh-empty-day">Sem registos</span>
-                              ) : (
-                                dayItem.lines.map((ln) => (
-                                  <span class="lr-badge" data-hist-line={ln}>{ln}</span>
-                                ))
-                              )}
-                            </div>
+            <div class="vh-list" id="vh-list">
+              {busHistory.length === 0 ? (
+                <div class="vh-row">
+                  <span class="vh-empty-day">—</span>
+                  <div class="vh-services"><span class="vh-empty-day">Sem registos</span></div>
+                </div>
+              ) : (
+                <div class="vh-list-columns">
+                  {busHistoryCols.map((colItems) => (
+                    <div class="vh-col">
+                      {colItems.map((dayItem) => (
+                        <div class="vh-row">
+                          <a href={`/lista-do-dia?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link">
+                            {dayItem.pt}
+                          </a>
+                          <div class="vh-services" data-lines={dayItem.lines.join(',')}>
+                            {dayItem.lines.length === 0 ? (
+                              <span class="vh-empty-day">Sem registos</span>
+                            ) : (
+                              dayItem.lines.map((ln) => (
+                                <span class="lr-badge" data-hist-line={ln}>{ln}</span>
+                              ))
+                            )}
                           </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </section>
@@ -1067,7 +1055,7 @@ const busHistoryCols = [
 
     <Footer />
 
-    <script is:inline define:vars={{ initialAllocations, queryDate, today, minDate, maxDate, queryBus }}>
+    <script is:inline define:vars={{ initialAllocations, queryDate, today, minDate, maxDate, queryBus: isQueryBusValid ? queryBus : '' }}>
       window.INITIAL_ALLOCATIONS = initialAllocations;
       window.QUERY_DATE = queryDate;
       window.TODAY_DATE = today;
@@ -1251,6 +1239,7 @@ const busHistoryCols = [
       const searchClearBtn = document.getElementById('lista-search-clear');
       const vhSearchInput = document.getElementById('vh-search-input');
       const vhSearchClearBtn = document.getElementById('vh-search-clear');
+      const vhForm = document.querySelector('.vh-form');
 
       function syncClearBtn(input, btn) {
         if (!input || !btn) return;
@@ -1292,6 +1281,15 @@ const busHistoryCols = [
 
       vhSearchInput?.addEventListener('input', () => {
         syncClearBtn(vhSearchInput, vhSearchClearBtn);
+      });
+
+      vhForm?.addEventListener('submit', (e) => {
+        const val = vhSearchInput?.value.trim() || '';
+        if (!val || !isValidFleetNumber(val)) {
+          e.preventDefault();
+          showLineToast('Sem dados — número de frota inválido.');
+          vhSearchInput?.focus();
+        }
       });
 
       vhSearchClearBtn?.addEventListener('click', () => {
