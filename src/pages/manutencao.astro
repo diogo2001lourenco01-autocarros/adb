@@ -27,16 +27,16 @@ import Footer from '@/components/Footer.astro';
       }
 
       :root {
-        --bg-deep: #0d1924;
-        --bg-surface: #132333;
-        --bg-surface-hover: #182c40;
+        --bg-deep: #0b1722;
+        --bg-surface: rgba(17, 34, 50, 0.86);
+        --bg-surface-hover: #172d42;
         --adb-blue: #027cb7;
         --adb-blue-soft: rgba(2, 124, 183, 0.16);
-        --adb-blue-border: rgba(2, 124, 183, 0.42);
-        --adb-blue-light: #5ec0f5;
+        --adb-blue-border: rgba(77, 184, 240, 0.42);
+        --adb-blue-light: #4db8f0;
         --text-main: #ffffff;
         --text-muted: rgba(255, 255, 255, 0.68);
-        --text-dim: rgba(255, 255, 255, 0.42);
+        --text-dim: rgba(255, 255, 255, 0.45);
         --border-subtle: rgba(255, 255, 255, 0.09);
       }
 
@@ -70,7 +70,7 @@ import Footer from '@/components/Footer.astro';
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
-        opacity: 0.08;
+        opacity: 0.07;
         pointer-events: none;
         z-index: 0;
       }
@@ -78,7 +78,7 @@ import Footer from '@/components/Footer.astro';
       .maint-main {
         position: relative;
         z-index: 1;
-        max-width: 1200px;
+        max-width: 1280px;
         width: 100%;
         margin: 0 auto;
         padding: 32px 24px 56px;
@@ -90,13 +90,49 @@ import Footer from '@/components/Footer.astro';
 
       .maint-card {
         width: 100%;
-        max-width: 720px;
+        max-width: 760px;
         background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--border-subtle);
         border-radius: 16px;
-        padding: 40px 32px;
+        overflow: hidden;
         text-align: center;
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Banner no topo do cartão */
+      .maint-banner {
+        position: relative;
+        width: 100%;
+        height: 240px;
+        overflow: hidden;
+        background: #08121b;
+      }
+      .maint-banner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+      }
+      .maint-banner::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(11, 23, 34, 0.12) 0%,
+          rgba(11, 23, 34, 0.25) 55%,
+          rgba(17, 34, 50, 0.96) 100%
+        );
+        pointer-events: none;
+      }
+
+      .maint-content {
+        padding: 8px 32px 38px;
+        position: relative;
+        z-index: 1;
       }
 
       .maint-badge {
@@ -104,15 +140,15 @@ import Footer from '@/components/Footer.astro';
         align-items: center;
         gap: 8px;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.9px;
+        letter-spacing: 0.09em;
         color: var(--adb-blue-light);
         background: var(--adb-blue-soft);
         border: 1px solid var(--adb-blue-border);
         border-radius: 999px;
         padding: 6px 14px;
-        margin-bottom: 18px;
+        margin-bottom: 16px;
       }
 
       .maint-card h1 {
@@ -137,7 +173,7 @@ import Footer from '@/components/Footer.astro';
       }
 
       .maint-link-card {
-        background: rgba(9, 18, 26, 0.45);
+        background: rgba(8, 18, 27, 0.55);
         border: 1px solid var(--border-subtle);
         border-radius: 12px;
         padding: 16px 14px;
@@ -146,7 +182,7 @@ import Footer from '@/components/Footer.astro';
         display: flex;
         flex-direction: column;
         gap: 4px;
-        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
       }
       .maint-link-card:hover {
         background: var(--adb-blue-soft);
@@ -167,8 +203,11 @@ import Footer from '@/components/Footer.astro';
         .maint-main {
           padding: 20px 12px 44px;
         }
-        .maint-card {
-          padding: 28px 18px;
+        .maint-banner {
+          height: 170px;
+        }
+        .maint-content {
+          padding: 6px 18px 28px;
         }
         .maint-card h1 {
           font-size: 24px;
@@ -185,25 +224,31 @@ import Footer from '@/components/Footer.astro';
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
     <main class="maint-main">
       <section class="maint-card">
-        <span class="maint-badge">Versão Beta Pública</span>
-        <h1>Autocarros de Braga</h1>
-        <p>
-          O novo portal dos Autocarros de Braga já está disponível em versão beta pública. Explora a rede urbana, acompanha os veículos alocados diariamente e consulta o nosso arquivo fotográfico.
-        </p>
+        <div class="maint-banner">
+          <img src="/static/images/banner.jpg" alt="Autocarros de Braga" />
+        </div>
 
-        <div class="maint-links">
-          <a href="/lista-do-dia" class="maint-link-card">
-            <span class="maint-link-title">Lista do Dia →</span>
-            <span class="maint-link-desc">Veículos observados em cada linha</span>
-          </a>
-          <a href="/percursos" class="maint-link-card">
-            <span class="maint-link-title">Percursos →</span>
-            <span class="maint-link-desc">Paragens, sentidos e traçado no mapa</span>
-          </a>
-          <a href="/arquivo" class="maint-link-card">
-            <span class="maint-link-title">Arquivo →</span>
-            <span class="maint-link-desc">Registos fotográficos da frota</span>
-          </a>
+        <div class="maint-content">
+          <span class="maint-badge">Versão Beta Pública</span>
+          <h1>Autocarros de Braga</h1>
+          <p>
+            O novo portal dos Autocarros de Braga já está disponível em versão beta pública. Explora a rede urbana, acompanha os veículos alocados diariamente e consulta o nosso arquivo fotográfico.
+          </p>
+
+          <div class="maint-links">
+            <a href="/lista-do-dia" class="maint-link-card">
+              <span class="maint-link-title">Lista do Dia →</span>
+              <span class="maint-link-desc">Veículos observados em cada linha</span>
+            </a>
+            <a href="/percursos" class="maint-link-card">
+              <span class="maint-link-title">Percursos →</span>
+              <span class="maint-link-desc">Paragens, sentidos e traçado no mapa</span>
+            </a>
+            <a href="/arquivo" class="maint-link-card">
+              <span class="maint-link-title">Arquivo →</span>
+              <span class="maint-link-desc">Registos fotográficos da frota</span>
+            </a>
+          </div>
         </div>
       </section>
     </main>
