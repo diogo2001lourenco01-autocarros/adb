@@ -568,7 +568,7 @@ import Footer from '@/components/Footer.astro';
       }
       .spine-stop {
         display: grid;
-        grid-template-columns: 22px 1fr auto;
+        grid-template-columns: 28px 1fr auto;
         align-items: center;
         gap: 10px;
         padding: 7px 8px;
@@ -621,6 +621,43 @@ import Footer from '@/components/Footer.astro';
         height: 14px;
         background: var(--line-color, #027cb7);
         border: 2.5px solid #fff;
+      }
+
+      /* Ícones dos autocarros ao longo da espinha */
+      .spine-bus-markers {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        pointer-events: none;
+      }
+      .spine-bus-btn {
+        pointer-events: auto;
+        background: transparent;
+        border: none;
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 50%;
+        transition: transform 0.15s ease, filter 0.15s ease;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+      }
+      .spine-bus-btn:hover {
+        transform: scale(1.18);
+      }
+      .spine-bus-btn img {
+        width: 24px;
+        height: 24px;
+        display: block;
       }
 
       .spine-name {
@@ -730,21 +767,36 @@ import Footer from '@/components/Footer.astro';
         max-width: 210px;
       }
       .pu-next-stop {
+        display: flex;
+        align-items: center;
+        gap: 5px;
         max-width: 210px;
-        overflow-x: auto;
+      }
+      .pu-next-stop-label {
+        flex-shrink: 0;
+      }
+      .pu-next-stop-scroll {
+        flex: 1;
+        min-width: 0;
+        overflow-x: scroll;
         white-space: nowrap;
+        padding-bottom: 4px;
         scrollbar-width: thin;
-        scrollbar-color: rgba(77, 184, 240, 0.4) transparent;
-        padding-bottom: 2px;
+        scrollbar-color: rgba(77, 184, 240, 0.7) rgba(255, 255, 255, 0.08);
       }
-      .pu-next-stop::-webkit-scrollbar {
-        height: 3px;
+      .pu-next-stop-scroll::-webkit-scrollbar {
+        height: 5px;
+        display: block;
       }
-      .pu-next-stop::-webkit-scrollbar-thumb {
-        background: rgba(77, 184, 240, 0.45);
-        border-radius: 3px;
+      .pu-next-stop-scroll::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
       }
-      .pu-next-stop strong {
+      .pu-next-stop-scroll::-webkit-scrollbar-thumb {
+        background: rgba(77, 184, 240, 0.75);
+        border-radius: 999px;
+      }
+      .pu-next-stop-scroll strong {
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-weight: 500;
@@ -1026,7 +1078,12 @@ import Footer from '@/components/Footer.astro';
           </div>
           <div class="pu-bus-meta">
             <div>Sentido: ${dirLabel}</div>
-            ${nextStop ? `<div class="pu-next-stop" title="Próxima paragem: ${nextStop}">Próxima paragem: <strong>${nextStop}</strong></div>` : ''}
+            ${nextStop ? `
+              <div class="pu-next-stop" title="Próxima paragem: ${nextStop}">
+                <span class="pu-next-stop-label">Próxima paragem:</span>
+                <span class="pu-next-stop-scroll"><strong>${nextStop}</strong></span>
+              </div>
+            ` : ''}
             ${time ? `<div>Posição às ${time}</div>` : ''}
           </div>
         `;
@@ -1055,6 +1112,7 @@ import Footer from '@/components/Footer.astro';
       let currentRoute = null;
       let currentDirId = 'all'; // 'all' (Ambos), 0 (Ascendente) ou 1 (Descendente)
       let currentVariantIdx = 0;
+      let currentSpineStops = [];
       let map = null;
       let mapReady = false;
       let popup = null;
@@ -1062,12 +1120,85 @@ import Footer from '@/components/Footer.astro';
       let allLiveVehicles = [];
       let trackedBusId = null;
 
+      // Posiciona os ícones dos carros ao longo da espinha mediante a sua posição GPS
+      function updateSpineBuses(matchingVehicles) {
+        const list = document.getElementById('spine-list');
+        if (!list) return;
+
+        // Limpa marcadores anteriores
+        list.querySelectorAll('.spine-bus-markers').forEach((el) => el.remove());
+
+        if (!matchingVehicles || matchingVehicles.length === 0 || !currentSpineStops.length) return;
+
+        const stopEls = Array.from(list.querySelectorAll('.spine-stop'));
+        if (stopEls.length === 0) return;
+
+        const byStopIdx = new Map();
+
+        matchingVehicles.forEach((v) => {
+          const vLat = Number(v.lat);
+          const vLon = Number(v.lon);
+          if (Number.isNaN(vLat) || Number.isNaN(vLon)) return;
+
+          let bestIdx = -1;
+          let bestDist = Infinity;
+          currentSpineStops.forEach((st, idx) => {
+            const dist = haversineMeters(vLat, vLon, Number(st.lat), Number(st.lon));
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = idx;
+            }
+          });
+
+          if (bestIdx >= 0) {
+            if (!byStopIdx.has(bestIdx)) byStopIdx.set(bestIdx, []);
+            byStopIdx.get(bestIdx).push(v);
+          }
+        });
+
+        byStopIdx.forEach((vehiclesAtStop, idx) => {
+          const stopEl = stopEls[idx];
+          const rail = stopEl?.querySelector('.spine-rail');
+          if (!rail) return;
+
+          const container = document.createElement('div');
+          container.className = 'spine-bus-markers';
+
+          vehiclesAtStop.forEach((v) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'spine-bus-btn';
+            btn.title = `Carro ${v.busId} — clique para ver no mapa`;
+            btn.setAttribute('aria-label', `Ver carro ${v.busId} no mapa`);
+            btn.innerHTML = `<img src="/static/images/bus.svg" alt="Carro ${v.busId}" />`;
+
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!mapReady) return;
+              clearTerminalPopups();
+              trackedBusId = String(v.busId);
+              const lngLat = [Number(v.lon), Number(v.lat)];
+              map.flyTo({ center: lngLat, zoom: 16, speed: 1.4 });
+              popup
+                .setLngLat(lngLat)
+                .setHTML(buildBusPopupHTML(v, v.lat, v.lon))
+                .addTo(map);
+            });
+
+            container.appendChild(btn);
+          });
+
+          rail.appendChild(container);
+        });
+      }
+
       function updateLiveBusesOnMap() {
         const pill = document.getElementById('live-map-pill');
         const pillText = document.getElementById('live-map-text');
 
         if (!currentRoute) {
           if (mapReady) map.getSource('live-buses')?.setData({ type: 'FeatureCollection', features: [] });
+          updateSpineBuses([]);
           if (pill) pill.classList.add('off');
           if (pillText) pillText.textContent = 'Sem linha selecionada';
           return;
@@ -1102,6 +1233,9 @@ import Footer from '@/components/Footer.astro';
         if (mapReady) {
           map.getSource('live-buses')?.setData(geojson);
         }
+
+        // Atualiza os ícones dos autocarros na espinha
+        updateSpineBuses(matching);
 
         // Manter o balão colado ao autocarro selecionado em tempo real
         if (trackedBusId && popup && popup.isOpen()) {
@@ -1567,27 +1701,12 @@ import Footer from '@/components/Footer.astro';
 
         if (!activeDir) return;
 
-        // Espinha usa o sentido selecionado (ou o primeiro sentido no modo "Ambos")
+        // Espinha e Origem/Destino usam diretamente os dados do GTFS (sem simplificar pelo long_name)
         const stops = activeDir.stops || [];
-        const nameParts = String(currentRoute.long_name || '')
-          .split(/\s*[-–—]\s*/)
-          .map((s) => s.trim())
-          .filter(Boolean);
+        currentSpineStops = stops;
 
-        let originLabel = stops[0]?.name || '—';
-        let destLabel = stops[stops.length - 1]?.name || '—';
-
-        if (nameParts.length >= 2) {
-          const firstPart = nameParts[0];
-          const lastPart = nameParts.slice(1).join(' - ');
-          if (currentDirId === 1) {
-            originLabel = lastPart;
-            destLabel = firstPart;
-          } else {
-            originLabel = firstPart;
-            destLabel = lastPart;
-          }
-        }
+        const originLabel = stops[0]?.name || '—';
+        const destLabel = stops[stops.length - 1]?.name || '—';
 
         document.getElementById('active-origin').textContent = formatStopName(originLabel);
         document.getElementById('active-dest').textContent = formatStopName(destLabel);
