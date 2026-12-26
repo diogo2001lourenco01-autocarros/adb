@@ -51,6 +51,11 @@ import Footer from '@/components/Footer.astro';
         --term-25abril: #f5cb00;
         --term-atravessam: #1b242c;
         --term-circulares: #00a3ad;
+
+        /* Cores por tipologia de combustível (iguais à Lista do Dia) */
+        --fuel-diesel: #D99A45;
+        --fuel-electric: #39BCE0;
+        --fuel-gnv: #55C58A;
       }
 
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -356,6 +361,28 @@ import Footer from '@/components/Footer.astro';
       .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
       .term-circulares { background-color: var(--term-circulares); }
       .term-especiais { background-color: #ffffff; color: #000000; border: none; }
+
+      /* Badge do veículo igual ao da Lista do Dia (com cor de combustível) */
+      .bus-badge {
+        box-sizing: border-box;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 5px;
+        background-color: transparent;
+        color: #fff;
+        border: 1.5px solid rgba(255, 255, 255, 0.25);
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+      }
+      .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
+      .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
+      .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
 
       /* Badge azul 100% arredondado — estilo idêntico na espinha e nos balões do mapa */
       .stop-code-badge {
@@ -687,22 +714,17 @@ import Footer from '@/components/Footer.astro';
         line-height: 1.25;
         color: #fff;
       }
-      .pu-bus-badge {
-        display: inline-flex;
+      .pu-bus-row {
+        display: flex;
         align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
-        line-height: 1;
-        padding: 4px 8px;
-        border-radius: 999px;
-        color: #fff;
-        font-variant-numeric: tabular-nums;
+        gap: 6px;
+        margin-bottom: 6px;
       }
       .pu-bus-meta {
-        font-size: 12px;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
         color: var(--text-muted);
-        line-height: 1.35;
+        line-height: 1.4;
       }
 
       @media (max-width: 960px) {
@@ -900,33 +922,34 @@ import Footer from '@/components/Footer.astro';
         `;
       }
 
-      function getBusColor(busId) {
-        const busNum = Number(busId);
-        if (busNum === 1079 || busNum === 1080 || busNum === 1081) return '#ffc900';
-        if (busNum >= 423 && busNum <= 429) return '#6b7280';
-        if (busNum <= 899) return '#e30613';
-        if (busNum >= 900 && busNum <= 999) return '#6b7280';
-        return '#027cb7';
+      function getFuelType(busId) {
+        const num = Number(busId);
+        if (Number.isNaN(num)) return null;
+        if (num >= 1000) return 'electric';
+        if ((num >= 423 && num <= 429) || (num >= 900 && num <= 924)) return 'gnv';
+        return 'diesel';
+      }
+
+      function getFuelClass(busId) {
+        const type = getFuelType(busId);
+        return type ? `fuel-${type}` : '';
       }
 
       function buildBusPopupHTML(p) {
-        const color = p.colorHex || getBusColor(p.busId);
-        const textColor = color === '#ffc900' ? '#000' : '#fff';
-        const speed = p.speed !== null && p.speed !== 'null' && p.speed !== undefined && p.speed !== 'undefined'
-          ? Math.round(Number(p.speed))
-          : null;
+        const fuelClass = getFuelClass(p.busId);
+        const lineMeta = getMeta(p.lineId);
         const time = p.time ? new Date(Number(p.time) * 1000).toLocaleTimeString('pt-PT') : null;
-        const dirLabel = p.direction !== null && p.direction !== 'null' && p.direction !== undefined && p.direction !== 'undefined'
-          ? (Number(p.direction) === 0 ? 'Ascendente' : 'Descendente')
-          : null;
+        const hasDir = p.direction !== null && p.direction !== 'null' && p.direction !== undefined && p.direction !== 'undefined';
+        const dirLabel = hasDir ? (Number(p.direction) === 0 ? 'Ascendente' : 'Descendente') : '—';
 
         return `
-          <div class="pu-top">
-            <span class="pu-bus-badge" style="background:${color};color:${textColor};">Carro ${p.busId}</span>
-            ${speed !== null ? `<span class="pu-bus-meta">${speed} km/h</span>` : ''}
+          <div class="pu-bus-row">
+            <span class="bus-badge ${fuelClass}">${p.busId}</span>
+            <span class="lr-badge ${lineMeta.cls}">${p.lineId}</span>
           </div>
           <div class="pu-bus-meta">
-            Linha ${p.lineId}${dirLabel ? ` · ${dirLabel}` : ''}${time ? `<br>Posição às ${time}` : ''}
+            <div>Sentido: ${dirLabel}</div>
+            ${time ? `<div>Posição às ${time}</div>` : ''}
           </div>
         `;
       }
@@ -982,21 +1005,17 @@ import Footer from '@/components/Footer.astro';
 
         const geojson = {
           type: 'FeatureCollection',
-          features: matching.map((v) => {
-            const color = getBusColor(v.busId);
-            return {
-              type: 'Feature',
-              geometry: { type: 'Point', coordinates: [Number(v.lon), Number(v.lat)] },
-              properties: {
-                busId: String(v.busId),
-                lineId: String(v.lineId),
-                direction: v.direction ?? null,
-                time: v.time ?? null,
-                speed: v.speed ?? null,
-                colorHex: color,
-              },
-            };
-          }),
+          features: matching.map((v) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [Number(v.lon), Number(v.lat)] },
+            properties: {
+              busId: String(v.busId),
+              lineId: String(v.lineId),
+              direction: v.direction ?? null,
+              time: v.time ?? null,
+              speed: v.speed ?? null,
+            },
+          })),
         };
 
         if (mapReady) {
@@ -1145,51 +1164,63 @@ import Footer from '@/components/Footer.astro';
             },
           });
 
-          // Camadas dos autocarros em tempo real
+          // Fonte dos autocarros em tempo real (com ícone /static/images/bus.svg)
           map.addSource('live-buses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          map.addLayer({
-            id: 'live-buses-glow',
-            type: 'circle',
-            source: 'live-buses',
-            paint: {
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 14, 16, 26],
-              'circle-color': ['get', 'colorHex'],
-              'circle-opacity': 0.25,
-              'circle-blur': 0.9,
-            },
-          });
-          map.addLayer({
-            id: 'live-buses-dot',
-            type: 'circle',
-            source: 'live-buses',
-            paint: {
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 7, 16, 12],
-              'circle-color': ['get', 'colorHex'],
-              'circle-stroke-width': 2.5,
-              'circle-stroke-color': '#ffffff',
-            },
-          });
-          map.addLayer({
-            id: 'live-buses-label',
-            type: 'symbol',
-            source: 'live-buses',
-            minzoom: 12,
-            layout: {
-              'text-field': ['get', 'busId'],
-              'text-size': 10,
-              'text-offset': [0, 1.5],
-              'text-anchor': 'top',
-            },
-            paint: {
-              'text-color': '#ffffff',
-              'text-halo-color': 'rgba(0,0,0,0.85)',
-              'text-halo-width': 1.5,
-            },
-          });
+
+          const busImg = new Image(64, 64);
+          busImg.onload = () => {
+            if (!map.hasImage('bus-icon')) {
+              map.addImage('bus-icon', busImg);
+            }
+            if (!map.getLayer('live-buses-icon')) {
+              map.addLayer({
+                id: 'live-buses-icon',
+                type: 'symbol',
+                source: 'live-buses',
+                layout: {
+                  'icon-image': 'bus-icon',
+                  'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.36, 15, 0.52, 17, 0.62],
+                  'icon-allow-overlap': true,
+                  'icon-ignore-placement': true,
+                },
+              });
+
+              map.addLayer({
+                id: 'live-buses-label',
+                type: 'symbol',
+                source: 'live-buses',
+                minzoom: 12,
+                layout: {
+                  'text-field': ['get', 'busId'],
+                  'text-size': 10,
+                  'text-offset': [0, 1.8],
+                  'text-anchor': 'top',
+                  'text-allow-overlap': true,
+                },
+                paint: {
+                  'text-color': '#ffffff',
+                  'text-halo-color': 'rgba(0,0,0,0.85)',
+                  'text-halo-width': 1.5,
+                },
+              });
+
+              map.on('click', 'live-buses-icon', (e) => {
+                clearTerminalPopups();
+                const p = e.features[0].properties;
+                popup.setLngLat(e.lngLat).setHTML(buildBusPopupHTML(p)).addTo(map);
+              });
+              map.on('mouseenter', 'live-buses-icon', () => { map.getCanvas().style.cursor = 'pointer'; });
+              map.on('mouseleave', 'live-buses-icon', () => { map.getCanvas().style.cursor = ''; });
+            }
+            updateLiveBusesOnMap();
+          };
+          busImg.src = '/static/images/bus.svg';
 
           // Ao clicar fora das paragens e autocarros, fecha os balões terminais
           map.on('click', (e) => {
-            const features = map.queryRenderedFeatures(e.point, { layers: ['route-stops-circle', 'live-buses-dot'] });
+            const layers = ['route-stops-circle'];
+            if (map.getLayer('live-buses-icon')) layers.push('live-buses-icon');
+            const features = map.queryRenderedFeatures(e.point, { layers });
             if (features.length === 0) {
               clearTerminalPopups();
             }
@@ -1202,17 +1233,8 @@ import Footer from '@/components/Footer.astro';
             popup.setLngLat(e.lngLat).setHTML(buildStopPopupHTML(p.name, p.id)).addTo(map);
           });
 
-          // Ao clicar num autocarro ao vivo
-          map.on('click', 'live-buses-dot', (e) => {
-            clearTerminalPopups();
-            const p = e.features[0].properties;
-            popup.setLngLat(e.lngLat).setHTML(buildBusPopupHTML(p)).addTo(map);
-          });
-
-          ['route-stops-circle', 'live-buses-dot'].forEach((layerId) => {
-            map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer'; });
-            map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = ''; });
-          });
+          map.on('mouseenter', 'route-stops-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'route-stops-circle', () => { map.getCanvas().style.cursor = ''; });
 
           if (currentRoute) renderDirection();
           updateLiveBusesOnMap();
