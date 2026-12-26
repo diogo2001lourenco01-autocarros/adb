@@ -28,16 +28,18 @@ import Footer from '@/components/Footer.astro';
       }
 
       :root {
-        --bg-deep: #0d1924;
-        --bg-surface: #132333;
-        --bg-surface-hover: #182c40;
+        --bg-deep: #0b1722;
+        --bg-surface: rgba(17, 34, 50, 0.86);
+        --bg-surface-solid: #112232;
+        --bg-surface-hover: #172d42;
+        --bg-input: rgba(8, 18, 27, 0.72);
         --adb-blue: #027cb7;
         --adb-blue-soft: rgba(2, 124, 183, 0.16);
-        --adb-blue-border: rgba(2, 124, 183, 0.42);
-        --adb-blue-light: #5ec0f5;
+        --adb-blue-border: rgba(77, 184, 240, 0.42);
+        --adb-blue-light: #4db8f0;
         --text-main: #ffffff;
         --text-muted: rgba(255, 255, 255, 0.68);
-        --text-dim: rgba(255, 255, 255, 0.42);
+        --text-dim: rgba(255, 255, 255, 0.45);
         --border-subtle: rgba(255, 255, 255, 0.09);
 
         /* Cores dos terminais no centro */
@@ -64,7 +66,7 @@ import Footer from '@/components/Footer.astro';
         overflow-x: hidden;
       }
 
-      /* Fundo fixo com o mapa de Braga (igual à Lista do Dia e Arquivo) */
+      /* Fundo fixo com o mapa de Braga */
       body::before {
         content: '';
         position: fixed;
@@ -73,18 +75,55 @@ import Footer from '@/components/Footer.astro';
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
-        opacity: 0.08;
+        opacity: 0.07;
         pointer-events: none;
         z-index: 0;
       }
 
+      /* Esconder o X nativo dos inputs de pesquisa */
+      input[type="search"]::-webkit-search-decoration,
+      input[type="search"]::-webkit-search-cancel-button,
+      input[type="search"]::-webkit-search-results-button,
+      input[type="search"]::-webkit-search-results-decoration {
+        -webkit-appearance: none;
+        appearance: none;
+        display: none;
+      }
+
+      /* Botão X personalizado uniforme */
+      .search-clear-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.85);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+      .search-clear-btn:hover {
+        background: rgba(77, 184, 240, 0.25);
+        border-color: rgba(77, 184, 240, 0.55);
+        color: #fff;
+      }
+      .search-clear-btn[hidden] { display: none; }
+      .search-clear-btn svg { width: 12px; height: 12px; display: block; }
+
       .linhas-main {
         position: relative;
         z-index: 1;
-        max-width: 1200px;
+        max-width: 1280px;
         width: 100%;
         margin: 0 auto;
-        padding: 32px 24px 56px;
+        padding: 30px 24px 56px;
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -99,14 +138,13 @@ import Footer from '@/components/Footer.astro';
         margin-bottom: 18px;
       }
 
-      /* Título com percursos.svg nas mesmas proporções da Lista do Dia e Arquivo */
       .linhas-title-group {
         display: flex;
         align-items: center;
         margin-bottom: 6px;
       }
       .linhas-title-svg {
-        height: 30px;
+        height: 28px;
         width: auto;
         display: block;
         max-width: 100%;
@@ -119,56 +157,75 @@ import Footer from '@/components/Footer.astro';
       /* ── BARRA DE PESQUISA + DROPDOWN DE LINHAS ─────────────────── */
       .lines-picker-card {
         background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--border-subtle);
-        border-radius: 14px;
+        border-radius: 16px;
         overflow: hidden;
         margin-bottom: 18px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.26);
       }
       .picker-top {
-        padding: 12px 18px;
+        padding: 14px 18px;
+        background: rgba(8, 18, 27, 0.48);
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 12px;
       }
+      .search-box {
+        position: relative;
+        flex: 1;
+        min-width: 220px;
+        max-width: 340px;
+        display: flex;
+        align-items: center;
+      }
       #line-search {
-        background: rgba(255, 255, 255, 0.05);
+        width: 100%;
+        height: 38px;
+        background: var(--bg-input);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        padding: 7px 12px;
+        border-radius: 999px;
+        padding: 0 38px 0 16px;
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 13px;
-        width: 280px;
+        font-size: 13.5px;
         outline: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
       }
-      #line-search:focus { border-color: var(--adb-blue); }
+      #line-search:focus {
+        border-color: var(--adb-blue-border);
+        background: rgba(8, 18, 27, 0.92);
+      }
 
-      /* Alternador de vista (igual à Lista do Dia) */
+      /* Alternador de vista em cápsula (igual à Navbar e Lista do Dia) */
       .view-toggle {
         display: inline-flex;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 3px;
+        align-items: center;
+        background: rgba(7, 16, 24, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        padding: 4px;
         gap: 3px;
       }
       .view-btn {
         background: transparent;
-        border: none;
-        color: var(--text-muted);
+        border: 1px solid transparent;
+        color: rgba(255, 255, 255, 0.72);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        padding: 5px 11px;
-        border-radius: 6px;
+        font-size: 12.5px;
+        padding: 6px 13px;
+        border-radius: 999px;
         cursor: pointer;
-        transition: background 0.15s, color 0.15s;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
         white-space: nowrap;
       }
-      .view-btn:hover { color: #fff; }
+      .view-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
       .view-btn.active {
-        background: var(--adb-blue);
+        background: linear-gradient(180deg, rgba(6, 144, 209, 0.34) 0%, rgba(2, 124, 183, 0.24) 100%);
+        border-color: rgba(77, 184, 240, 0.5);
         color: #fff;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
       }
@@ -176,23 +233,23 @@ import Footer from '@/components/Footer.astro';
       /* Dropdown de seleção de linhas */
       .lines-dropdown {
         border-top: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.25);
+        background: rgba(8, 18, 27, 0.22);
       }
       .lines-dropdown-toggle {
         list-style: none;
         cursor: pointer;
-        padding: 10px 18px;
+        padding: 11px 18px;
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.9px;
+        letter-spacing: 0.1em;
         color: var(--adb-blue-light);
         user-select: none;
-        transition: background 0.15s;
+        transition: background-color 0.15s ease;
       }
       .lines-dropdown-toggle::-webkit-details-marker { display: none; }
       .lines-dropdown-toggle:hover { background: rgba(255, 255, 255, 0.03); }
@@ -200,23 +257,23 @@ import Footer from '@/components/Footer.astro';
       .lines-dropdown[open] .lines-chevron { transform: rotate(180deg); }
 
       .lines-grid-wrap {
-        padding: 10px 18px 16px;
+        padding: 12px 20px 18px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
       }
 
       .lines-group {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 7px;
       }
       .lines-group-header {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: rgba(255, 255, 255, 0.82);
+        letter-spacing: 0.09em;
+        color: rgba(255, 255, 255, 0.85);
         display: flex;
         align-items: center;
         gap: 7px;
@@ -247,17 +304,17 @@ import Footer from '@/components/Footer.astro';
         display: inline-flex;
         opacity: 0.35;
         filter: brightness(0.75);
-        transition: opacity 0.15s ease, filter 0.15s ease;
+        transition: opacity 0.15s ease, filter 0.15s ease, transform 0.12s ease;
       }
       .line-chip:hover {
-        opacity: 0.85;
-        filter: brightness(0.95);
+        opacity: 0.88;
+        filter: brightness(0.96);
+        transform: translateY(-1px);
       }
       .line-chip.active {
         opacity: 1;
         filter: none;
       }
-      /* Linhas previstas: sempre apagadas em ambas as vistas */
       .line-chip.is-planned {
         opacity: 0.28;
         filter: brightness(0.68) saturate(0.75);
@@ -266,6 +323,7 @@ import Footer from '@/components/Footer.astro';
       .line-chip.is-planned:hover {
         opacity: 0.34;
         filter: brightness(0.72) saturate(0.75);
+        transform: none;
       }
 
       /* ── BADGES UNIFORMIZADOS (38PX x 24PX) ──────────────────────── */
@@ -299,7 +357,7 @@ import Footer from '@/components/Footer.astro';
       .term-circulares { background-color: var(--term-circulares); }
       .term-especiais { background-color: #ffffff; color: #000000; border: none; }
 
-      /* Aviso temporário (Toast) para linhas sem percurso no GTFS */
+      /* Aviso temporário (Toast) */
       .line-toast {
         position: fixed;
         bottom: 24px;
@@ -334,21 +392,24 @@ import Footer from '@/components/Footer.astro';
 
       .route-info-card {
         background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--border-subtle);
-        border-radius: 14px;
+        border-radius: 16px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         max-height: 700px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.26);
       }
 
       .route-header {
         padding: 16px 18px;
         border-bottom: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.45);
+        background: rgba(8, 18, 27, 0.48);
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
       }
       .route-title-row {
         display: flex;
@@ -368,8 +429,8 @@ import Footer from '@/components/Footer.astro';
         gap: 8px;
         background: rgba(255, 255, 255, 0.035);
         border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 9px;
-        padding: 9px 11px;
+        border-radius: 12px;
+        padding: 10px 12px;
         font-size: 12px;
       }
       .od-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -383,34 +444,38 @@ import Footer from '@/components/Footer.astro';
       }
       .od-name {
         color: #fff;
-        font-size: 12px;
+        font-size: 12.5px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .od-arrow { color: var(--text-dim); font-size: 14px; }
 
-      /* Navegação de sentidos */
+      /* Navegação de sentidos em pílula */
       .dir-tabs {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 6px;
+        background: rgba(7, 16, 24, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 999px;
+        padding: 4px;
       }
       .dir-btn {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 8px 10px;
-        color: var(--text-muted);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 7px 10px;
+        color: rgba(255, 255, 255, 0.74);
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         cursor: pointer;
-        transition: all 0.15s;
+        transition: all 0.15s ease;
       }
-      .dir-btn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.08); }
+      .dir-btn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.06); }
       .dir-btn.active {
-        background: var(--adb-blue);
-        border-color: var(--adb-blue);
+        background: linear-gradient(180deg, rgba(6, 144, 209, 0.34) 0%, rgba(2, 124, 183, 0.24) 100%);
+        border-color: rgba(77, 184, 240, 0.5);
         color: #fff;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
       }
@@ -418,24 +483,28 @@ import Footer from '@/components/Footer.astro';
 
       #variant-select {
         width: 100%;
-        background: #0f1e2c;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 8px;
-        padding: 7px 10px;
+        height: 36px;
+        background: var(--bg-input);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        padding: 0 14px;
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         outline: none;
       }
+      #variant-select:focus { border-color: var(--adb-blue-border); }
 
       /* ── ESPINHA DE PARAGENS ─────────────────────────────────────── */
       .spine-meta {
-        padding: 8px 18px;
+        padding: 9px 18px;
         font-size: 11.5px;
         color: var(--text-dim);
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(8, 18, 27, 0.25);
         display: flex;
         justify-content: space-between;
+        gap: 8px;
       }
       .spine-wrap {
         flex: 1;
@@ -456,10 +525,10 @@ import Footer from '@/components/Footer.astro';
         align-items: center;
         gap: 10px;
         padding: 7px 8px;
-        border-radius: 7px;
+        border-radius: 8px;
         cursor: pointer;
         position: relative;
-        transition: background 0.12s;
+        transition: background-color 0.12s ease;
       }
       .spine-stop:hover { background: rgba(255, 255, 255, 0.05); }
       .spine-stop.active { background: var(--adb-blue-soft); }
@@ -478,16 +547,12 @@ import Footer from '@/components/Footer.astro';
         bottom: -8px;
         width: 3px;
         background: var(--line-color, #027cb7);
-        border-radius: 0;
       }
       .spine-stop:first-child .spine-rail::before { top: 50%; }
       .spine-stop:last-child .spine-rail::before { bottom: 50%; }
 
-      /* Outline branco contínuo (apenas laterais) quando a linha é preta */
       .spine-list.is-dark-line .spine-rail::before {
         width: 5px;
-        border-top: none;
-        border-bottom: none;
         border-left: 1px solid rgba(255, 255, 255, 0.35);
         border-right: 1px solid rgba(255, 255, 255, 0.35);
       }
@@ -531,10 +596,11 @@ import Footer from '@/components/Footer.astro';
         position: relative;
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 14px;
+        border-radius: 16px;
         overflow: hidden;
         min-height: 520px;
         max-height: 700px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.26);
       }
       #route-map { width: 100%; height: 100%; min-height: 520px; }
 
@@ -558,7 +624,9 @@ import Footer from '@/components/Footer.astro';
       @media (max-width: 760px) {
         .linhas-main { padding: 20px 12px 44px; }
         .linhas-title-svg { height: 24px; }
-        #line-search { width: 100%; }
+        .search-box { max-width: none; width: 100%; }
+        .view-toggle { width: 100%; justify-content: center; }
+        .view-btn { flex: 1; text-align: center; }
       }
     </style>
   </head>
@@ -577,7 +645,21 @@ import Footer from '@/components/Footer.astro';
 
       <section class="lines-picker-card">
         <div class="picker-top">
-          <input type="search" id="line-search" placeholder="Filtrar linha (ex.: 2, 12, Prado)..." autocomplete="off" />
+          <div class="search-box">
+            <input type="search" id="line-search" placeholder="Filtrar linha (ex.: 2, 12, Prado)..." autocomplete="off" />
+            <button
+              type="button"
+              class="search-clear-btn"
+              id="line-search-clear"
+              aria-label="Limpar pesquisa de linha"
+              hidden
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
 
           <div class="view-toggle" role="group" aria-label="Modo de visualização das linhas">
             <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
@@ -696,7 +778,7 @@ import Footer from '@/components/Footer.astro';
       }
 
       let allLines = [];
-      let viewMode = 'zones'; // 'zones' ou 'order'
+      let viewMode = 'zones';
       const routeCache = new Map();
       let currentRoute = null;
       let currentDirId = 0;
@@ -722,20 +804,19 @@ import Footer from '@/components/Footer.astro';
           container: 'route-map',
           center: [-8.426, 41.551],
           zoom: 12,
-          minZoom: 10,   // evita afastar demasiado de Braga
-          maxZoom: 17.5, // bloqueia antes do ecrã cinzento da Esri
+          minZoom: 10,
+          maxZoom: 17.5,
           attributionControl: false,
           style: {
             version: 8,
             sources: {
-              // Apenas satélite limpo (sem etiquetas nem API key)
               'esri-satellite': {
                 type: 'raster',
                 tiles: [
                   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
                 ],
                 tileSize: 256,
-                maxzoom: 17, // força overzoom se passar do limite
+                maxzoom: 17,
                 attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
               }
             },
@@ -797,17 +878,25 @@ import Footer from '@/components/Footer.astro';
       // Alternar Ver por zonas / Ver por ordem
       const btnViewZones = document.getElementById('btn-view-zones');
       const btnViewOrder = document.getElementById('btn-view-order');
+      const lineSearchInput = document.getElementById('line-search');
+      const lineSearchClear = document.getElementById('line-search-clear');
+
+      function syncSearchClear() {
+        if (!lineSearchInput || !lineSearchClear) return;
+        lineSearchClear.hidden = !lineSearchInput.value.trim();
+      }
+
       btnViewZones.addEventListener('click', () => {
         viewMode = 'zones';
         btnViewZones.classList.add('active');
         btnViewOrder.classList.remove('active');
-        renderLinesGrid(document.getElementById('line-search').value);
+        renderLinesGrid(lineSearchInput.value);
       });
       btnViewOrder.addEventListener('click', () => {
         viewMode = 'order';
         btnViewOrder.classList.add('active');
         btnViewZones.classList.remove('active');
-        renderLinesGrid(document.getElementById('line-search').value);
+        renderLinesGrid(lineSearchInput.value);
       });
 
       function buildChipHTML(l) {
@@ -898,12 +987,20 @@ import Footer from '@/components/Footer.astro';
         });
       }
 
-      document.getElementById('line-search').addEventListener('input', (e) => {
+      lineSearchInput.addEventListener('input', (e) => {
         const val = e.target.value;
+        syncSearchClear();
         if (val.trim()) {
           document.getElementById('lines-dropdown').setAttribute('open', '');
         }
         renderLinesGrid(val);
+      });
+
+      lineSearchClear.addEventListener('click', () => {
+        lineSearchInput.value = '';
+        syncSearchClear();
+        renderLinesGrid('');
+        lineSearchInput.focus();
       });
 
       async function loadLinesIndex() {
@@ -943,7 +1040,7 @@ import Footer from '@/components/Footer.astro';
         currentRoute = data;
         currentDirId = 0;
         currentVariantIdx = 0;
-        renderLinesGrid(document.getElementById('line-search').value);
+        renderLinesGrid(lineSearchInput.value);
         renderDirection();
       }
 
@@ -988,7 +1085,6 @@ import Footer from '@/components/Footer.astro';
         document.getElementById('spine-headsign').textContent = `Destino: ${activeDir.headsign}`;
         document.getElementById('spine-count').textContent = `${stops.length} paragens`;
 
-        // Espinha vertical (aplica outline branco contínuo se a cor for escura #1b242c)
         const list = document.getElementById('spine-list');
         list.classList.toggle('is-dark-line', meta.color === '#1b242c');
         list.innerHTML = stops.map((st, idx) => {
@@ -1014,7 +1110,6 @@ import Footer from '@/components/Footer.astro';
           });
         });
 
-        // Atualizar mapa
         if (mapReady) {
           const lineGeo = activeDir.shape?.length
             ? {
@@ -1063,6 +1158,7 @@ import Footer from '@/components/Footer.astro';
         currentVariantIdx = Number(e.target.value) || 0; renderDirection();
       });
 
+      syncSearchClear();
       loadLinesIndex();
     </script>
   </body>
