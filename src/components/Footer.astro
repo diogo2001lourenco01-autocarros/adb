@@ -22,7 +22,6 @@ const navLinks = [
       <p class="footer-desc">
         O Portal AdB é um projeto independente, dedicado à documentação e arquivo dos transportes urbanos em Braga, sem ligação oficial à operadora.
       </p>
-      <span class="footer-tag">Projeto independente</span>
     </div>
 
     <!-- Navegação -->
@@ -48,10 +47,10 @@ const navLinks = [
       </p>
       <div class="footer-socials">
         <a
-          href="https://www.facebook.com/AutocarrosDeBraga"
+          href="https://www.facebook.com/autocarrosdebraga/"
           target="_blank"
           rel="noopener noreferrer"
-          class="social-pill"
+          class="social-pill social-pill--facebook"
           aria-label="Facebook Autocarros de Braga"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -61,10 +60,10 @@ const navLinks = [
         </a>
 
         <a
-          href="https://www.instagram.com/autocarrosdebragaadb/"
+          href="https://www.instagram.com/autocarrosdebraga/"
           target="_blank"
           rel="noopener noreferrer"
-          class="social-pill"
+          class="social-pill social-pill--instagram"
           aria-label="Instagram Autocarros de Braga"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -80,7 +79,6 @@ const navLinks = [
   <div class="footer-bottom">
     <div class="footer-bottom-inner">
       <span>&copy; {currentYear} Autocarros de Braga. Todos os direitos reservados.</span>
-      <span class="footer-bottom-meta">Braga, Portugal</span>
     </div>
   </div>
 </footer>
@@ -166,22 +164,6 @@ const navLinks = [
     max-width: 360px;
   }
 
-  .footer-tag {
-    display: inline-flex;
-    align-items: center;
-    font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-    font-size: 9.5px;
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #7dd3fc;
-    background: rgba(2, 124, 183, 0.14);
-    border: 1px solid rgba(77, 184, 240, 0.3);
-    border-radius: 999px;
-    padding: 5px 10px;
-    user-select: none;
-  }
-
   /* Colunas */
   .footer-col h4 {
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
@@ -259,14 +241,23 @@ const navLinks = [
     text-decoration: none;
     font-family: 'DINMedium', Helvetica, Arial, sans-serif;
     font-size: 13.5px;
-    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
   }
 
   .social-pill:hover {
-    background: rgba(2, 124, 183, 0.22);
-    border-color: rgba(77, 184, 240, 0.5);
     color: #fff;
     transform: translateY(-1px);
+  }
+
+  .social-pill--facebook:hover {
+    background: rgba(2, 124, 183, 0.24);
+    border-color: rgba(77, 184, 240, 0.55);
+  }
+
+  .social-pill--instagram:hover {
+    background: rgba(225, 48, 108, 0.22);
+    border-color: rgba(244, 114, 182, 0.6);
+    box-shadow: 0 4px 14px rgba(225, 48, 108, 0.2);
   }
 
   .social-pill svg {
@@ -289,21 +280,13 @@ const navLinks = [
     margin: 0 auto;
     padding: 16px 24px 20px;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
     font-family: 'DINMedium', Helvetica, Arial, sans-serif;
     font-size: 12px;
     color: rgba(255, 255, 255, 0.45);
-  }
-
-  .footer-bottom-meta {
-    font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-    font-size: 10.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.38);
   }
 
   @media (max-width: 960px) {
@@ -323,7 +306,7 @@ const navLinks = [
       padding: 36px 16px 28px;
     }
     .footer-bottom-inner {
-      flex-direction: column;
+      justify-content: center;
       text-align: center;
       padding: 16px 16px 22px;
     }

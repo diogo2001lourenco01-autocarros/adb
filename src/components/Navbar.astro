@@ -54,9 +54,9 @@ const navItems = [
         <svg class="cta-border-svg" aria-hidden="true">
           <defs>
             <linearGradient id="cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#7dd3fc" />
-              <stop offset="50%" stop-color="#ffffff" />
-              <stop offset="100%" stop-color="#38bdf8" />
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.15" />
+              <stop offset="50%" stop-color="#bae6fd" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.15" />
             </linearGradient>
           </defs>
           <rect
@@ -126,9 +126,9 @@ const navItems = [
       <svg class="cta-border-svg" aria-hidden="true">
         <defs>
           <linearGradient id="mobile-cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#7dd3fc" />
-            <stop offset="50%" stop-color="#ffffff" />
-            <stop offset="100%" stop-color="#38bdf8" />
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.15" />
+            <stop offset="50%" stop-color="#bae6fd" stop-opacity="0.85" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.15" />
           </linearGradient>
         </defs>
         <rect
@@ -288,7 +288,7 @@ const navItems = [
     flex-shrink: 0;
   }
 
-  /* Stroke de luz SVG apenas por fora (velocidade 100% uniforme) */
+  /* Stroke de luz SVG muito subtil apenas por fora */
   .cta-border-svg {
     position: absolute;
     inset: -1px;
@@ -301,11 +301,11 @@ const navItems = [
     width: calc(100% - 2px);
     height: calc(100% - 2px);
     fill: none;
-    stroke-width: 1.8;
+    stroke-width: 1.1;
     stroke-linecap: round;
-    stroke-dasharray: 22 78;
-    animation: cta-stroke-travel 3.6s linear infinite;
-    filter: drop-shadow(0 0 3px rgba(186, 230, 253, 0.75));
+    stroke-dasharray: 16 84;
+    opacity: 0.65;
+    animation: cta-stroke-travel 5.5s linear infinite;
   }
 
   /* Botão CTA "Lista do Dia" */
@@ -318,7 +318,7 @@ const navItems = [
     padding: 0 18px;
     border-radius: 999px;
     background: rgba(2, 124, 183, 0.22);
-    border: 1px solid rgba(125, 211, 252, 0.28);
+    border: 1px solid rgba(125, 211, 252, 0.24);
     box-shadow:
       0 6px 18px rgba(2, 124, 183, 0.22),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -338,7 +338,8 @@ const navItems = [
       inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   .header-cta:hover .cta-border-rect {
-    animation-duration: 2.2s;
+    opacity: 0.9;
+    animation-duration: 3.8s;
   }
   .header-cta.is-active {
     background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
@@ -451,7 +452,7 @@ const navItems = [
     padding: 0 20px;
     border-radius: 999px;
     background: rgba(2, 124, 183, 0.22);
-    border: 1px solid rgba(125, 211, 252, 0.28);
+    border: 1px solid rgba(125, 211, 252, 0.24);
     box-shadow: 0 8px 20px rgba(2, 124, 183, 0.25);
     color: #fff;
     text-decoration: none;
