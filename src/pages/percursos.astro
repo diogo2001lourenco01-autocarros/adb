@@ -1091,16 +1091,14 @@ import Footer from '@/components/Footer.astro';
             <span class="lr-badge ${lineMeta.cls}">${p.lineId}</span>
           </div>
           <div class="pu-bus-meta">
-            <div>Sentido: ${dirLabel}</div>
-            ${nextStop ? `
-              <div class="pu-next-stop">
-                <span class="pu-next-stop-label">Próxima paragem:</span>
-                <span class="pu-next-stop-viewport">
-                  <span class="pu-next-stop-track"><strong>${nextStop}</strong></span>
-                </span>
-              </div>
-            ` : ''}
-            ${time ? `<div>Posição às ${time}</div>` : ''}
+            <div class="pu-dir-line">Sentido: ${dirLabel}</div>
+            <div class="pu-next-stop" data-stop-name="${nextStop || ''}" style="${nextStop ? '' : 'display:none;'}">
+              <span class="pu-next-stop-label">Próxima paragem:</span>
+              <span class="pu-next-stop-viewport">
+                <span class="pu-next-stop-track"><strong>${nextStop || ''}</strong></span>
+              </span>
+            </div>
+            <div class="pu-time-line" style="${time ? '' : 'display:none;'}">${time ? `Posição às ${time}` : ''}</div>
           </div>
         `;
       }
@@ -1120,6 +1118,59 @@ import Footer from '@/components/Footer.astro';
           track.classList.remove('is-scrolling');
           track.style.removeProperty('--marquee-shift');
           track.style.removeProperty('--marquee-duration');
+        }
+      }
+
+      // Atualiza o popup do autocarro IN-PLACE para NÃO interromper nem reiniciar o scroll automático
+      function updateTrackedPopup(v) {
+        if (!popup || !popup.isOpen()) return;
+        const lngLat = [Number(v.lon), Number(v.lat)];
+        popup.setLngLat(lngLat);
+
+        const el = popup.getElement();
+        if (!el) return;
+
+        // Atualiza sentido
+        const dirEl = el.querySelector('.pu-dir-line');
+        if (dirEl) {
+          const hasDir = v.direction !== null && v.direction !== 'null' && v.direction !== undefined && v.direction !== 'undefined';
+          const dirLabel = hasDir ? (Number(v.direction) === 0 ? 'Ascendente' : 'Descendente') : '—';
+          dirEl.textContent = `Sentido: ${dirLabel}`;
+        }
+
+        // Atualiza hora
+        const timeEl = el.querySelector('.pu-time-line');
+        if (timeEl) {
+          const time = v.time ? new Date(Number(v.time) * 1000).toLocaleTimeString('pt-PT') : null;
+          if (time) {
+            timeEl.style.display = '';
+            timeEl.textContent = `Posição às ${time}`;
+          } else {
+            timeEl.style.display = 'none';
+          }
+        }
+
+        // Só mexe no texto e na animação da Próxima Paragem se o nome mudar realmente!
+        const nextStopRow = el.querySelector('.pu-next-stop');
+        if (nextStopRow) {
+          const newStop = findNextStopName(v.lat, v.lon, v.direction) || '';
+          const prevStop = nextStopRow.getAttribute('data-stop-name') || '';
+          if (newStop !== prevStop) {
+            nextStopRow.setAttribute('data-stop-name', newStop);
+            const track = nextStopRow.querySelector('.pu-next-stop-track');
+            if (newStop) {
+              nextStopRow.style.display = '';
+              if (track) {
+                track.classList.remove('is-scrolling');
+                track.innerHTML = `<strong>${newStop}</strong>`;
+                // Força reflow mínimo para reiniciar a nova paragem com o novo tamanho
+                void track.offsetWidth;
+                applyNextStopMarquee();
+              }
+            } else {
+              nextStopRow.style.display = 'none';
+            }
+          }
         }
       }
 
@@ -1184,7 +1235,6 @@ import Footer from '@/components/Footer.astro';
           return el ? el.offsetTop + el.offsetHeight / 2 : 0;
         };
 
-        // Tenta interpolar suavemente com a paragem vizinha mais próxima
         const yBest = getStopCenterY(bestIdx);
         let neighborIdx = -1;
         if (bestIdx > 0 && bestIdx < n - 1) {
@@ -1332,14 +1382,11 @@ import Footer from '@/components/Footer.astro';
         // Atualiza os ícones dos autocarros na espinha (suave, sem piscar)
         updateSpineBuses(matching);
 
-        // Manter o balão colado ao autocarro selecionado em tempo real
+        // Mantém o balão colado ao autocarro selecionado SEM reiniciar o marquee
         if (trackedBusId && popup && popup.isOpen()) {
           const tracked = matching.find((v) => String(v.busId) === String(trackedBusId));
           if (tracked) {
-            popup
-              .setLngLat([Number(tracked.lon), Number(tracked.lat)])
-              .setHTML(buildBusPopupHTML(tracked, tracked.lat, tracked.lon));
-            applyNextStopMarquee();
+            updateTrackedPopup(tracked);
           } else {
             trackedBusId = null;
             popup.remove();
