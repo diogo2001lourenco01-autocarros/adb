@@ -7,7 +7,6 @@ import csvRaw from '../../../public/static/images/folhetos/folhetos.csv?raw';
 interface FolhetoItem {
   id: string;
   data: string;
-  timestamp: number;
   tema: string;
   linhas: string[];
   descricao: string;
@@ -66,14 +65,6 @@ function parseCsvLinha(linha: string): string[] {
   return out;
 }
 
-function parseDataTimestamp(dataStr?: string): number {
-  const s = (dataStr || '').trim();
-  const m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-  if (!m) return 0;
-  const [, d, mo, y] = m;
-  return Date.UTC(Number(y), Number(mo) - 1, Number(d));
-}
-
 function formatCounter(atual: number, total: number): string {
   const padLen = Math.max(2, String(total).length);
   return `${String(atual).padStart(padLen, '0')}/${String(total).padStart(padLen, '0')}`;
@@ -121,7 +112,6 @@ function carregarFolhetosCsv(rawCsv: string): FolhetoItem[] {
       return {
         id: `folheto-${idx + 1}`,
         data: data || '-',
-        timestamp: parseDataTimestamp(data),
         tema,
         linhas: linhasList,
         descricao,
@@ -132,8 +122,6 @@ function carregarFolhetosCsv(rawCsv: string): FolhetoItem[] {
     })
     .filter((item): item is FolhetoItem => item !== null);
 
-  // Ordenar da data mais recente para a mais antiga
-  itens.sort((a, b) => b.timestamp - a.timestamp);
   return itens;
 }
 
