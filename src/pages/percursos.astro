@@ -694,6 +694,7 @@ import Footer from '@/components/Footer.astro';
         padding: 12px 14px !important;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif !important;
         box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+        max-width: 240px;
       }
       .maplibregl-popup-tip { border-top-color: #132333 !important; }
       .pu-top {
@@ -725,7 +726,28 @@ import Footer from '@/components/Footer.astro';
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
         color: var(--text-muted);
-        line-height: 1.4;
+        line-height: 1.45;
+        max-width: 210px;
+      }
+      .pu-next-stop {
+        max-width: 210px;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(77, 184, 240, 0.4) transparent;
+        padding-bottom: 2px;
+      }
+      .pu-next-stop::-webkit-scrollbar {
+        height: 3px;
+      }
+      .pu-next-stop::-webkit-scrollbar-thumb {
+        background: rgba(77, 184, 240, 0.45);
+        border-radius: 3px;
+      }
+      .pu-next-stop strong {
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-weight: 500;
       }
 
       @media (max-width: 960px) {
@@ -913,6 +935,58 @@ import Footer from '@/components/Footer.astro';
           });
       }
 
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      // Deteta a paragem mais próxima tendo em conta todas as variantes/sentidos da linha
+      function findNextStopName(lat, lon, directionId) {
+        if (!currentRoute || !Array.isArray(currentRoute.directions)) return null;
+        if (lat == null || lon == null || Number.isNaN(Number(lat)) || Number.isNaN(Number(lon))) return null;
+
+        const busLat = Number(lat);
+        const busLon = Number(lon);
+
+        const allDirs = currentRoute.directions;
+        const hasDir = directionId !== null && directionId !== undefined && directionId !== 'null' && directionId !== 'undefined';
+        const candidateDirs = hasDir
+          ? allDirs.filter((d) => Number(d.direction_id) === Number(directionId))
+          : [];
+        const pool = candidateDirs.length > 0 ? candidateDirs : allDirs;
+
+        let bestStop = null;
+        let bestDist = Infinity;
+
+        const scanDirs = (dirs) => {
+          dirs.forEach((d) => {
+            const stops = d.stops || [];
+            stops.forEach((st) => {
+              const dist = haversineMeters(busLat, busLon, Number(st.lat), Number(st.lon));
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestStop = st;
+              }
+            });
+          });
+        };
+
+        scanDirs(pool);
+        // Se a paragem mais próxima do sentido indicado estiver muito longe (> 250m), procura em todas as variantes
+        if (bestDist > 250 && pool !== allDirs) {
+          scanDirs(allDirs);
+        }
+
+        return bestStop ? formatStopName(bestStop.name) : null;
+      }
+
       function buildStopPopupHTML(name, id) {
         const code = formatStopCode(id);
         return `
@@ -937,12 +1011,13 @@ import Footer from '@/components/Footer.astro';
         return type ? `fuel-${type}` : '';
       }
 
-      function buildBusPopupHTML(p) {
+      function buildBusPopupHTML(p, lat, lon) {
         const fuelClass = getFuelClass(p.busId);
         const lineMeta = getMeta(p.lineId);
         const time = p.time ? new Date(Number(p.time) * 1000).toLocaleTimeString('pt-PT') : null;
         const hasDir = p.direction !== null && p.direction !== 'null' && p.direction !== undefined && p.direction !== 'undefined';
         const dirLabel = hasDir ? (Number(p.direction) === 0 ? 'Ascendente' : 'Descendente') : '—';
+        const nextStop = findNextStopName(lat ?? p.lat, lon ?? p.lon, p.direction);
 
         return `
           <div class="pu-bus-row">
@@ -951,6 +1026,7 @@ import Footer from '@/components/Footer.astro';
           </div>
           <div class="pu-bus-meta">
             <div>Sentido: ${dirLabel}</div>
+            ${nextStop ? `<div class="pu-next-stop" title="Próxima paragem: ${nextStop}">Próxima paragem: <strong>${nextStop}</strong></div>` : ''}
             ${time ? `<div>Posição às ${time}</div>` : ''}
           </div>
         `;
@@ -1033,7 +1109,7 @@ import Footer from '@/components/Footer.astro';
           if (tracked) {
             popup
               .setLngLat([Number(tracked.lon), Number(tracked.lat)])
-              .setHTML(buildBusPopupHTML(tracked));
+              .setHTML(buildBusPopupHTML(tracked, tracked.lat, tracked.lon));
           } else {
             trackedBusId = null;
             popup.remove();
@@ -1148,7 +1224,7 @@ import Footer from '@/components/Footer.astro';
           closeButton: false,
           closeOnClick: true,
           offset: 14,
-          maxWidth: '260px',
+          maxWidth: '240px',
         });
 
         popup.on('close', () => {
@@ -1233,7 +1309,7 @@ import Footer from '@/components/Footer.astro';
                 const p = feature.properties;
                 const coords = feature.geometry.coordinates;
                 trackedBusId = String(p.busId);
-                popup.setLngLat(coords).setHTML(buildBusPopupHTML(p)).addTo(map);
+                popup.setLngLat(coords).setHTML(buildBusPopupHTML(p, coords[1], coords[0])).addTo(map);
               });
               map.on('mouseenter', 'live-buses-icon', () => { map.getCanvas().style.cursor = 'pointer'; });
               map.on('mouseleave', 'live-buses-icon', () => { map.getCanvas().style.cursor = ''; });
