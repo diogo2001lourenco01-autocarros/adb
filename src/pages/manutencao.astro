@@ -75,37 +75,12 @@ import Footer from '@/components/Footer.astro';
         z-index: 0;
       }
 
-      .maint-main {
-        position: relative;
-        z-index: 1;
-        max-width: 1280px;
-        width: 100%;
-        margin: 0 auto;
-        padding: 32px 24px 56px;
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .maint-card {
-        width: 100%;
-        max-width: 760px;
-        background: var(--bg-surface);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        overflow: hidden;
-        text-align: center;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
-      }
-
-      /* Banner no topo do cartão */
+      /* Banner full-width fora do cartão */
       .maint-banner {
         position: relative;
+        z-index: 1;
         width: 100%;
-        height: 240px;
+        height: clamp(220px, 34vw, 380px);
         overflow: hidden;
         background: #08121b;
       }
@@ -122,17 +97,37 @@ import Footer from '@/components/Footer.astro';
         inset: 0;
         background: linear-gradient(
           180deg,
-          rgba(11, 23, 34, 0.12) 0%,
-          rgba(11, 23, 34, 0.25) 55%,
-          rgba(17, 34, 50, 0.96) 100%
+          rgba(11, 23, 34, 0.14) 0%,
+          rgba(11, 23, 34, 0.28) 55%,
+          var(--bg-deep) 100%
         );
         pointer-events: none;
       }
 
-      .maint-content {
-        padding: 8px 32px 38px;
+      .maint-main {
         position: relative;
-        z-index: 1;
+        z-index: 2;
+        max-width: 1280px;
+        width: 100%;
+        margin: -56px auto 0;
+        padding: 0 24px 56px;
+        flex: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+      }
+
+      .maint-card {
+        width: 100%;
+        max-width: 760px;
+        background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 36px 32px;
+        text-align: center;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
       }
 
       .maint-badge {
@@ -200,14 +195,15 @@ import Footer from '@/components/Footer.astro';
 
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
       @media (max-width: 760px) {
-        .maint-main {
-          padding: 20px 12px 44px;
-        }
         .maint-banner {
-          height: 170px;
+          height: 190px;
         }
-        .maint-content {
-          padding: 6px 18px 28px;
+        .maint-main {
+          margin-top: -36px;
+          padding: 0 12px 44px;
+        }
+        .maint-card {
+          padding: 28px 18px;
         }
         .maint-card h1 {
           font-size: 24px;
@@ -221,34 +217,33 @@ import Footer from '@/components/Footer.astro';
   <body>
     <Navbar />
 
+    <!-- ── BANNER LARGURA TOTAL ──────────────────────────────────── -->
+    <div class="maint-banner">
+      <img src="/static/images/banner.jpg" alt="Autocarros de Braga" />
+    </div>
+
     <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────────── -->
     <main class="maint-main">
       <section class="maint-card">
-        <div class="maint-banner">
-          <img src="/static/images/banner.jpg" alt="Autocarros de Braga" />
-        </div>
+        <span class="maint-badge">Versão Beta Pública</span>
+        <h1>Autocarros de Braga</h1>
+        <p>
+          O novo portal dos Autocarros de Braga já está disponível em versão beta pública. Explora a rede urbana, acompanha os veículos alocados diariamente e consulta o nosso arquivo fotográfico.
+        </p>
 
-        <div class="maint-content">
-          <span class="maint-badge">Versão Beta Pública</span>
-          <h1>Autocarros de Braga</h1>
-          <p>
-            O novo portal dos Autocarros de Braga já está disponível em versão beta pública. Explora a rede urbana, acompanha os veículos alocados diariamente e consulta o nosso arquivo fotográfico.
-          </p>
-
-          <div class="maint-links">
-            <a href="/lista-do-dia" class="maint-link-card">
-              <span class="maint-link-title">Lista do Dia →</span>
-              <span class="maint-link-desc">Veículos observados em cada linha</span>
-            </a>
-            <a href="/percursos" class="maint-link-card">
-              <span class="maint-link-title">Percursos →</span>
-              <span class="maint-link-desc">Paragens, sentidos e traçado no mapa</span>
-            </a>
-            <a href="/arquivo" class="maint-link-card">
-              <span class="maint-link-title">Arquivo →</span>
-              <span class="maint-link-desc">Registos fotográficos da frota</span>
-            </a>
-          </div>
+        <div class="maint-links">
+          <a href="/lista-do-dia" class="maint-link-card">
+            <span class="maint-link-title">Lista do Dia →</span>
+            <span class="maint-link-desc">Veículos observados em cada linha</span>
+          </a>
+          <a href="/percursos" class="maint-link-card">
+            <span class="maint-link-title">Percursos →</span>
+            <span class="maint-link-desc">Paragens, sentidos e traçado no mapa</span>
+          </a>
+          <a href="/arquivo" class="maint-link-card">
+            <span class="maint-link-title">Arquivo →</span>
+            <span class="maint-link-desc">Registos fotográficos da frota</span>
+          </a>
         </div>
       </section>
     </main>
