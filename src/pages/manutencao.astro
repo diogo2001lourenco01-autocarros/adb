@@ -1,31 +1,75 @@
 ---
+import { getCollection } from 'astro:content';
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
 
-const sugestoesLeitura = [
-  {
-    tag: 'Blog AdB',
-    data: 'Recente',
-    titulo: 'Título do primeiro artigo do Blog AdB',
-    resumo: 'Breve resumo ou introdução do artigo para despertar o interesse do leitor e encaminhar para a leitura completa.',
-    href: '/blog',
-  },
-  {
-    tag: 'Blog AdB',
-    data: 'Recente',
-    titulo: 'Título do segundo artigo do Blog AdB',
-    resumo: 'Breve resumo ou introdução do artigo para despertar o interesse do leitor e encaminhar para a leitura completa.',
-    href: '/blog',
-  },
-  {
-    tag: 'Blog AdB',
-    data: 'Recente',
-    titulo: 'Título do terceiro artigo do Blog AdB',
-    resumo: 'Breve resumo ou introdução do artigo para despertar o interesse do leitor e encaminhar para a leitura completa.',
-    href: '/blog',
-  },
-];
+const rawArticles = await getCollection('radar');
+
+// Ordenar do mais recente para o mais antigo (desempate por ID)
+rawArticles.sort((a, b) => {
+  const dateDiff = b.data.date.getTime() - a.data.date.getTime();
+  if (dateDiff !== 0) return dateDiff;
+  return b.data.id.localeCompare(a.data.id, 'pt', { numeric: true });
+});
+
+function formatDatePt(date: Date): string {
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const y = date.getUTCFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function estimateReadingTime(body: string): string {
+  const text = body
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#*_`>[\]()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return '1 min de leitura';
+  const words = text.split(' ').filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  return `${minutes} min de leitura`;
+}
+
+function getExcerpt(excerpt: string | undefined, body: string): string {
+  if (excerpt && excerpt.trim()) return excerpt.trim();
+  const clean = body
+    .replace(/^#+.*$/gm, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length > 150) return clean.slice(0, 147).trimEnd() + '...';
+  return clean;
+}
+
+function getCategoryClass(cat: string): string {
+  const norm = cat
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  if (norm.includes('rede') || norm.includes('linha')) return 'cat-rede';
+  if (norm.includes('frota') || norm.includes('autocarro') || norm.includes('veiculo')) return 'cat-frota';
+  if (norm.includes('hist')) return 'cat-historia';
+  if (norm.includes('novidad') || norm.includes('atual') || norm.includes('notic')) return 'cat-novidades';
+  if (norm.includes('instit') || norm.includes('adb') || norm.includes('site') || norm.includes('portal')) return 'cat-institucional';
+  return '';
+}
+
+const sugestoesLeitura = rawArticles.slice(0, 3).map((entry) => ({
+  slug: entry.slug,
+  id: entry.data.id,
+  title: entry.data.title,
+  category: entry.data.category,
+  author: entry.data.author,
+  catClass: getCategoryClass(entry.data.category),
+  dateStr: formatDatePt(entry.data.date),
+  cover: entry.data.cover,
+  excerpt: getExcerpt(entry.data.excerpt, entry.body),
+  readingTime: estimateReadingTime(entry.body),
+}));
 ---
 
 <!doctype html>
@@ -134,12 +178,12 @@ const sugestoesLeitura = [
         max-width: 1280px;
         width: 100%;
         margin: -56px auto 0;
-        padding: 0 24px 56px;
+        padding: 0 24px 64px;
         flex: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 28px;
+        gap: 34px;
       }
 
       /* Cartão principal */
@@ -209,17 +253,17 @@ const sugestoesLeitura = [
         color: var(--text-dim);
       }
 
-      /* ── SECÇÃO: SUGESTÕES DE LEITURA (BLOG AdB) ─────────────────── */
+      /* ── SUGESTÕES DE LEITURA (RADAR AdB) ────────────────────────── */
       .reading-section {
         width: 100%;
-        max-width: 980px;
+        max-width: 1200px;
       }
 
       .reading-header {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
         padding: 0 2px;
       }
       .reading-header h2 {
@@ -237,87 +281,159 @@ const sugestoesLeitura = [
         background: linear-gradient(90deg, rgba(77, 184, 240, 0.4) 0%, rgba(255, 255, 255, 0.06) 100%);
       }
 
-      .reading-grid {
+      .articles-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
+        gap: 20px;
       }
 
-      .reading-card {
+      .article-card {
         background: var(--bg-surface);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        padding: 20px;
-        text-decoration: none;
-        color: #fff;
+        border-radius: 14px;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
-        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        transition: transform 0.16s ease, border-color 0.16s ease;
       }
-      .reading-card:hover {
-        background: rgba(23, 45, 66, 0.92);
+      .article-card:hover {
         border-color: var(--adb-blue-border);
         transform: translateY(-2px);
       }
 
-      .reading-meta {
+      .card-cover-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--bg-deep);
+        overflow: hidden;
+      }
+      .card-cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+      .article-card:hover .card-cover-wrap img {
+        transform: scale(1.04);
+      }
+
+      .card-body {
+        padding: 18px 20px;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-      .reading-tag {
-        display: inline-flex;
-        align-items: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--adb-blue-light);
-        background: var(--adb-blue-soft);
-        border: 1px solid var(--adb-blue-border);
-        border-radius: 999px;
-        padding: 4px 10px;
-        line-height: 1;
-      }
-      .reading-date {
-        font-size: 11.5px;
-        color: var(--text-dim);
-      }
-
-      .reading-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 15.5px;
-        line-height: 1.3;
-        color: #fff;
-      }
-
-      .reading-excerpt {
-        font-size: 13px;
-        line-height: 1.55;
-        color: var(--text-muted);
+        flex-direction: column;
+        gap: 10px;
         flex: 1;
       }
 
-      .reading-cta {
-        margin-top: 4px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        letter-spacing: 0.03em;
-        color: var(--adb-blue-light);
+      .article-meta-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .article-brand-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+      }
+      .article-brand-svg {
+        height: 12px;
+        width: auto;
+        display: block;
+        flex-shrink: 0;
+      }
+
+      .cat-badge {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        justify-content: center;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 9.5px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        padding: 4px 8px;
+        border-radius: 5px;
+        background: var(--adb-blue);
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .cat-badge.cat-rede { background: #027cb7; }
+      .cat-badge.cat-frota { background: #1f9d3a; }
+      .cat-badge.cat-historia { background: #7e42b2; }
+      .cat-badge.cat-novidades { background: #d62828; }
+      .cat-badge.cat-institucional { background: #00a3ad; }
+
+      .article-meta-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .article-meta-sep {
+        opacity: 0.5;
+      }
+
+      .card-title {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 18px;
+        line-height: 1.25;
+        color: #fff;
+      }
+
+      .card-excerpt {
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+
+      .card-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 6px;
+      }
+
+      .read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--adb-blue-light);
+      }
+
+      .article-ref {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.3px;
       }
 
       /* ── RESPONSIVO ──────────────────────────────────────────────── */
-      @media (max-width: 900px) {
-        .reading-grid {
-          grid-template-columns: 1fr;
+      @media (max-width: 960px) {
+        .articles-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
 
@@ -328,7 +444,7 @@ const sugestoesLeitura = [
         .maint-main {
           margin-top: -36px;
           padding: 0 12px 44px;
-          gap: 22px;
+          gap: 24px;
         }
         .maint-card {
           padding: 28px 18px;
@@ -337,6 +453,9 @@ const sugestoesLeitura = [
           height: 30px;
         }
         .maint-links {
+          grid-template-columns: 1fr;
+        }
+        .articles-grid {
           grid-template-columns: 1fr;
         }
       }
@@ -376,26 +495,44 @@ const sugestoesLeitura = [
         </div>
       </section>
 
-      <!-- ── SUGESTÕES DE LEITURA ──────────────────────────────── -->
-      <section class="reading-section" aria-label="Sugestões de leitura">
-        <div class="reading-header">
-          <h2>Sugestões de leitura</h2>
-        </div>
+      {sugestoesLeitura.length > 0 && (
+        <section class="reading-section" aria-label="Sugestões de leitura">
+          <div class="reading-header">
+            <h2>Sugestões de leitura</h2>
+          </div>
 
-        <div class="reading-grid">
-          {sugestoesLeitura.map((post) => (
-            <a href={post.href} class="reading-card">
-              <div class="reading-meta">
-                <span class="reading-tag">{post.tag}</span>
-                <span class="reading-date">{post.data}</span>
-              </div>
-              <h3 class="reading-title">{post.titulo}</h3>
-              <p class="reading-excerpt">{post.resumo}</p>
-              <span class="reading-cta">Ler artigo →</span>
-            </a>
-          ))}
-        </div>
-      </section>
+          <div class="articles-grid">
+            {sugestoesLeitura.map((a) => (
+              <a href={`/radar-adb/${a.slug}`} class="article-card">
+                <div class="card-cover-wrap">
+                  <img src={a.cover} alt={a.title} loading="lazy" />
+                </div>
+                <div class="card-body">
+                  <div class="article-meta-stack">
+                    <div class="article-brand-row">
+                      <img src="/static/images/radaradb.svg" alt="Radar AdB" class="article-brand-svg" />
+                      <span class={`cat-badge ${a.catClass}`}>{a.category}</span>
+                    </div>
+                    <div class="article-meta-line">
+                      <span>Por {a.author}</span>
+                      <span class="article-meta-sep">·</span>
+                      <span>{a.dateStr}</span>
+                      <span class="article-meta-sep">·</span>
+                      <span>{a.readingTime}</span>
+                    </div>
+                  </div>
+                  <h3 class="card-title">{a.title}</h3>
+                  {a.excerpt && <p class="card-excerpt">{a.excerpt}</p>}
+                  <div class="card-footer-row">
+                    <span class="read-more">Ler artigo →</span>
+                    <span class="article-ref">{a.id}</span>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
 
     <Footer />
