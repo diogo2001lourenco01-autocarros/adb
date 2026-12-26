@@ -357,6 +357,31 @@ import Footer from '@/components/Footer.astro';
       .term-circulares { background-color: var(--term-circulares); }
       .term-especiais { background-color: #ffffff; color: #000000; border: none; }
 
+      /* Badge azul 100% arredondado (reutilizado no balão e na espinha) */
+      .stop-code-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
+        font-size: 11px;
+        line-height: 1;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Versão ainda mais compacta para a lista da espinha */
+      .spine-stop .stop-code-badge {
+        font-size: 10.5px;
+        padding: 3px 7px;
+      }
+
       /* Aviso temporário (Toast) */
       .line-toast {
         position: fixed;
@@ -585,11 +610,6 @@ import Footer from '@/components/Footer.astro';
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         color: #fff;
       }
-      .spine-id {
-        font-size: 11px;
-        color: var(--text-dim);
-        font-variant-numeric: tabular-nums;
-      }
 
       /* ── MAPA AO LADO ────────────────────────────────────────────── */
       .map-card {
@@ -625,20 +645,6 @@ import Footer from '@/components/Footer.astro';
         width: auto;
         display: block;
         flex-shrink: 0;
-      }
-      .pu-code-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--adb-blue);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-weight: 900;
-        font-size: 12.5px;
-        line-height: 1;
-        padding: 5px 10px;
-        border-radius: 999px;
-        font-variant-numeric: tabular-nums;
       }
       .pu-name {
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
@@ -801,7 +807,7 @@ import Footer from '@/components/Footer.astro';
         return `
           <div class="pu-top">
             <img src="/static/images/par.svg" alt="Paragem" class="pu-icon" />
-            <span class="pu-code-badge">${code}</span>
+            <span class="stop-code-badge">${code}</span>
           </div>
           <div class="pu-name">${name}</div>
         `;
@@ -1141,7 +1147,7 @@ import Footer from '@/components/Footer.astro';
           return `<li class="spine-stop${isEnd ? ' is-endpoint' : ''}" data-lat="${st.lat}" data-lon="${st.lon}" data-name="${st.name}" data-id="${st.id}">
             <div class="spine-rail"><span class="spine-dot"></span></div>
             <span class="spine-name">${st.name}</span>
-            <span class="spine-id">#${st.id}</span>
+            <span class="stop-code-badge">${formatStopCode(st.id)}</span>
           </li>`;
         }).join('');
 
