@@ -154,16 +154,18 @@ const busHistoryCols = [
       }
 
       :root {
-        --bg-deep: #0d1924;
-        --bg-surface: #132333;
-        --bg-surface-hover: #182c40;
+        --bg-deep: #0b1722;
+        --bg-surface: rgba(17, 34, 50, 0.86);
+        --bg-surface-solid: #112232;
+        --bg-surface-hover: #172d42;
+        --bg-input: rgba(8, 18, 27, 0.72);
         --adb-blue: #027cb7;
         --adb-blue-soft: rgba(2, 124, 183, 0.16);
-        --adb-blue-border: rgba(2, 124, 183, 0.42);
-        --adb-blue-light: #5ec0f5;
+        --adb-blue-border: rgba(77, 184, 240, 0.42);
+        --adb-blue-light: #4db8f0;
         --text-main: #ffffff;
         --text-muted: rgba(255, 255, 255, 0.68);
-        --text-dim: rgba(255, 255, 255, 0.42);
+        --text-dim: rgba(255, 255, 255, 0.45);
         --border-subtle: rgba(255, 255, 255, 0.09);
 
         --term-central: #d62828;
@@ -207,7 +209,7 @@ const busHistoryCols = [
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
-        opacity: 0.08;
+        opacity: 0.07;
         pointer-events: none;
         z-index: 0;
       }
@@ -215,13 +217,14 @@ const busHistoryCols = [
       .lista-main {
         position: relative;
         z-index: 1;
-        max-width: 1200px;
+        max-width: 1280px;
         width: 100%;
         margin: 0 auto;
-        padding: 32px 24px 56px;
+        padding: 30px 24px 56px;
         flex: 1;
       }
 
+      /* Cabeçalho da página */
       .lista-head {
         display: flex;
         align-items: flex-end;
@@ -237,56 +240,77 @@ const busHistoryCols = [
         margin-bottom: 6px;
       }
       .lista-title-svg {
-        height: 30px;
+        height: 28px;
         width: auto;
         display: block;
         max-width: 100%;
       }
-      .lista-head p { font-size: 14.5px; color: var(--text-muted); }
+      .lista-head p {
+        font-size: 14.5px;
+        color: var(--text-muted);
+      }
 
       .head-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
       .day-type-badge {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        background: rgba(255, 255, 255, 0.06);
-        color: rgba(255, 255, 255, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: var(--adb-blue-soft);
+        color: var(--adb-blue-light);
+        border: 1px solid var(--adb-blue-border);
         border-radius: 999px;
-        padding: 5px 12px;
+        padding: 6px 14px;
+        line-height: 1;
       }
 
-      .vehicle-history-box { margin-bottom: 22px; }
-      .vh-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      /* Pesquisa de histórico (30 dias) */
+      .vehicle-history-box { margin-bottom: 18px; }
+      .vh-form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px;
+        border-radius: 14px;
+        background: rgba(17, 34, 50, 0.55);
+        border: 1px solid var(--border-subtle);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
       .vh-input-wrap { position: relative; flex: 1; min-width: 220px; }
       #vh-search-input {
         width: 100%;
         height: 40px;
-        background: var(--bg-surface);
+        background: var(--bg-input);
         border: 1px solid var(--border-subtle);
-        border-radius: 10px;
-        padding: 0 14px;
+        border-radius: 999px;
+        padding: 0 18px;
         color: #fff;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 14px;
         outline: none;
+        transition: border-color 0.16s ease, background-color 0.16s ease;
       }
       #vh-search-input:focus {
         border-color: var(--adb-blue-border);
-        background: var(--bg-surface-hover);
+        background: rgba(8, 18, 27, 0.92);
       }
       .vh-submit-btn {
         height: 40px;
-        background: var(--adb-blue);
+        background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
         color: #fff;
-        border: none;
-        border-radius: 10px;
-        padding: 0 18px;
+        border: 1px solid rgba(125, 211, 252, 0.35);
+        border-radius: 999px;
+        padding: 0 20px;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 13px;
         cursor: pointer;
         white-space: nowrap;
+        transition: filter 0.15s ease, transform 0.14s ease;
       }
+      .vh-submit-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
       .vh-clear-btn {
         height: 40px;
         display: inline-flex;
@@ -295,14 +319,17 @@ const busHistoryCols = [
         background: rgba(255, 255, 255, 0.05);
         color: var(--text-muted);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 10px;
-        padding: 0 14px;
+        border-radius: 999px;
+        padding: 0 16px;
         font-size: 13px;
         text-decoration: none;
+        transition: background-color 0.15s ease, color 0.15s ease;
       }
+      .vh-clear-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
       .vh-results-panel {
-        margin-top: 14px;
-        background: var(--bg-surface);
+        margin-top: 12px;
+        background: var(--bg-surface-solid);
         border: 1px solid var(--adb-blue-border);
         border-radius: 14px;
         overflow: hidden;
@@ -313,16 +340,16 @@ const busHistoryCols = [
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        padding: 14px 18px;
-        background: rgba(9, 18, 26, 0.55);
+        padding: 13px 18px;
+        background: rgba(8, 18, 27, 0.55);
         border-bottom: 1px solid var(--border-subtle);
       }
       .vh-vehicle-title { display: flex; align-items: center; gap: 10px; }
       .vh-label {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.9px;
+        letter-spacing: 0.09em;
         color: var(--adb-blue-light);
       }
       .vh-summary { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -336,17 +363,8 @@ const busHistoryCols = [
         background: rgba(255, 255, 255, 0.18);
         border-radius: 4px;
       }
-
-      .vh-list-columns {
-        display: grid;
-        grid-template-columns: 1fr;
-      }
-
-      .vh-col {
-        display: flex;
-        flex-direction: column;
-      }
-
+      .vh-list-columns { display: grid; grid-template-columns: 1fr; }
+      .vh-col { display: flex; flex-direction: column; }
       .vh-row {
         display: grid;
         grid-template-columns: 104px 1fr;
@@ -356,13 +374,13 @@ const busHistoryCols = [
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
       .vh-col .vh-row:last-child { border-bottom: none; }
-
       .vh-date-link {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 13px;
         color: #fff;
         text-decoration: none;
       }
+      .vh-date-link:hover { color: var(--adb-blue-light); }
       .vh-services { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
       .vh-empty-day { font-size: 13px; color: var(--text-dim); }
 
@@ -375,290 +393,302 @@ const busHistoryCols = [
           border-right: 1px solid rgba(255, 255, 255, 0.06);
           overflow: hidden;
         }
-        .vh-col:last-child {
-          border-right: none;
-        }
-        .vh-row {
-          min-height: 44px;
-          align-content: center;
-        }
+        .vh-col:last-child { border-right: none; }
+        .vh-row { min-height: 44px; align-content: center; }
         .vh-services {
           flex-wrap: nowrap;
           overflow-x: auto;
           scrollbar-width: none;
         }
-        .vh-services::-webkit-scrollbar {
-          display: none;
-        }
+        .vh-services::-webkit-scrollbar { display: none; }
       }
 
+      /* Cartão principal da lista */
       .lista-card {
         background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--border-subtle);
         border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
       }
 
+      /* Barra de ferramentas compacta (1 linha no desktop) */
       .lista-toolbar {
-        padding: 16px 22px;
-        background: rgba(9, 18, 26, 0.55);
+        padding: 16px 20px 14px;
+        background: rgba(8, 18, 27, 0.52);
         border-bottom: 1px solid var(--border-subtle);
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 10px;
+        gap: 12px;
       }
-      .toolbar-controls {
+      .toolbar-top {
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
+        gap: 12px;
         flex-wrap: wrap;
+      }
+      .toolbar-left {
+        display: flex;
+        align-items: center;
         gap: 10px;
-        width: 100%;
+        flex: 1;
+        flex-wrap: wrap;
+        min-width: 260px;
       }
       .date-nav {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 8px;
-        width: 100%;
-        max-width: 300px;
-        justify-content: center;
+        gap: 6px;
       }
       .date-btn {
-        width: 36px;
-        height: 36px;
+        width: 38px;
+        height: 38px;
         flex-shrink: 0;
-        border-radius: 8px;
+        border-radius: 999px;
         background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         color: #fff;
+        font-size: 18px;
+        line-height: 1;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .date-btn:hover:not(:disabled) {
+        background: var(--adb-blue-soft);
+        border-color: var(--adb-blue-border);
       }
       .date-btn:disabled { opacity: 0.3; cursor: default; }
+
       #date-picker {
-        flex: 1;
-        background: rgba(255, 255, 255, 0.06);
+        height: 38px;
+        width: 158px;
+        background: var(--bg-input);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        padding: 0 10px;
+        border-radius: 999px;
+        padding: 0 12px;
         color: #fff;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-weight: 900;
         font-size: 13.5px;
         text-align: center;
-        height: 36px;
+        outline: none;
       }
+      #date-picker:focus { border-color: var(--adb-blue-border); }
+
       .search-box {
         position: relative;
-        width: 100%;
-        max-width: 300px;
+        flex: 1;
+        min-width: 190px;
+        max-width: 320px;
         display: flex;
         align-items: center;
       }
       #lista-search {
         width: 100%;
-        height: 36px;
-        background: rgba(255, 255, 255, 0.05);
+        height: 38px;
+        background: var(--bg-input);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        padding: 0 12px;
+        border-radius: 999px;
+        padding: 0 16px;
         color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
         font-size: 13.5px;
         outline: none;
+        transition: border-color 0.15s ease;
       }
+      #lista-search:focus { border-color: var(--adb-blue-border); }
+
+      /* Cápsulas de vista e filtro de combustível */
+      .toolbar-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .view-toggle {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        background: rgba(7, 16, 24, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        padding: 4px;
+        gap: 3px;
+      }
+      .view-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: rgba(255, 255, 255, 0.72);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        padding: 6px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .view-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+      .view-btn.active {
+        background: linear-gradient(180deg, rgba(6, 144, 209, 0.34) 0%, rgba(2, 124, 183, 0.24) 100%);
+        border-color: rgba(77, 184, 240, 0.5);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+      }
+
       .data-range-notice {
         font-size: 12px;
         color: var(--text-muted);
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        padding: 5px 12px;
-        border-radius: 999px;
+        white-space: nowrap;
       }
-      .data-range-notice strong { color: var(--adb-blue-light); }
+      .data-range-notice strong { color: var(--adb-blue-light); font-variant-numeric: tabular-nums; }
 
-      .options-dropdown, .stats-dropdown {
-        border-bottom: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.25);
-      }
-      .options-toggle, .stats-toggle {
-        list-style: none;
-        cursor: pointer;
-        padding: 11px 22px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: var(--adb-blue-light);
-        user-select: none;
-      }
-      .options-toggle::-webkit-details-marker,
-      .stats-toggle::-webkit-details-marker { display: none; }
-      .options-chevron, .stats-chevron { transition: transform 0.2s ease; }
-      .options-dropdown[open] .options-chevron,
-      .stats-dropdown[open] .stats-chevron { transform: rotate(180deg); }
-
-      .options-panel {
-        padding: 6px 22px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        align-items: center;
-      }
-      .options-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; width: 100%; }
-      .view-toggle {
-        display: inline-flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 3px;
-        gap: 3px;
-      }
-      .view-btn {
-        background: transparent;
-        border: none;
-        color: var(--text-muted);
-        font-size: 12.5px;
-        padding: 6px 12px;
-        border-radius: 6px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .view-btn.active {
-        background: var(--adb-blue);
-        color: #fff;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-      }
-
-      .fuel-legend {
-        padding: 10px 22px;
-        background: rgba(9, 18, 26, 0.32);
-        border-bottom: 1px solid var(--border-subtle);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .fuel-legend-title {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: var(--text-dim);
-      }
-      .fuel-legend-items { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 18px; }
-      .fuel-legend-item { display: inline-flex; align-items: center; gap: 6px; }
-      .fuel-swatch { width: 14px; height: 10px; border-radius: 3px; border: 2px solid transparent; display: inline-block; }
+      .fuel-swatch { width: 12px; height: 9px; border-radius: 3px; border: 2px solid transparent; display: inline-block; }
       .fuel-swatch.diesel { border-color: var(--fuel-diesel); }
       .fuel-swatch.electric { border-color: var(--fuel-electric); }
       .fuel-swatch.gnv { border-color: var(--fuel-gnv); }
 
+      /* Estatísticas do dia */
+      .stats-dropdown {
+        border-bottom: 1px solid var(--border-subtle);
+        background: rgba(8, 18, 27, 0.22);
+      }
+      .stats-toggle {
+        list-style: none;
+        cursor: pointer;
+        padding: 11px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--adb-blue-light);
+        user-select: none;
+      }
+      .stats-toggle::-webkit-details-marker { display: none; }
+      .stats-chevron { width: 14px; height: 14px; transition: transform 0.2s ease; }
+      .stats-dropdown[open] .stats-chevron { transform: rotate(180deg); }
+
       .stats-section {
-        padding: 4px 22px 16px;
+        padding: 2px 20px 18px;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(220px, 1fr) 2fr;
         gap: 12px;
+        align-items: stretch;
       }
       .stat-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 10px;
-        padding: 12px 14px;
+        background: rgba(8, 18, 27, 0.48);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 14px 16px;
         display: flex;
         flex-direction: column;
+        justify-content: center;
         gap: 6px;
       }
-      .stat-card.wide { grid-column: span 2; }
       .stat-divider { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 6px 0 4px; }
       .stat-label {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 10.5px;
         text-transform: uppercase;
-        letter-spacing: 0.8px;
+        letter-spacing: 0.08em;
         color: var(--adb-blue-light);
       }
       .stat-main-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .stat-value { font-family: 'DINBlack', Helvetica, Arial, sans-serif; font-size: 18px; color: #fff; }
+      .stat-value { font-family: 'DINBlack', Helvetica, Arial, sans-serif; font-size: 20px; color: #fff; }
       .stat-sub { font-size: 12.5px; color: var(--text-muted); }
-      .fuel-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
-      .fuel-bar-row { display: flex; flex-direction: column; gap: 3px; }
-      .fuel-bar-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-      .fuel-bar-name { display: inline-flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, 0.88); }
-      .fuel-bar-nums { color: var(--text-muted); }
+
+      .fuel-bars { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+      .fuel-bar-row { display: flex; flex-direction: column; gap: 4px; }
+      .fuel-bar-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+      .fuel-bar-name { display: inline-flex; align-items: center; gap: 7px; color: rgba(255, 255, 255, 0.9); }
+      .fuel-bar-nums { color: var(--text-muted); font-variant-numeric: tabular-nums; }
       .fuel-bar-nums strong { color: #fff; font-family: 'DINBlack', Helvetica, Arial, sans-serif; }
-      .fuel-bar-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+      .fuel-bar-track { width: 100%; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
       .fuel-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
       .fuel-bar-fill.diesel { background: var(--fuel-diesel); }
       .fuel-bar-fill.electric { background: var(--fuel-electric); }
       .fuel-bar-fill.gnv { background: var(--fuel-gnv); }
 
-      .alloc-body { padding: 12px 0 22px; min-height: 220px; }
-      .network-section { padding-bottom: 6px; }
-
-      @media (min-width: 901px) {
-        .network-columns {
-          column-count: 2;
-          column-gap: 28px;
-          padding: 0 22px;
-        }
-        .network-group {
-          break-inside: avoid;
-          page-break-inside: avoid;
-          margin-bottom: 10px;
-        }
-        .network-columns .terminal-header,
-        .network-columns .line-row {
-          padding-left: 0;
-          padding-right: 0;
-        }
-      }
+      /* Corpo da lista */
+      .alloc-body { padding: 14px 20px 24px; min-height: 220px; }
+      .network-section { margin-bottom: 18px; }
+      .network-section:last-child { margin-bottom: 0; }
 
       .network-header {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 13px;
+        font-size: 12.5px;
         color: #fff;
         text-transform: uppercase;
-        letter-spacing: 1.2px;
-        padding: 18px 22px 6px;
-        margin-top: 8px;
+        letter-spacing: 0.1em;
+        padding: 10px 0 12px;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
       }
-      .network-section:first-child .network-header { margin-top: 0; padding-top: 10px; }
-      .network-header::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1); }
+      .network-header::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(77, 184, 240, 0.38) 0%, rgba(255, 255, 255, 0.06) 100%);
+      }
+
+      .network-columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .network-columns { grid-template-columns: 1fr; }
+      }
+
+      .network-group {
+        background: rgba(8, 18, 27, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
 
       .terminal-header {
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.9px;
-        color: rgba(255, 255, 255, 0.85);
-        padding: 12px 22px 6px;
+        letter-spacing: 0.09em;
+        color: rgba(255, 255, 255, 0.88);
+        padding-bottom: 8px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         display: flex;
         align-items: center;
         gap: 8px;
       }
       .terminal-dot { width: 14px; height: 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.18); }
 
-      .line-row { padding: 5px 22px; display: flex; gap: 8px; align-items: center; }
-      .line-row:hover { background: rgba(255, 255, 255, 0.025); }
+      .line-row {
+        padding: 5px 4px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        border-radius: 6px;
+        transition: background-color 0.12s ease;
+      }
+      .line-row:hover { background: rgba(255, 255, 255, 0.04); }
 
       .lr-badge {
         box-sizing: border-box;
@@ -699,7 +729,7 @@ const busHistoryCols = [
       }
       .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      .row-divider { flex-shrink: 0; color: rgba(255, 255, 255, 0.35); font-size: 13px; }
+      .row-divider { flex-shrink: 0; color: rgba(255, 255, 255, 0.28); font-size: 13px; }
       .lr-buses { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
       .bus-badge {
@@ -717,7 +747,9 @@ const busHistoryCols = [
         color: #fff;
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         text-decoration: none;
+        transition: background-color 0.12s ease;
       }
+      .bus-badge:hover { background-color: rgba(255, 255, 255, 0.08); }
 
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
@@ -735,9 +767,9 @@ const busHistoryCols = [
 
       .alloc-empty { padding: 48px 24px; font-size: 14px; color: var(--text-dim); text-align: center; }
       .alloc-footer {
-        padding: 12px 22px;
+        padding: 12px 20px;
         border-top: 1px solid var(--border-subtle);
-        background: rgba(9, 18, 26, 0.4);
+        background: rgba(8, 18, 27, 0.45);
         font-size: 12px;
         color: var(--text-dim);
         display: flex;
@@ -749,9 +781,14 @@ const busHistoryCols = [
       @media (max-width: 760px) {
         .lista-main { padding: 20px 12px 44px; }
         .lista-title-svg { height: 24px; }
-        .stats-section { grid-template-columns: 1fr; padding: 4px 14px 14px; }
-        .stat-card.wide { grid-column: auto; }
-        .network-header, .terminal-header, .line-row { padding-left: 14px; padding-right: 14px; }
+        .lista-toolbar { padding: 14px; }
+        .toolbar-top, .toolbar-bottom { flex-direction: column; align-items: stretch; }
+        .toolbar-left { min-width: 0; }
+        .search-box { max-width: none; }
+        .view-toggle { width: 100%; justify-content: center; }
+        .data-range-notice { justify-content: center; }
+        .stats-section { grid-template-columns: 1fr; padding: 2px 14px 14px; }
+        .alloc-body { padding: 12px 14px 20px; }
       }
     </style>
   </head>
@@ -842,58 +879,51 @@ const busHistoryCols = [
 
       <section class="lista-card">
         <div class="lista-toolbar">
-          <div class="toolbar-controls">
-            <div class="date-nav">
-              <button type="button" class="date-btn" id="prev-day" aria-label="Dia anterior">‹</button>
-              <input type="date" id="date-picker" aria-label="Selecionar ou inserir data" />
-              <button type="button" class="date-btn" id="next-day" aria-label="Dia seguinte">›</button>
-            </div>
-            <div class="search-box">
-              <input type="search" id="lista-search" placeholder="Pesquisar carro ou linha..." autocomplete="off" />
-            </div>
-          </div>
-          <div class="data-range-notice">
-            <span>
-              {minDate ? (
-                <>Dados disponíveis de <strong>{formatPtDate(minDate)}</strong> até <strong>{formatPtDate(maxDate)}</strong></>
-              ) : (
-                <>Dados disponíveis até <strong>{formatPtDate(maxDate)}</strong></>
-              )}
-            </span>
-          </div>
-        </div>
-
-        <details class="options-dropdown" id="options-dropdown">
-          <summary class="options-toggle"><span>Opções</span></summary>
-          <div class="options-panel">
-            <div class="options-row">
-              <div class="view-toggle" role="group" aria-label="Modo de visualização">
-                <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
-                <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
+          <div class="toolbar-top">
+            <div class="toolbar-left">
+              <div class="date-nav">
+                <button type="button" class="date-btn" id="prev-day" aria-label="Dia anterior">‹</button>
+                <input type="date" id="date-picker" aria-label="Selecionar ou inserir data" />
+                <button type="button" class="date-btn" id="next-day" aria-label="Dia seguinte">›</button>
+              </div>
+              <div class="search-box">
+                <input type="search" id="lista-search" placeholder="Pesquisar carro ou linha..." autocomplete="off" />
               </div>
             </div>
-            <div class="options-row">
-              <div class="view-toggle" role="group" aria-label="Filtrar por combustível">
-                <button type="button" class="view-btn active" data-fuel="all">Todos</button>
-                <button type="button" class="view-btn" data-fuel="diesel"><span class="fuel-swatch diesel"></span>Diesel</button>
-                <button type="button" class="view-btn" data-fuel="electric"><span class="fuel-swatch electric"></span>Elétrico</button>
-                <button type="button" class="view-btn" data-fuel="gnv"><span class="fuel-swatch gnv"></span>Gás natural</button>
-              </div>
+
+            <div class="view-toggle" role="group" aria-label="Modo de visualização">
+              <button type="button" class="view-btn active" id="btn-view-zones">Ver por zonas</button>
+              <button type="button" class="view-btn" id="btn-view-order">Ver por ordem</button>
             </div>
           </div>
-        </details>
 
-        <div class="fuel-legend">
-          <span class="fuel-legend-title">Legenda dos veículos:</span>
-          <div class="fuel-legend-items">
-            <span class="fuel-legend-item"><span class="fuel-swatch diesel"></span> Diesel</span>
-            <span class="fuel-legend-item"><span class="fuel-swatch electric"></span> Elétrico</span>
-            <span class="fuel-legend-item"><span class="fuel-swatch gnv"></span> Gás natural</span>
+          <div class="toolbar-bottom">
+            <div class="view-toggle" role="group" aria-label="Filtrar por combustível">
+              <button type="button" class="view-btn active" data-fuel="all">Todos</button>
+              <button type="button" class="view-btn" data-fuel="diesel"><span class="fuel-swatch diesel"></span>Diesel</button>
+              <button type="button" class="view-btn" data-fuel="electric"><span class="fuel-swatch electric"></span>Elétrico</button>
+              <button type="button" class="view-btn" data-fuel="gnv"><span class="fuel-swatch gnv"></span>Gás natural</button>
+            </div>
+
+            <div class="data-range-notice">
+              <span>
+                {minDate ? (
+                  <>Dados de <strong>{formatPtDate(minDate)}</strong> até <strong>{formatPtDate(maxDate)}</strong></>
+                ) : (
+                  <>Dados até <strong>{formatPtDate(maxDate)}</strong></>
+                )}
+              </span>
+            </div>
           </div>
         </div>
 
         <details class="stats-dropdown" id="stats-dropdown" style="display:none">
-          <summary class="stats-toggle"><span>Ver estatísticas do dia</span></summary>
+          <summary class="stats-toggle">
+            <span>Ver estatísticas do dia</span>
+            <svg class="stats-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </summary>
           <div class="stats-section" id="stats-section">
             <div class="stat-card">
               <span class="stat-label">Veículos em serviço</span>
@@ -903,7 +933,7 @@ const busHistoryCols = [
               <div class="stat-main-row" id="stat-top-line"><span class="stat-value">—</span></div>
               <span class="stat-sub" id="stat-top-line-sub"></span>
             </div>
-            <div class="stat-card wide">
+            <div class="stat-card">
               <span class="stat-label">Distribuição por combustível</span>
               <div class="fuel-bars" id="stat-fuel-bars"></div>
             </div>
