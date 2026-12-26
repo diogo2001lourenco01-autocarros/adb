@@ -50,6 +50,7 @@ const navItems = [
       <a
         href="/lista-do-dia"
         class:list={['header-cta', isActive('lista', '/lista-do-dia') && 'is-active']}
+        aria-current={isActive('lista', '/lista-do-dia') ? 'page' : undefined}
       >
         <svg class="cta-border-svg" aria-hidden="true">
           <defs>
@@ -122,7 +123,11 @@ const navItems = [
 
     <div class="mobile-divider" aria-hidden="true"></div>
 
-    <a href="/lista-do-dia" class="mobile-cta">
+    <a
+      href="/lista-do-dia"
+      class:list={['mobile-cta', isActive('lista', '/lista-do-dia') && 'is-active']}
+      aria-current={isActive('lista', '/lista-do-dia') ? 'page' : undefined}
+    >
       <svg class="cta-border-svg" aria-hidden="true">
         <defs>
           <linearGradient id="mobile-cta-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -308,6 +313,12 @@ const navItems = [
     animation: cta-stroke-travel 5.5s linear infinite;
   }
 
+  /* Esconder stroke animado quando a Lista do Dia está selecionada */
+  .header-cta.is-active .cta-border-svg,
+  .mobile-cta.is-active .cta-border-svg {
+    display: none;
+  }
+
   /* Botão CTA "Lista do Dia" */
   .header-cta {
     position: relative;
@@ -459,6 +470,12 @@ const navItems = [
     font-family: 'DINBlack', Helvetica, Arial, sans-serif;
     font-size: 14.5px;
     letter-spacing: 0.02em;
+  }
+  .mobile-cta.is-active {
+    background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
+    box-shadow:
+      0 0 0 2px rgba(77, 184, 240, 0.4),
+      0 8px 22px rgba(2, 124, 183, 0.42);
   }
 
   @media (prefers-reduced-motion: reduce) {
