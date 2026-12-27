@@ -224,11 +224,16 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         flex-wrap: wrap;
         gap: 14px;
       }
-      .page-head h1 {
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 26px;
-        letter-spacing: 0.02em;
-        margin-bottom: 4px;
+      .paragens-title-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .paragens-title-svg {
+        height: 28px;
+        width: auto;
+        display: block;
+        max-width: 100%;
       }
       .page-head p {
         font-size: 14.5px;
@@ -412,6 +417,7 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         padding: 12px 14px !important;
         font-family: 'DINMedium', Helvetica, Arial, sans-serif !important;
         box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+        min-width: 168px;
         max-width: 260px;
       }
       .maplibregl-popup-tip { border-top-color: #132333 !important; }
@@ -430,7 +436,13 @@ const paragensCsv = carregarParagensCsv(csvRaw);
       }
       .pu-gallery-btn {
         width: 100%;
+        min-width: 140px;
         height: 32px;
+        padding: 0 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
         border-radius: 999px;
         border: 1px solid rgba(125, 211, 252, 0.35);
         background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
@@ -576,6 +588,7 @@ const paragensCsv = carregarParagensCsv(csvRaw);
 
       @media (max-width: 760px) {
         .paragens-main { padding: 20px 12px 44px; }
+        .paragens-title-svg { height: 24px; }
         .map-card { height: 60vh; min-height: 360px; }
       }
     </style>
@@ -586,8 +599,10 @@ const paragensCsv = carregarParagensCsv(csvRaw);
     <main class="paragens-main">
       <div class="page-head">
         <div>
-          <h1>Fotos de Paragens</h1>
-          <p>Pesquisa por código ou nome, ou clica numa paragem no mapa para ver as fotografias.</p>
+          <h1 class="paragens-title-group">
+            <img src="/static/images/paragens.svg" alt="Paragens" class="paragens-title-svg" />
+          </h1>
+          <p>Pesquise por código ou nome ou clique numa paragem no mapa.</p>
         </div>
         <div class="legend-pills" aria-label="Legenda de estado das paragens">
           <span class="legend-pill"><img src="/static/images/par.svg" alt="Ativa" />Ativa</span>
