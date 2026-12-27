@@ -1,0 +1,1101 @@
+---
+import '@/styles/globals.css';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import csvRaw from '../../../public/static/images/paragens/Paragens AdB.csv?raw';
+
+interface ParagemCsvItem {
+  codigo: string;
+  nome: string;
+  estado: 'ativa' | 'provisoria' | 'suprimida';
+  estadoLabel: string;
+  lat?: number;
+  lon?: number;
+  refs: string[];
+  imagens: string[];
+}
+
+function parseCsvLinha(linha: string): string[] {
+  const out: string[] = [];
+  let atual = '';
+  let aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (ch === '"') {
+      aspas = !aspas;
+    } else if (ch === ';' && !aspas) {
+      out.push(atual.trim());
+      atual = '';
+    } else {
+      atual += ch;
+    }
+  }
+  out.push(atual.trim());
+  return out;
+}
+
+function normalizarEstado(raw?: string): { key: 'ativa' | 'provisoria' | 'suprimida'; label: string } {
+  const s = (raw || '').trim().toLowerCase();
+  if (s.includes('prov')) return { key: 'provisoria', label: 'Provisória' };
+  if (s.includes('sup')) return { key: 'suprimida', label: 'Suprimida' };
+  return { key: 'ativa', label: 'Ativa' };
+}
+
+function normalizarCodigo(raw?: string): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+  if (/^\d+$/.test(clean)) return clean.padStart(4, '0');
+  return clean;
+}
+
+function extrairUltimoDigito(ref: string): number {
+  const match = String(ref).match(/(\d)(?!.*\d)/);
+  return match ? Number(match[1]) : 999;
+}
+
+function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
+  const raw = (rawCsv || '').replace(/^\uFEFF/, '');
+  const linhasCsv = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (linhasCsv.length <= 1) return [];
+
+  const headers = parseCsvLinha(linhasCsv[0]).map((h) => h.toLowerCase());
+  const iCodigo = headers.findIndex((h) => h.includes('cod') || h === 'id' || h === 'stop_id');
+  const iNome = headers.findIndex((h) => h.includes('nome') || h.includes('paragem') || h === 'stop_name');
+  const iEstado = headers.findIndex((h) => h.includes('estado') || h.includes('status'));
+  const iRef = headers.findIndex((h) => h.includes('ref') || h.includes('foto') || h.includes('imagem'));
+  const iLat = headers.findIndex((h) => h.includes('lat'));
+  const iLon = headers.findIndex((h) => h.includes('lon') || h.includes('lng'));
+
+  const porCodigo = new Map<string, ParagemCsvItem>();
+
+  for (const linha of linhasCsv.slice(1)) {
+    const cols = parseCsvLinha(linha);
+    const codigoRaw = iCodigo >= 0 ? cols[iCodigo] || '' : '';
+    const codigo = normalizarCodigo(codigoRaw);
+    const nome = (iNome >= 0 ? cols[iNome] || '' : '').trim();
+    if (!codigo && !nome) continue;
+
+    const est = normalizarEstado(iEstado >= 0 ? cols[iEstado] : '');
+    const refRaw = (iRef >= 0 ? cols[iRef] || '' : '').trim();
+    const latVal = iLat >= 0 ? Number(String(cols[iLat] || '').replace(',', '.')) : NaN;
+    const lonVal = iLon >= 0 ? Number(String(cols[iLon] || '').replace(',', '.')) : NaN;
+
+    const key = codigo || nome.toLowerCase();
+    if (!porCodigo.has(key)) {
+      porCodigo.set(key, {
+        codigo,
+        nome,
+        estado: est.key,
+        estadoLabel: est.label,
+        lat: Number.isFinite(latVal) ? latVal : undefined,
+        lon: Number.isFinite(lonVal) ? lonVal : undefined,
+        refs: [],
+        imagens: [],
+      });
+    }
+
+    const item = porCodigo.get(key)!;
+    if (refRaw) {
+      const partes = refRaw.split(/[,/|]+/).map((s) => s.trim()).filter(Boolean);
+      for (const p of partes) {
+        if (!item.refs.includes(p)) {
+          item.refs.push(p);
+        }
+      }
+    }
+  }
+
+  const out: ParagemCsvItem[] = [];
+  for (const item of porCodigo.values()) {
+    // Ordena sempre pelo último dígito do código ref (1, 2, 3, 4...)
+    item.refs.sort((a, b) => extrairUltimoDigito(a) - extrairUltimoDigito(b));
+    item.imagens = item.refs.map((r) => {
+      const clean = r.trim();
+      if (clean.toLowerCase().endsWith('.jpg') || clean.toLowerCase().endsWith('.jpeg') || clean.toLowerCase().endsWith('.png') || clean.toLowerCase().endsWith('.webp')) {
+        return `/static/images/paragens/${clean}`;
+      }
+      return clean.startsWith('web-')
+        ? `/static/images/paragens/${clean}.jpg`
+        : `/static/images/paragens/web-${clean}.jpg`;
+    });
+    out.push(item);
+  }
+
+  return out;
+}
+
+const paragensCsv = carregarParagensCsv(csvRaw);
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Paragens — Autocarros de Braga</title>
+    <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+
+    <style is:global>
+      @font-face {
+        font-family: 'DINBlack';
+        src: url('/static/fonts/DINBlack.otf') format('opentype');
+        font-weight: 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'DINMedium';
+        src: url('/static/fonts/DINMedium.ttf') format('truetype');
+        font-weight: 500;
+        font-style: normal;
+      }
+
+      :root {
+        --bg-deep: #0b1722;
+        --bg-surface: rgba(17, 34, 50, 0.86);
+        --bg-surface-solid: #112232;
+        --bg-surface-hover: #172d42;
+        --bg-input: rgba(8, 18, 27, 0.72);
+        --adb-blue: #027cb7;
+        --adb-blue-soft: rgba(2, 124, 183, 0.16);
+        --adb-blue-border: rgba(77, 184, 240, 0.42);
+        --adb-blue-light: #4db8f0;
+        --text-main: #ffffff;
+        --text-muted: rgba(255, 255, 255, 0.68);
+        --text-dim: rgba(255, 255, 255, 0.45);
+        --border-subtle: rgba(255, 255, 255, 0.09);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        position: relative;
+        min-height: 100vh;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('/static/images/Braga.svg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.07;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      input[type="search"]::-webkit-search-decoration,
+      input[type="search"]::-webkit-search-cancel-button,
+      input[type="search"]::-webkit-search-results-button,
+      input[type="search"]::-webkit-search-results-decoration {
+        -webkit-appearance: none;
+        appearance: none;
+        display: none;
+      }
+
+      .paragens-main {
+        position: relative;
+        z-index: 1;
+        max-width: 1280px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 30px 24px 56px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      .page-head h1 {
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 26px;
+        letter-spacing: 0.02em;
+        margin-bottom: 4px;
+      }
+      .page-head p {
+        font-size: 14.5px;
+        color: var(--text-muted);
+      }
+
+      .legend-pills {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .legend-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(17, 34, 50, 0.72);
+        border: 1px solid var(--border-subtle);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .legend-pill img {
+        width: 18px;
+        height: 18px;
+        display: block;
+      }
+
+      /* Barra de pesquisa */
+      .search-card {
+        position: relative;
+        background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        padding: 14px 18px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+        z-index: 20;
+      }
+      .search-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      #stop-search {
+        width: 100%;
+        height: 42px;
+        background: var(--bg-input);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        padding: 0 42px 0 18px;
+        color: #fff;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      #stop-search:focus {
+        border-color: var(--adb-blue-border);
+        background: rgba(8, 18, 27, 0.94);
+      }
+      .search-clear-btn {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.85);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .search-clear-btn:hover {
+        background: rgba(77, 184, 240, 0.25);
+        border-color: rgba(77, 184, 240, 0.55);
+        color: #fff;
+      }
+      .search-clear-btn[hidden] { display: none; }
+      .search-clear-btn svg { width: 12px; height: 12px; display: block; }
+
+      .search-results {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        background: #0f2030;
+        border: 1px solid var(--adb-blue-border);
+        border-radius: 14px;
+        max-height: 280px;
+        overflow-y: auto;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        display: none;
+        flex-direction: column;
+        padding: 6px;
+        gap: 2px;
+      }
+      .search-results.open { display: flex; }
+      .search-result-btn {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: none;
+        border-radius: 10px;
+        padding: 9px 12px;
+        color: #fff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif;
+        font-size: 13.5px;
+      }
+      .search-result-btn:hover { background: rgba(2, 124, 183, 0.22); }
+      .search-result-meta {
+        margin-left: auto;
+        font-size: 11px;
+        color: var(--adb-blue-light);
+        white-space: nowrap;
+      }
+
+      /* Mapa */
+      .map-card {
+        position: relative;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        overflow: hidden;
+        height: min(68vh, 640px);
+        min-height: 440px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+      }
+      #stops-map { width: 100%; height: 100%; }
+
+      .map-status-pill {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        background: rgba(13, 25, 36, 0.88);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(77, 184, 240, 0.32);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        color: #fff;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
+
+      .stop-code-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--adb-blue);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-weight: 900;
+        font-size: 10.5px;
+        line-height: 1;
+        padding: 3px 7px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .maplibregl-popup-content {
+        background: #132333 !important;
+        color: #fff !important;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 14px !important;
+        padding: 12px 14px !important;
+        font-family: 'DINMedium', Helvetica, Arial, sans-serif !important;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+        max-width: 260px;
+      }
+      .maplibregl-popup-tip { border-top-color: #132333 !important; }
+      .pu-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .pu-icon { height: 22px; width: 22px; display: block; flex-shrink: 0; }
+      .pu-name { font-size: 13.5px; line-height: 1.25; color: #fff; margin-bottom: 6px; }
+      .pu-estado {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+      }
+      .pu-gallery-btn {
+        width: 100%;
+        height: 32px;
+        border-radius: 999px;
+        border: 1px solid rgba(125, 211, 252, 0.35);
+        background: linear-gradient(180deg, #0795d8 0%, #027cb7 100%);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        cursor: pointer;
+        transition: filter 0.15s ease;
+      }
+      .pu-gallery-btn:hover { filter: brightness(1.08); }
+      .pu-no-photos {
+        font-size: 11.5px;
+        color: var(--text-dim);
+      }
+
+      /* Galeria / Lightbox estilo Arquivo de Fotos */
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(5, 11, 17, 0.96);
+        display: none;
+        flex-direction: column;
+        user-select: none;
+      }
+      .lightbox.is-open { display: flex; }
+
+      .lightbox-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        background: rgba(11, 23, 34, 0.92);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .lightbox-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 14px;
+        color: #fff;
+      }
+      .lightbox-info img { width: 22px; height: 22px; flex-shrink: 0; }
+      .lightbox-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .lb-btn {
+        height: 34px;
+        min-width: 34px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #fff;
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lb-btn:hover { background: var(--adb-blue); border-color: var(--adb-blue-light); }
+      .lb-btn--close { background: rgba(214, 40, 40, 0.25); border-color: rgba(214, 40, 40, 0.6); }
+      .lb-btn--close:hover { background: #d62828; border-color: #d62828; }
+      .lb-zoom-label {
+        font-size: 12px;
+        color: var(--adb-blue-light);
+        min-width: 44px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lightbox-stage {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+      }
+      .lightbox-stage.is-dragging { cursor: grabbing; }
+      .lightbox-img {
+        max-width: 92vw;
+        max-height: calc(100vh - 170px);
+        object-fit: contain;
+        transform-origin: center center;
+        will-change: transform;
+        pointer-events: none;
+      }
+
+      .lb-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        background: rgba(8, 18, 27, 0.78);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 3;
+      }
+      .lb-nav:hover { background: var(--adb-blue); border-color: var(--adb-blue-light); }
+      .lb-nav svg { width: 20px; height: 20px; display: block; }
+      .lb-nav--prev { left: 12px; }
+      .lb-nav--next { right: 12px; }
+
+      .lb-thumbs {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px 14px;
+        background: rgba(11, 23, 34, 0.92);
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        overflow-x: auto;
+      }
+      .lb-thumb {
+        height: 54px;
+        min-width: 44px;
+        max-width: 96px;
+        padding: 2px;
+        border-radius: 6px;
+        background: rgba(8, 18, 27, 0.8);
+        border: 2px solid transparent;
+        cursor: pointer;
+        opacity: 0.65;
+        overflow: hidden;
+      }
+      .lb-thumb.is-active { opacity: 1; border-color: var(--adb-blue-light); }
+      .lb-thumb img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
+
+      @media (max-width: 760px) {
+        .paragens-main { padding: 20px 12px 44px; }
+        .map-card { height: 60vh; min-height: 360px; }
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="arquivo" />
+
+    <main class="paragens-main">
+      <div class="page-head">
+        <div>
+          <h1>Fotos de Paragens</h1>
+          <p>Pesquisa por código ou nome, ou clica numa paragem no mapa para ver as fotografias.</p>
+        </div>
+        <div class="legend-pills" aria-label="Legenda de estado das paragens">
+          <span class="legend-pill"><img src="/static/images/par.svg" alt="Ativa" />Ativa</span>
+          <span class="legend-pill"><img src="/static/images/par-prov.svg" alt="Provisória" />Provisória</span>
+          <span class="legend-pill"><img src="/static/images/par-sup.svg" alt="Suprimida" />Suprimida</span>
+        </div>
+      </div>
+
+      <section class="search-card" aria-label="Pesquisar paragem">
+        <div class="search-box">
+          <input
+            type="search"
+            id="stop-search"
+            placeholder="Pesquisar código ou nome da paragem (ex.: 1596, Nova Estação)..."
+            autocomplete="off"
+          />
+          <button type="button" class="search-clear-btn" id="stop-search-clear" aria-label="Limpar pesquisa" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="search-results" id="search-results" role="listbox"></div>
+        </div>
+      </section>
+
+      <section class="map-card" aria-label="Mapa de paragens">
+        <div class="map-status-pill" id="map-status-pill">A carregar paragens...</div>
+        <div id="stops-map"></div>
+      </section>
+    </main>
+
+    <!-- Galeria / Lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galeria da paragem">
+      <div class="lightbox-topbar">
+        <div class="lightbox-info" id="lb-info">—</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-zoom-out" aria-label="Diminuir zoom">−</button>
+          <span class="lb-zoom-label" id="lb-zoom-label">100%</span>
+          <button type="button" class="lb-btn" id="lb-zoom-in" aria-label="Aumentar zoom">+</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" aria-label="Repor zoom">Repor</button>
+          <button type="button" class="lb-btn lb-btn--close" id="lb-close" aria-label="Fechar">Fechar</button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage" id="lb-stage">
+        <button type="button" class="lb-nav lb-nav--prev" id="lb-prev" aria-label="Foto anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+
+        <img class="lightbox-img" id="lb-img" src="" alt="" draggable="false" />
+
+        <button type="button" class="lb-nav lb-nav--next" id="lb-next" aria-label="Foto seguinte">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="lb-thumbs" id="lb-thumbs"></div>
+    </div>
+
+    <Footer />
+
+    <script is:inline define:vars={{ paragensCsv }}>
+      window.PARAGENS_CSV = paragensCsv || [];
+    </script>
+
+    <script is:inline>
+      const GTFS_INDEX_URL = '/api/gtfs/routes.json';
+      const GTFS_ROUTE_BASE = '/api/gtfs/routes';
+
+      const STATE_ICON = {
+        ativa: '/static/images/par.svg',
+        provisoria: '/static/images/par-prov.svg',
+        suprimida: '/static/images/par-sup.svg',
+      };
+
+      const csvByCode = new Map();
+      const csvByName = new Map();
+      (window.PARAGENS_CSV || []).forEach((item) => {
+        if (item.codigo) csvByCode.set(String(item.codigo).padStart(4, '0'), item);
+        if (item.nome) csvByName.set(String(item.nome).trim().toLowerCase(), item);
+      });
+
+      function formatStopCode(id) {
+        return String(id ?? '').trim().padStart(4, '0');
+      }
+
+      const LOWERCASE_WORDS = new Set([
+        'de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os',
+        'em', 'no', 'na', 'nos', 'nas', 'com', 'por', 'para', 'ao', 'à', 'às', 'aos',
+      ]);
+      const ROMAN_NUMERAL_RE = /^M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/i;
+
+      function formatStopName(raw) {
+        if (!raw) return '—';
+        const str = String(raw).trim();
+        let wordIndex = 0;
+        return str
+          .toLowerCase()
+          .replace(/[A-Za-zÀ-ÿ]+/g, (word, offset) => {
+            const prevChar = offset > 0 ? str[offset - 1] : '';
+            const isStart = wordIndex === 0 || prevChar === '(' || prevChar === '/' || prevChar === '-';
+            wordIndex++;
+            if (ROMAN_NUMERAL_RE.test(word) && word.length > 0) return word.toUpperCase();
+            if (!isStart && LOWERCASE_WORDS.has(word)) return word;
+            return word.charAt(0).toUpperCase() + word.slice(1);
+          });
+      }
+
+      let allStops = [];
+      let map = null;
+      let mapReady = false;
+      let popup = null;
+
+      function loadImageToMap(name, src) {
+        return new Promise((resolve) => {
+          if (map.hasImage(name)) return resolve();
+          const img = new Image(48, 48);
+          img.onload = () => {
+            if (!map.hasImage(name)) map.addImage(name, img);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = src;
+        });
+      }
+
+      function buildPopupHTML(stop) {
+        const iconSrc = STATE_ICON[stop.estado] || STATE_ICON.ativa;
+        const hasPhotos = Array.isArray(stop.imagens) && stop.imagens.length > 0;
+        return `
+          <div class="pu-top">
+            <img src="${iconSrc}" alt="${stop.estadoLabel}" class="pu-icon" />
+            <span class="stop-code-badge">${stop.codigo}</span>
+          </div>
+          <div class="pu-name">${formatStopName(stop.nome)}</div>
+          <div class="pu-estado">Estado: ${stop.estadoLabel}</div>
+          ${
+            hasPhotos
+              ? `<button type="button" class="pu-gallery-btn" data-open-stop="${stop.codigo}">Ver fotos (${stop.imagens.length})</button>`
+              : `<div class="pu-no-photos">Sem fotografias disponíveis</div>`
+          }
+        `;
+      }
+
+      function focusStopOnMap(stop) {
+        if (!mapReady || !stop) return;
+        const lngLat = [Number(stop.lon), Number(stop.lat)];
+        map.flyTo({ center: lngLat, zoom: 16.5, speed: 1.4 });
+        popup.setLngLat(lngLat).setHTML(buildPopupHTML(stop)).addTo(map);
+        const btn = popup.getElement()?.querySelector('[data-open-stop]');
+        if (btn) {
+          btn.addEventListener('click', () => openGallery(stop));
+        }
+      }
+
+      async function loadAllGtfsStops() {
+        const stopsMap = new Map();
+        try {
+          const res = await fetch(GTFS_INDEX_URL);
+          if (!res.ok) throw new Error('index error');
+          const routes = await res.json();
+
+          const fetches = routes.map((r) => {
+            const id = String(r.id || r.short_name);
+            return fetch(`${GTFS_ROUTE_BASE}/${encodeURIComponent(id)}.json`)
+              .then((rr) => (rr.ok ? rr.json() : null))
+              .catch(() => null);
+          });
+
+          const dataList = await Promise.all(fetches);
+          dataList.forEach((route) => {
+            if (!route || !Array.isArray(route.directions)) return;
+            route.directions.forEach((dir) => {
+              (dir.stops || []).forEach((st) => {
+                const code = formatStopCode(st.id);
+                if (!stopsMap.has(code)) {
+                  const csvMatch =
+                    csvByCode.get(code) ||
+                    csvByName.get(String(st.name || '').trim().toLowerCase());
+
+                  stopsMap.set(code, {
+                    codigo: code,
+                    nome: st.name || csvMatch?.nome || code,
+                    lat: Number(st.lat),
+                    lon: Number(st.lon),
+                    estado: csvMatch?.estado || 'ativa',
+                    estadoLabel: csvMatch?.estadoLabel || 'Ativa',
+                    imagens: csvMatch?.imagens || [],
+                  });
+                }
+              });
+            });
+          });
+        } catch (err) {
+          console.error('Erro ao carregar paragens do GTFS:', err);
+        }
+
+        // Adiciona paragens do CSV que tenham coordenadas mas não estejam no GTFS (ex.: suprimidas)
+        (window.PARAGENS_CSV || []).forEach((item) => {
+          const code = item.codigo ? formatStopCode(item.codigo) : '';
+          if (code && !stopsMap.has(code) && Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
+            stopsMap.set(code, {
+              codigo: code,
+              nome: item.nome || code,
+              lat: Number(item.lat),
+              lon: Number(item.lon),
+              estado: item.estado || 'ativa',
+              estadoLabel: item.estadoLabel || 'Ativa',
+              imagens: item.imagens || [],
+            });
+          }
+        });
+
+        allStops = Array.from(stopsMap.values());
+
+        const pill = document.getElementById('map-status-pill');
+        if (pill) {
+          const comFotos = allStops.filter((s) => s.imagens.length > 0).length;
+          pill.textContent = `${allStops.length} paragens · ${comFotos} com fotos`;
+        }
+
+        updateMapSource();
+      }
+
+      function updateMapSource() {
+        if (!mapReady) return;
+        const geojson = {
+          type: 'FeatureCollection',
+          features: allStops.map((s) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+            properties: {
+              codigo: s.codigo,
+              nome: s.nome,
+              estado: s.estado,
+              icon: `par-icon-${s.estado}`,
+              hasPhotos: s.imagens.length > 0 ? 1 : 0,
+            },
+          })),
+        };
+        map.getSource('stops-source')?.setData(geojson);
+      }
+
+      function initMap() {
+        map = new maplibregl.Map({
+          container: 'stops-map',
+          center: [-8.426, 41.551],
+          zoom: 12.5,
+          minZoom: 10,
+          maxZoom: 18,
+          attributionControl: false,
+          style: {
+            version: 8,
+            sources: {
+              'esri-satellite': {
+                type: 'raster',
+                tiles: [
+                  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                ],
+                tileSize: 256,
+                maxzoom: 18,
+                attribution: 'Tiles &copy; Esri',
+              },
+            },
+            layers: [{ id: 'satellite-layer', type: 'raster', source: 'esri-satellite' }],
+          },
+        });
+        map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+
+        popup = new maplibregl.Popup({
+          closeButton: false,
+          closeOnClick: true,
+          offset: 14,
+          maxWidth: '260px',
+        });
+
+        map.on('load', async () => {
+          mapReady = true;
+          await Promise.all([
+            loadImageToMap('par-icon-ativa', STATE_ICON.ativa),
+            loadImageToMap('par-icon-provisoria', STATE_ICON.provisoria),
+            loadImageToMap('par-icon-suprimida', STATE_ICON.suprimida),
+          ]);
+
+          map.addSource('stops-source', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] },
+          });
+
+          map.addLayer({
+            id: 'stops-icon-layer',
+            type: 'symbol',
+            source: 'stops-source',
+            layout: {
+              'icon-image': ['get', 'icon'],
+              'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.34, 14, 0.52, 17, 0.68],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            },
+          });
+
+          map.on('click', 'stops-icon-layer', (e) => {
+            const code = e.features?.[0]?.properties?.codigo;
+            const stop = allStops.find((s) => s.codigo === code);
+            if (stop) focusStopOnMap(stop);
+          });
+          map.on('mouseenter', 'stops-icon-layer', () => { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'stops-icon-layer', () => { map.getCanvas().style.cursor = ''; });
+
+          updateMapSource();
+        });
+      }
+
+      // Carregar MapLibre GL
+      (function () {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+        s.onload = () => {
+          initMap();
+          loadAllGtfsStops();
+        };
+        document.head.appendChild(s);
+      })();
+
+      // Pesquisa por código ou nome
+      const searchInput = document.getElementById('stop-search');
+      const searchClear = document.getElementById('stop-search-clear');
+      const searchResults = document.getElementById('search-results');
+
+      function renderSearchResults(query) {
+        const q = String(query || '').trim().toLowerCase();
+        searchClear.hidden = !q;
+        if (!q) {
+          searchResults.classList.remove('open');
+          searchResults.innerHTML = '';
+          return;
+        }
+
+        const matches = allStops
+          .filter((s) => s.codigo.toLowerCase().includes(q) || s.nome.toLowerCase().includes(q))
+          .slice(0, 12);
+
+        if (matches.length === 0) {
+          searchResults.innerHTML = '<div style="padding:10px 12px;font-size:13px;color:var(--text-dim);">Sem resultados</div>';
+          searchResults.classList.add('open');
+          return;
+        }
+
+        searchResults.innerHTML = matches
+          .map(
+            (s) => `
+              <button type="button" class="search-result-btn" data-stop-code="${s.codigo}">
+                <span class="stop-code-badge">${s.codigo}</span>
+                <span>${formatStopName(s.nome)}</span>
+                <span class="search-result-meta">${s.imagens.length > 0 ? `${s.imagens.length} fotos` : s.estadoLabel}</span>
+              </button>
+            `
+          )
+          .join('');
+        searchResults.classList.add('open');
+
+        searchResults.querySelectorAll('.search-result-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const stop = allStops.find((s) => s.codigo === btn.dataset.stopCode);
+            if (stop) {
+              searchResults.classList.remove('open');
+              focusStopOnMap(stop);
+            }
+          });
+        });
+      }
+
+      searchInput?.addEventListener('input', (e) => renderSearchResults(e.target.value));
+      searchClear?.addEventListener('click', () => {
+        searchInput.value = '';
+        renderSearchResults('');
+        searchInput.focus();
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-card')) searchResults.classList.remove('open');
+      });
+
+      // Galeria / Lightbox
+      const lightbox = document.getElementById('lightbox');
+      const lbInfo = document.getElementById('lb-info');
+      const lbImg = document.getElementById('lb-img');
+      const lbThumbs = document.getElementById('lb-thumbs');
+      const lbStage = document.getElementById('lb-stage');
+      const lbZoomLabel = document.getElementById('lb-zoom-label');
+      const lbClose = document.getElementById('lb-close');
+      const lbPrev = document.getElementById('lb-prev');
+      const lbNext = document.getElementById('lb-next');
+      const lbZoomIn = document.getElementById('lb-zoom-in');
+      const lbZoomOut = document.getElementById('lb-zoom-out');
+      const lbZoomReset = document.getElementById('lb-zoom-reset');
+
+      let activeStop = null;
+      let activePhotoIdx = 0;
+      let zoom = 1;
+      let panX = 0;
+      let panY = 0;
+
+      function applyTransform() {
+        lbImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`;
+        lbZoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+      }
+      function resetZoom() { zoom = 1; panX = 0; panY = 0; applyTransform(); }
+      function setZoom(val) {
+        zoom = Math.min(5, Math.max(1, val));
+        if (zoom === 1) { panX = 0; panY = 0; }
+        applyTransform();
+      }
+
+      function renderGalleryPhoto() {
+        if (!activeStop || !activeStop.imagens.length) return;
+        const total = activeStop.imagens.length;
+        activePhotoIdx = ((activePhotoIdx % total) + total) % total;
+
+        lbImg.src = activeStop.imagens[activePhotoIdx];
+        lbImg.alt = `${formatStopName(activeStop.nome)} (${activePhotoIdx + 1}/${total})`;
+
+        const iconSrc = STATE_ICON[activeStop.estado] || STATE_ICON.ativa;
+        lbInfo.innerHTML = `
+          <img src="${iconSrc}" alt="${activeStop.estadoLabel}" />
+          <span class="stop-code-badge">${activeStop.codigo}</span>
+          <span>${formatStopName(activeStop.nome)}</span>
+          <span style="color:var(--adb-blue-light);font-size:12px;">(${activePhotoIdx + 1}/${total})</span>
+        `;
+
+        lbThumbs.innerHTML = activeStop.imagens
+          .map(
+            (src, i) => `
+              <button type="button" class="lb-thumb ${i === activePhotoIdx ? 'is-active' : ''}" data-idx="${i}">
+                <img src="${src}" alt="Foto ${i + 1}" />
+              </button>
+            `
+          )
+          .join('');
+        lbThumbs.querySelectorAll('.lb-thumb').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activePhotoIdx = Number(btn.dataset.idx);
+            renderGalleryPhoto();
+          });
+        });
+
+        resetZoom();
+      }
+
+      function openGallery(stop) {
+        if (!stop || !stop.imagens.length) return;
+        activeStop = stop;
+        activePhotoIdx = 0;
+        lightbox.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        renderGalleryPhoto();
+      }
+
+      function closeGallery() {
+        lightbox.classList.remove('is-open');
+        document.body.style.overflow = '';
+        resetZoom();
+      }
+
+      lbClose?.addEventListener('click', closeGallery);
+      lbPrev?.addEventListener('click', () => { activePhotoIdx -= 1; renderGalleryPhoto(); });
+      lbNext?.addEventListener('click', () => { activePhotoIdx += 1; renderGalleryPhoto(); });
+      lbZoomIn?.addEventListener('click', () => setZoom(zoom + 0.5));
+      lbZoomOut?.addEventListener('click', () => setZoom(zoom - 0.5));
+      lbZoomReset?.addEventListener('click', resetZoom);
+      lbStage?.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        setZoom(zoom + (e.deltaY < 0 ? 0.25 : -0.25));
+      }, { passive: false });
+      lbStage?.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.lb-nav')) return;
+        setZoom(zoom > 1 ? 1 : 2.5);
+      });
+
+      let isDragging = false, startX = 0, startY = 0;
+      lbStage?.addEventListener('mousedown', (e) => {
+        if (zoom <= 1 || e.target.closest('.lb-nav')) return;
+        isDragging = true;
+        startX = e.clientX - panX;
+        startY = e.clientY - panY;
+        lbStage.classList.add('is-dragging');
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        applyTransform();
+      });
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+        lbStage?.classList.remove('is-dragging');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!lightbox.classList.contains('is-open')) return;
+        if (e.key === 'Escape') closeGallery();
+        if (e.key === 'ArrowLeft') { activePhotoIdx -= 1; renderGalleryPhoto(); }
+        if (e.key === 'ArrowRight') { activePhotoIdx += 1; renderGalleryPhoto(); }
+        if (e.key === '+' || e.key === '=') setZoom(zoom + 0.5);
+        if (e.key === '-') setZoom(zoom - 0.5);
+        if (e.key === '0') resetZoom();
+      });
+    </script>
+  </body>
+</html>
