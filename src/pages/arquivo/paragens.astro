@@ -80,11 +80,11 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
     const nome = nomeRaw.replace(/^\d+\s*-\s*/, '').trim() || nomeRaw;
     const est = normalizarEstado(cols[7] || '');
 
-    if (!codigo && !nome) continue;
+    // Ignora linhas sem código numérico/identificador válido
+    if (!codigo) continue;
 
-    const key = codigo || nome.toLowerCase();
-    if (!porCodigo.has(key)) {
-      porCodigo.set(key, {
+    if (!porCodigo.has(codigo)) {
+      porCodigo.set(codigo, {
         codigo,
         nome,
         estado: est.key,
@@ -94,7 +94,7 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
       });
     }
 
-    const item = porCodigo.get(key)!;
+    const item = porCodigo.get(codigo)!;
     if (refRaw && !item.refs.includes(refRaw)) {
       item.refs.push(refRaw);
     }
@@ -660,11 +660,10 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         suprimida: '/static/images/par-sup.svg',
       };
 
+      // Mapeamento EXCLUSIVO pelo código da paragem (evita conflitos entre paragens com o mesmo nome)
       const csvByCode = new Map();
-      const csvByName = new Map();
       (window.PARAGENS_CSV || []).forEach((item) => {
         if (item.codigo) csvByCode.set(String(item.codigo).padStart(4, '0'), item);
-        if (item.nome) csvByName.set(String(item.nome).trim().toLowerCase(), item);
       });
 
       function formatStopCode(id) {
@@ -761,9 +760,8 @@ const paragensCsv = carregarParagensCsv(csvRaw);
               (dir.stops || []).forEach((st) => {
                 const code = formatStopCode(st.id);
                 if (!stopsMap.has(code)) {
-                  const csvMatch =
-                    csvByCode.get(code) ||
-                    csvByName.get(String(st.name || '').trim().toLowerCase());
+                  // Correspondência EXCLUSIVA pelo código numérico da paragem
+                  const csvMatch = csvByCode.get(code);
 
                   stopsMap.set(code, {
                     codigo: code,
