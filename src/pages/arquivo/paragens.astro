@@ -15,7 +15,7 @@ interface ParagemCsvItem {
   imagens: string[];
 }
 
-function parseCsvLinha(linha: string): string[] {
+function parseCsvLinha(linha: string, sep: string): string[] {
   const out: string[] = [];
   let atual = '';
   let aspas = false;
@@ -23,7 +23,7 @@ function parseCsvLinha(linha: string): string[] {
     const ch = linha[i];
     if (ch === '"') {
       aspas = !aspas;
-    } else if (ch === ';' && !aspas) {
+    } else if (ch === sep && !aspas) {
       out.push(atual.trim());
       atual = '';
     } else {
@@ -56,29 +56,31 @@ function extrairUltimoDigito(ref: string): number {
 function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
   const raw = (rawCsv || '').replace(/^\uFEFF/, '');
   const linhasCsv = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (linhasCsv.length <= 1) return [];
+  if (linhasCsv.length === 0) return [];
 
-  const headers = parseCsvLinha(linhasCsv[0]).map((h) => h.toLowerCase());
-  const iCodigo = headers.findIndex((h) => h.includes('cod') || h === 'id' || h === 'stop_id');
-  const iNome = headers.findIndex((h) => h.includes('nome') || h.includes('paragem') || h === 'stop_name');
-  const iEstado = headers.findIndex((h) => h.includes('estado') || h.includes('status'));
-  const iRef = headers.findIndex((h) => h.includes('ref') || h.includes('foto') || h.includes('imagem'));
-  const iLat = headers.findIndex((h) => h.includes('lat'));
-  const iLon = headers.findIndex((h) => h.includes('lon') || h.includes('lng'));
+  // Deteta automaticamente se o ficheiro usa ; ou ,
+  const primeiraLinha = linhasCsv[0];
+  const sep = primeiraLinha.split(';').length >= primeiraLinha.split(',').length ? ';' : ',';
+
+  // Se a primeira linha for cabeçalho (ex.: "REF;Data;..."), salta-a
+  const primeiroCampo = parseCsvLinha(primeiraLinha, sep)[0] || '';
+  const startIdx = /^\d+$/.test(primeiroCampo) ? 0 : 1;
 
   const porCodigo = new Map<string, ParagemCsvItem>();
 
-  for (const linha of linhasCsv.slice(1)) {
-    const cols = parseCsvLinha(linha);
-    const codigoRaw = iCodigo >= 0 ? cols[iCodigo] || '' : '';
+  for (const linha of linhasCsv.slice(startIdx)) {
+    const cols = parseCsvLinha(linha, sep);
+    // Colunas conforme o Paragens AdB.csv:
+    // [0] ref (ex: 91000001) | [1] data | [2] autor | [3] codigo (ex: 1596) | [4] ordem (ex: 1)
+    // [5] nome (ex: 1596 - Nova Estação II) | [6] linhas | [7] estado (ex: Ativa)
+    const refRaw = (cols[0] || '').trim();
+    const codigoRaw = (cols[3] || '').trim();
     const codigo = normalizarCodigo(codigoRaw);
-    const nome = (iNome >= 0 ? cols[iNome] || '' : '').trim();
-    if (!codigo && !nome) continue;
+    const nomeRaw = (cols[5] || '').trim();
+    const nome = nomeRaw.replace(/^\d+\s*-\s*/, '').trim() || nomeRaw;
+    const est = normalizarEstado(cols[7] || '');
 
-    const est = normalizarEstado(iEstado >= 0 ? cols[iEstado] : '');
-    const refRaw = (iRef >= 0 ? cols[iRef] || '' : '').trim();
-    const latVal = iLat >= 0 ? Number(String(cols[iLat] || '').replace(',', '.')) : NaN;
-    const lonVal = iLon >= 0 ? Number(String(cols[iLon] || '').replace(',', '.')) : NaN;
+    if (!codigo && !nome) continue;
 
     const key = codigo || nome.toLowerCase();
     if (!porCodigo.has(key)) {
@@ -87,21 +89,14 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
         nome,
         estado: est.key,
         estadoLabel: est.label,
-        lat: Number.isFinite(latVal) ? latVal : undefined,
-        lon: Number.isFinite(lonVal) ? lonVal : undefined,
         refs: [],
         imagens: [],
       });
     }
 
     const item = porCodigo.get(key)!;
-    if (refRaw) {
-      const partes = refRaw.split(/[,/|]+/).map((s) => s.trim()).filter(Boolean);
-      for (const p of partes) {
-        if (!item.refs.includes(p)) {
-          item.refs.push(p);
-        }
-      }
+    if (refRaw && !item.refs.includes(refRaw)) {
+      item.refs.push(refRaw);
     }
   }
 
@@ -111,7 +106,7 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
     item.refs.sort((a, b) => extrairUltimoDigito(a) - extrairUltimoDigito(b));
     item.imagens = item.refs.map((r) => {
       const clean = r.trim();
-      if (clean.toLowerCase().endsWith('.jpg') || clean.toLowerCase().endsWith('.jpeg') || clean.toLowerCase().endsWith('.png') || clean.toLowerCase().endsWith('.webp')) {
+      if (/\.(jpg|jpeg|png|webp)$/i.test(clean)) {
         return `/static/images/paragens/${clean}`;
       }
       return clean.startsWith('web-')
