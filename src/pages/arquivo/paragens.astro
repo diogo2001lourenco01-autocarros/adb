@@ -4,6 +4,12 @@ import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
 import csvRaw from '../../../public/static/images/paragens/Paragens AdB.csv?raw';
 
+interface FotoParagem {
+  ref: string;
+  ordem: string;
+  src: string;
+}
+
 interface ParagemCsvItem {
   codigo: string;
   nome: string;
@@ -11,7 +17,7 @@ interface ParagemCsvItem {
   estadoLabel: string;
   lat?: number;
   lon?: number;
-  refs: string[];
+  fotos: FotoParagem[];
   imagens: string[];
 }
 
@@ -48,11 +54,6 @@ function normalizarCodigo(raw?: string): string {
   return clean;
 }
 
-function extrairUltimoDigito(ref: string): number {
-  const match = String(ref).match(/(\d)(?!.*\d)/);
-  return match ? Number(match[1]) : 999;
-}
-
 function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
   const raw = (rawCsv || '').replace(/^\uFEFF/, '');
   const linhasCsv = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -62,23 +63,29 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
   const primeiraLinha = linhasCsv[0];
   const sep = primeiraLinha.split(';').length >= primeiraLinha.split(',').length ? ';' : ',';
 
-  // Se a primeira linha for cabeçalho (ex.: "REF;Data;..."), salta-a
-  const primeiroCampo = parseCsvLinha(primeiraLinha, sep)[0] || '';
-  const startIdx = /^\d+$/.test(primeiroCampo) ? 0 : 1;
+  const headerCols = parseCsvLinha(primeiraLinha, sep).map((h) => h.toLowerCase().trim());
+  const isHeader = !/^\d+$/.test(headerCols[0] || '');
+  const startIdx = isHeader ? 1 : 0;
+
+  // Índices pelas colunas do cabeçalho (com fallback para a ordem da tabela)
+  // [0] Ref | [1] Data | [2] Autor | [3] Ordem (a,b,c) | [4] Código | [5] Coroa | [6] Designação
+  const iRef = isHeader ? (headerCols.findIndex((h) => h === 'ref') >= 0 ? headerCols.findIndex((h) => h === 'ref') : 0) : 0;
+  const iOrdem = isHeader ? (headerCols.findIndex((h) => h.includes('ordem')) >= 0 ? headerCols.findIndex((h) => h.includes('ordem')) : 3) : 3;
+  const iCodigo = isHeader ? (headerCols.findIndex((h) => h.includes('cod') || h.includes('cód')) >= 0 ? headerCols.findIndex((h) => h.includes('cod') || h.includes('cód')) : 4) : 4;
+  const iNome = isHeader ? (headerCols.findIndex((h) => h.includes('designa') || h.includes('nome')) >= 0 ? headerCols.findIndex((h) => h.includes('designa') || h.includes('nome')) : 6) : 6;
+  const iEstado = isHeader ? headerCols.findIndex((h) => h.includes('estado') || h.includes('status')) : 8;
 
   const porCodigo = new Map<string, ParagemCsvItem>();
 
   for (const linha of linhasCsv.slice(startIdx)) {
     const cols = parseCsvLinha(linha, sep);
-    // Colunas conforme o Paragens AdB.csv:
-    // [0] ref (ex: 91000001) | [1] data | [2] autor | [3] codigo (ex: 1596) | [4] ordem (ex: 1)
-    // [5] nome (ex: 1596 - Nova Estação II) | [6] linhas | [7] estado (ex: Ativa)
-    const refRaw = (cols[0] || '').trim();
-    const codigoRaw = (cols[3] || '').trim();
+    const refRaw = (cols[iRef] || '').trim();
+    const ordemRaw = (cols[iOrdem] || '').trim().toLowerCase();
+    const codigoRaw = (cols[iCodigo] || '').trim();
     const codigo = normalizarCodigo(codigoRaw);
-    const nomeRaw = (cols[5] || '').trim();
+    const nomeRaw = (cols[iNome] || '').trim();
     const nome = nomeRaw.replace(/^\d+\s*-\s*/, '').trim() || nomeRaw;
-    const est = normalizarEstado(cols[7] || '');
+    const est = normalizarEstado(iEstado >= 0 ? cols[iEstado] : '');
 
     // Ignora linhas sem código numérico/identificador válido
     if (!codigo) continue;
@@ -89,30 +96,31 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
         nome,
         estado: est.key,
         estadoLabel: est.label,
-        refs: [],
+        fotos: [],
         imagens: [],
       });
     }
 
     const item = porCodigo.get(codigo)!;
-    if (refRaw && !item.refs.includes(refRaw)) {
-      item.refs.push(refRaw);
+    if (refRaw) {
+      const cleanRef = refRaw.replace(/\.(jpg|jpeg|png|webp)$/i, '');
+      const hasWebPrefix = cleanRef.startsWith('web-');
+      const baseName = hasWebPrefix ? cleanRef : `web-${cleanRef}`;
+      const src = ordemRaw
+        ? `/static/images/paragens/${baseName}-${ordemRaw}.jpg`
+        : `/static/images/paragens/${baseName}.jpg`;
+
+      if (!item.fotos.some((f) => f.src === src)) {
+        item.fotos.push({ ref: refRaw, ordem: ordemRaw || 'z', src });
+      }
     }
   }
 
   const out: ParagemCsvItem[] = [];
   for (const item of porCodigo.values()) {
-    // Ordena sempre pelo último dígito do código ref (1, 2, 3, 4...)
-    item.refs.sort((a, b) => extrairUltimoDigito(a) - extrairUltimoDigito(b));
-    item.imagens = item.refs.map((r) => {
-      const clean = r.trim();
-      if (/\.(jpg|jpeg|png|webp)$/i.test(clean)) {
-        return `/static/images/paragens/${clean}`;
-      }
-      return clean.startsWith('web-')
-        ? `/static/images/paragens/${clean}.jpg`
-        : `/static/images/paragens/web-${clean}.jpg`;
-    });
+    // Ordena sempre alfabeticamente pela coluna Ordem (a, b, c, d...)
+    item.fotos.sort((a, b) => a.ordem.localeCompare(b.ordem, 'pt'));
+    item.imagens = item.fotos.map((f) => f.src);
     out.push(item);
   }
 
