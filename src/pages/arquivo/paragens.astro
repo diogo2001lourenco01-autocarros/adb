@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
@@ -28,7 +30,13 @@ function parseCsvLinha(linha: string, sep: string): string[] {
   for (let i = 0; i < linha.length; i++) {
     const ch = linha[i];
     if (ch === '"') {
-      aspas = !aspas;
+      // Trata aspas duplas escapadas ("") dentro de campos entre aspas (ex: 41°33'11.9""N)
+      if (aspas && linha[i + 1] === '"') {
+        atual += '"';
+        i++;
+      } else {
+        aspas = !aspas;
+      }
     } else if (ch === sep && !aspas) {
       out.push(atual.trim());
       atual = '';
@@ -54,12 +62,80 @@ function normalizarCodigo(raw?: string): string {
   return clean;
 }
 
+// Converte coordenadas DMS (ex: 41°33'11.9"N 8°22'51.8"W) ou decimais (ex: 41.5533, -8.3810)
+function parseCoordenadas(raw?: string): { lat?: number; lon?: number } {
+  const s = String(raw || '').trim();
+  if (!s) return {};
+
+  // Formato DMS: 41°33'11.9"N 8°22'51.8"W
+  const dmsRegex = /(\d+)[°º]\s*(\d+)['’′]\s*(\d+(?:[.,]\d+)?)["”″]?\s*([NSns])\s*[,;]?\s*(\d+)[°º]\s*(\d+)['’′]\s*(\d+(?:[.,]\d+)?)["”″]?\s*([EWewOo])/;
+  const m = s.match(dmsRegex);
+  if (m) {
+    let lat = Number(m[1]) + Number(m[2]) / 60 + Number(m[3].replace(',', '.')) / 3600;
+    let lon = Number(m[5]) + Number(m[6]) / 60 + Number(m[7].replace(',', '.')) / 3600;
+    if (m[4].toUpperCase() === 'S') lat = -lat;
+    if (['W', 'O'].includes(m[8].toUpperCase())) lon = -lon;
+    return { lat, lon };
+  }
+
+  // Formato decimal: 41.553306, -8.381056 ou 41.553306 -8.381056
+  const decParts = s.split(/[\s,;]+/).map((p) => Number(p.replace(',', '.')));
+  if (decParts.length >= 2 && Number.isFinite(decParts[0]) && Number.isFinite(decParts[1])) {
+    return { lat: decParts[0], lon: decParts[1] };
+  }
+
+  return {};
+}
+
+function getCsvLastModified(rawCsv: string): string {
+  // 1. Tenta ler a data real de modificação do ficheiro via metadados (Node fs)
+  try {
+    const csvPath = path.resolve(process.cwd(), 'public/static/images/paragens/Paragens AdB.csv');
+    if (fs.existsSync(csvPath)) {
+      const stats = fs.statSync(csvPath);
+      const d = stats.mtime;
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}-${mm}-${yyyy}`;
+    }
+  } catch {
+    // fallback abaixo caso esteja em runtime edge sem fs
+  }
+
+  // 2. Fallback: data mais recente da coluna "Publicação site" no CSV
+  const raw = (rawCsv || '').replace(/^\uFEFF/, '');
+  const linhas = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (linhas.length > 1) {
+    const sep = linhas[0].split(';').length >= linhas[0].split(',').length ? ';' : ',';
+    const headers = parseCsvLinha(linhas[0], sep).map((h) => h.toLowerCase());
+    const iPub = headers.findIndex((h) => h.includes('publica'));
+    if (iPub >= 0) {
+      let bestTs = 0;
+      let bestStr = '';
+      for (const l of linhas.slice(1)) {
+        const val = (parseCsvLinha(l, sep)[iPub] || '').trim();
+        const m = val.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+        if (m) {
+          const ts = Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+          if (ts > bestTs) {
+            bestTs = ts;
+            bestStr = `${m[1]}-${m[2]}-${m[3]}`;
+          }
+        }
+      }
+      if (bestStr) return bestStr;
+    }
+  }
+
+  return '—';
+}
+
 function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
   const raw = (rawCsv || '').replace(/^\uFEFF/, '');
   const linhasCsv = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (linhasCsv.length === 0) return [];
 
-  // Deteta automaticamente se o ficheiro usa ; ou ,
   const primeiraLinha = linhasCsv[0];
   const sep = primeiraLinha.split(';').length >= primeiraLinha.split(',').length ? ';' : ',';
 
@@ -67,13 +143,21 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
   const isHeader = !/^\d+$/.test(headerCols[0] || '');
   const startIdx = isHeader ? 1 : 0;
 
-  // Índices pelas colunas do cabeçalho (com fallback para a ordem da tabela)
-  // [0] Ref | [1] Data | [2] Autor | [3] Ordem (a,b,c) | [4] Código | [5] Coroa | [6] Designação
-  const iRef = isHeader ? (headerCols.findIndex((h) => h === 'ref') >= 0 ? headerCols.findIndex((h) => h === 'ref') : 0) : 0;
-  const iOrdem = isHeader ? (headerCols.findIndex((h) => h.includes('ordem')) >= 0 ? headerCols.findIndex((h) => h.includes('ordem')) : 3) : 3;
-  const iCodigo = isHeader ? (headerCols.findIndex((h) => h.includes('cod') || h.includes('cód')) >= 0 ? headerCols.findIndex((h) => h.includes('cod') || h.includes('cód')) : 4) : 4;
-  const iNome = isHeader ? (headerCols.findIndex((h) => h.includes('designa') || h.includes('nome')) >= 0 ? headerCols.findIndex((h) => h.includes('designa') || h.includes('nome')) : 6) : 6;
-  const iEstado = isHeader ? headerCols.findIndex((h) => h.includes('estado') || h.includes('status')) : 8;
+  // Índices pelas colunas do cabeçalho atual:
+  // [0] Ref | [1] Data | [2] Autor | [3] Ordem | [4] Código | [5] Coroa | [6] Designação
+  // [7] Coordenadas | [8] Linhas | [9] Estado
+  const findIdx = (fn: (h: string) => boolean, fallback: number) => {
+    if (!isHeader) return fallback;
+    const idx = headerCols.findIndex(fn);
+    return idx >= 0 ? idx : fallback;
+  };
+
+  const iRef = findIdx((h) => h === 'ref', 0);
+  const iOrdem = findIdx((h) => h.includes('ordem'), 3);
+  const iCodigo = findIdx((h) => h.includes('cod') || h.includes('cód'), 4);
+  const iNome = findIdx((h) => h.includes('designa') || h.includes('nome'), 6);
+  const iCoords = findIdx((h) => h.includes('coord'), 7);
+  const iEstado = findIdx((h) => h.includes('estado') || h.includes('status'), 9);
 
   const porCodigo = new Map<string, ParagemCsvItem>();
 
@@ -85,9 +169,10 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
     const codigo = normalizarCodigo(codigoRaw);
     const nomeRaw = (cols[iNome] || '').trim();
     const nome = nomeRaw.replace(/^\d+\s*-\s*/, '').trim() || nomeRaw;
+    const { lat, lon } = parseCoordenadas(iCoords >= 0 ? cols[iCoords] : '');
     const est = normalizarEstado(iEstado >= 0 ? cols[iEstado] : '');
 
-    // Ignora linhas sem código numérico/identificador válido
+    // Ignora linhas vazias ou sem código
     if (!codigo) continue;
 
     if (!porCodigo.has(codigo)) {
@@ -96,16 +181,21 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
         nome,
         estado: est.key,
         estadoLabel: est.label,
+        lat,
+        lon,
         fotos: [],
         imagens: [],
       });
+    } else {
+      const existing = porCodigo.get(codigo)!;
+      if (!Number.isFinite(existing.lat) && Number.isFinite(lat)) existing.lat = lat;
+      if (!Number.isFinite(existing.lon) && Number.isFinite(lon)) existing.lon = lon;
     }
 
     const item = porCodigo.get(codigo)!;
     if (refRaw) {
       const cleanRef = refRaw.replace(/\.(jpg|jpeg|png|webp)$/i, '');
-      const hasWebPrefix = cleanRef.startsWith('web-');
-      const baseName = hasWebPrefix ? cleanRef : `web-${cleanRef}`;
+      const baseName = cleanRef.startsWith('web-') ? cleanRef : `web-${cleanRef}`;
       const src = ordemRaw
         ? `/static/images/paragens/${baseName}-${ordemRaw}.jpg`
         : `/static/images/paragens/${baseName}.jpg`;
@@ -118,7 +208,6 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
 
   const out: ParagemCsvItem[] = [];
   for (const item of porCodigo.values()) {
-    // Ordena sempre alfabeticamente pela coluna Ordem (a, b, c, d...)
     item.fotos.sort((a, b) => a.ordem.localeCompare(b.ordem, 'pt'));
     item.imagens = item.fotos.map((f) => f.src);
     out.push(item);
@@ -128,6 +217,7 @@ function carregarParagensCsv(rawCsv: string): ParagemCsvItem[] {
 }
 
 const paragensCsv = carregarParagensCsv(csvRaw);
+const ultimaAtualizacao = getCsvLastModified(csvRaw);
 ---
 
 <!doctype html>
@@ -238,6 +328,21 @@ const paragensCsv = carregarParagensCsv(csvRaw);
       .page-head p {
         font-size: 14.5px;
         color: var(--text-muted);
+      }
+      .page-head-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      .last-updated {
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+      .last-updated strong {
+        color: var(--adb-blue-light);
+        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
+        font-variant-numeric: tabular-nums;
       }
 
       .legend-pills {
@@ -589,6 +694,7 @@ const paragensCsv = carregarParagensCsv(csvRaw);
       @media (max-width: 760px) {
         .paragens-main { padding: 20px 12px 44px; }
         .paragens-title-svg { height: 24px; }
+        .page-head-right { align-items: flex-start; }
         .map-card { height: 60vh; min-height: 360px; }
       }
     </style>
@@ -604,10 +710,14 @@ const paragensCsv = carregarParagensCsv(csvRaw);
           </h1>
           <p>Pesquise por código ou nome ou clique numa paragem no mapa.</p>
         </div>
-        <div class="legend-pills" aria-label="Legenda de estado das paragens">
-          <span class="legend-pill"><img src="/static/images/par.svg" alt="Ativa" />Ativa</span>
-          <span class="legend-pill"><img src="/static/images/par-prov.svg" alt="Provisória" />Provisória</span>
-          <span class="legend-pill"><img src="/static/images/par-sup.svg" alt="Suprimida" />Suprimida</span>
+
+        <div class="page-head-right">
+          <span class="last-updated">Última atualização: <strong>{ultimaAtualizacao}</strong></span>
+          <div class="legend-pills" aria-label="Legenda de estado das paragens">
+            <span class="legend-pill"><img src="/static/images/par.svg" alt="Ativa" />Ativa</span>
+            <span class="legend-pill"><img src="/static/images/par-prov.svg" alt="Provisória" />Provisória</span>
+            <span class="legend-pill"><img src="/static/images/par-sup.svg" alt="Suprimida" />Suprimida</span>
+          </div>
         </div>
       </div>
 
@@ -683,7 +793,6 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         suprimida: '/static/images/par-sup.svg',
       };
 
-      // Mapeamento EXCLUSIVO pelo código da paragem (evita conflitos entre paragens com o mesmo nome)
       const csvByCode = new Map();
       (window.PARAGENS_CSV || []).forEach((item) => {
         if (item.codigo) csvByCode.set(String(item.codigo).padStart(4, '0'), item);
@@ -783,14 +892,15 @@ const paragensCsv = carregarParagensCsv(csvRaw);
               (dir.stops || []).forEach((st) => {
                 const code = formatStopCode(st.id);
                 if (!stopsMap.has(code)) {
-                  // Correspondência EXCLUSIVA pelo código numérico da paragem
                   const csvMatch = csvByCode.get(code);
+                  const lat = Number.isFinite(csvMatch?.lat) ? Number(csvMatch.lat) : Number(st.lat);
+                  const lon = Number.isFinite(csvMatch?.lon) ? Number(csvMatch.lon) : Number(st.lon);
 
                   stopsMap.set(code, {
                     codigo: code,
                     nome: st.name || csvMatch?.nome || code,
-                    lat: Number(st.lat),
-                    lon: Number(st.lon),
+                    lat,
+                    lon,
                     estado: csvMatch?.estado || 'ativa',
                     estadoLabel: csvMatch?.estadoLabel || 'Ativa',
                     imagens: csvMatch?.imagens || [],
@@ -803,7 +913,7 @@ const paragensCsv = carregarParagensCsv(csvRaw);
           console.error('Erro ao carregar paragens do GTFS:', err);
         }
 
-        // Adiciona paragens do CSV que tenham coordenadas mas não estejam no GTFS (ex.: suprimidas)
+        // Adiciona paragens do CSV que tenham coordenadas mas não constem no GTFS (ex.: provisórias/suprimidas)
         (window.PARAGENS_CSV || []).forEach((item) => {
           const code = item.codigo ? formatStopCode(item.codigo) : '';
           if (code && !stopsMap.has(code) && Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
@@ -919,7 +1029,6 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         });
       }
 
-      // Carregar MapLibre GL
       (function () {
         const s = document.createElement('script');
         s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
@@ -930,7 +1039,6 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         document.head.appendChild(s);
       })();
 
-      // Pesquisa por código ou nome
       const searchInput = document.getElementById('stop-search');
       const searchClear = document.getElementById('stop-search-clear');
       const searchResults = document.getElementById('search-results');
@@ -988,7 +1096,6 @@ const paragensCsv = carregarParagensCsv(csvRaw);
         if (!e.target.closest('.search-card')) searchResults.classList.remove('open');
       });
 
-      // Galeria / Lightbox
       const lightbox = document.getElementById('lightbox');
       const lbInfo = document.getElementById('lb-info');
       const lbImg = document.getElementById('lb-img');
