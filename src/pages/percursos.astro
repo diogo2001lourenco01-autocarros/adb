@@ -1,5 +1,7 @@
 ---
 import '@/styles/globals.css';
+import '@/styles/badges.css';
+import { TERMINAL_GROUPS, PLANNED_LINES } from '@/lib/lines';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
 ---
@@ -41,16 +43,6 @@ import Footer from '@/components/Footer.astro';
         --text-muted: rgba(255, 255, 255, 0.68);
         --text-dim: rgba(255, 255, 255, 0.45);
         --border-subtle: rgba(255, 255, 255, 0.09);
-
-        /* Cores dos terminais no centro */
-        --term-central: #d62828;
-        --term-agrolongo: #0067b8;
-        --term-raio: #1f9d3a;
-        --term-liberdade: #f28500;
-        --term-norton: #7e42b2;
-        --term-25abril: #f5cb00;
-        --term-atravessam: #1b242c;
-        --term-circulares: #00a3ad;
 
         /* Cores por tipologia de combustível (iguais à Lista do Dia) */
         --fuel-diesel: #D99A45;
@@ -305,7 +297,7 @@ import Footer from '@/components/Footer.astro';
         border: none;
         padding: 0;
         cursor: pointer;
-        border-radius: 5px;
+        border-radius: 7px;
         display: inline-flex;
         opacity: 0.35;
         filter: brightness(0.75);
@@ -331,37 +323,6 @@ import Footer from '@/components/Footer.astro';
         transform: none;
       }
 
-      /* ── BADGES UNIFORMIZADOS (38PX x 24PX) ──────────────────────── */
-      .lr-badge {
-        box-sizing: border-box;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        line-height: 1;
-        width: 38px;
-        height: 24px;
-        padding: 0;
-        border-radius: 5px;
-        text-align: center;
-        color: #fff;
-        white-space: nowrap;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        font-variant-numeric: tabular-nums;
-      }
-      .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
-      .term-central { background-color: var(--term-central); }
-      .term-agrolongo { background-color: var(--term-agrolongo); }
-      .term-raio { background-color: var(--term-raio); }
-      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
-      .term-norton { background-color: var(--term-norton); }
-      .term-25abril { background-color: var(--term-25abril); color: #000000; }
-      .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
-      .term-circulares { background-color: var(--term-circulares); }
-      .term-especiais { background-color: #ffffff; color: #000000; border: none; }
-
       /* Badge do veículo igual ao da Lista do Dia (com cor de combustível) */
       .bus-badge {
         box-sizing: border-box;
@@ -371,9 +332,9 @@ import Footer from '@/components/Footer.astro';
         justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
-        height: 24px;
-        padding: 0 7px;
-        border-radius: 5px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 7px;
         background-color: transparent;
         color: #fff;
         border: 1.5px solid rgba(255, 255, 255, 0.25);
@@ -929,37 +890,25 @@ import Footer from '@/components/Footer.astro';
 
     <Footer />
 
+    <script is:inline define:vars={{ TERMINAL_GROUPS, PLANNED_LINES }}>
+      window.TERMINAL_GROUPS = TERMINAL_GROUPS;
+      window.PLANNED_LINES = PLANNED_LINES;
+    </script>
+
     <script is:inline>
       const GTFS_INDEX_URL = '/api/gtfs/routes.json';
       const GTFS_ROUTE_BASE = '/api/gtfs/routes';
       const VEHICLE_STREAM_URL = 'https://tub.up.railway.app/vehicleStream';
 
-      // Linhas previstas (sem percurso no GTFS)
-      const PLANNED_LINES = [
-        { short_name: '100', long_name: 'Linha prevista', cls: 'term-raio', color: '#1f9d3a', planned: true },
-        { short_name: '101', long_name: 'Linha prevista', cls: 'term-raio', color: '#1f9d3a', planned: true },
-        { short_name: '940', long_name: 'Linha prevista', cls: 'term-circulares', color: '#00a3ad', planned: true },
-        { short_name: '941', long_name: 'Linha prevista', cls: 'term-circulares', color: '#00a3ad', planned: true },
-      ];
+      const PLANNED_LINES = window.PLANNED_LINES || [];
+      const TERMINAL_GROUPS = window.TERMINAL_GROUPS || [];
 
-      // Grupos de terminais (mesma organização da Lista do Dia)
-      const TERMINAL_GROUPS = [
-        { name: 'Linhas Especiais', cls: 'term-especiais', color: '#ffffff', lines: [44, 122, 700] },
-        { name: 'Avenida Central', cls: 'term-central', color: '#d62828', lines: [3, 33, 72, 73, 81, 92, 93, 99, 315, 501, 900, 911, 914, 920, 928, 933, 935, 937, 942, 945, 949] },
-        { name: 'Praça Conde de Agrolongo', cls: 'term-agrolongo', color: '#0067b8', lines: [14, 21, 32, 35, 46, 50, 54, 84] },
-        { name: 'Rua do Raio', cls: 'term-raio', color: '#1f9d3a', lines: [18, 38, 39, 57, 58, 70, 88, 97] },
-        { name: 'Avenida da Liberdade', cls: 'term-liberdade text-dark', color: '#f28500', lines: [12, 20, 34, 59, 60, 76, 83] },
-        { name: 'Avenida General Norton de Matos', cls: 'term-norton', color: '#7e42b2', lines: [6, 13, 23, 36, 37, 53] },
-        { name: 'Rua 25 de Abril', cls: 'term-25abril text-dark', color: '#f5cb00', lines: [8, 31, 63] },
-        { name: 'Atravessam a cidade', cls: 'term-atravessam', color: '#1b242c', lines: [2, 5, 7, 9, 19, 24, 45, 66, 80, 89, 90, 91, 95, 96, 907, 995] },
-        { name: 'Urbanas e Circulares', cls: 'term-circulares', color: '#00a3ad', lines: [40, 41, 42, 43, 52, 74, 85, 87, 94, 98, 943] },
-      ];
-
-      // Construir mapa rápido linha -> estilo
+      // Construir mapa rápido linha -> estilo (incluindo text-dark a partir de lines.ts)
       const LINE_STYLE_MAP = {};
       TERMINAL_GROUPS.forEach((g) => {
+        const cls = g.darkText ? `${g.cls} text-dark` : g.cls;
         g.lines.forEach((num) => {
-          LINE_STYLE_MAP[String(num)] = { cls: g.cls, color: g.color };
+          LINE_STYLE_MAP[String(num)] = { cls, color: g.color };
         });
       });
       PLANNED_LINES.forEach((p) => {
@@ -1013,7 +962,6 @@ import Footer from '@/components/Footer.astro';
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       }
 
-      // Deteta a paragem mais próxima tendo em conta todas as variantes/sentidos da linha
       function findNextStopName(lat, lon, directionId) {
         if (!currentRoute || !Array.isArray(currentRoute.directions)) return null;
         if (lat == null || lon == null || Number.isNaN(Number(lat)) || Number.isNaN(Number(lon))) return null;
@@ -1045,7 +993,6 @@ import Footer from '@/components/Footer.astro';
         };
 
         scanDirs(pool);
-        // Se a paragem mais próxima do sentido indicado estiver muito longe (> 250m), procura em todas as variantes
         if (bestDist > 250 && pool !== allDirs) {
           scanDirs(allDirs);
         }
@@ -1121,7 +1068,6 @@ import Footer from '@/components/Footer.astro';
         }
       }
 
-      // Atualiza o popup do autocarro IN-PLACE para NÃO interromper nem reiniciar o scroll automático
       function updateTrackedPopup(v) {
         if (!popup || !popup.isOpen()) return;
         const lngLat = [Number(v.lon), Number(v.lat)];
@@ -1130,7 +1076,6 @@ import Footer from '@/components/Footer.astro';
         const el = popup.getElement();
         if (!el) return;
 
-        // Atualiza sentido
         const dirEl = el.querySelector('.pu-dir-line');
         if (dirEl) {
           const hasDir = v.direction !== null && v.direction !== 'null' && v.direction !== undefined && v.direction !== 'undefined';
@@ -1138,7 +1083,6 @@ import Footer from '@/components/Footer.astro';
           dirEl.textContent = `Sentido: ${dirLabel}`;
         }
 
-        // Atualiza hora
         const timeEl = el.querySelector('.pu-time-line');
         if (timeEl) {
           const time = v.time ? new Date(Number(v.time) * 1000).toLocaleTimeString('pt-PT') : null;
@@ -1150,7 +1094,6 @@ import Footer from '@/components/Footer.astro';
           }
         }
 
-        // Só mexe no texto e na animação da Próxima Paragem se o nome mudar realmente!
         const nextStopRow = el.querySelector('.pu-next-stop');
         if (nextStopRow) {
           const newStop = findNextStopName(v.lat, v.lon, v.direction) || '';
@@ -1163,7 +1106,6 @@ import Footer from '@/components/Footer.astro';
               if (track) {
                 track.classList.remove('is-scrolling');
                 track.innerHTML = `<strong>${newStop}</strong>`;
-                // Força reflow mínimo para reiniciar a nova paragem com o novo tamanho
                 void track.offsetWidth;
                 applyNextStopMarquee();
               }
@@ -1195,7 +1137,7 @@ import Footer from '@/components/Footer.astro';
       let viewMode = 'zones';
       const routeCache = new Map();
       let currentRoute = null;
-      let currentDirId = 'all'; // 'all' (Ambos), 0 (Ascendente) ou 1 (Descendente)
+      let currentDirId = 'all';
       let currentVariantIdx = 0;
       let currentSpineStops = [];
       let map = null;
@@ -1205,8 +1147,7 @@ import Footer from '@/components/Footer.astro';
       let allLiveVehicles = [];
       let trackedBusId = null;
 
-      // Elementos persistentes dos autocarros na espinha (para deslizar sem piscar)
-      const spineBusEls = new Map(); // busId -> { el, vehicle }
+      const spineBusEls = new Map();
 
       function clearSpineBuses() {
         const layer = document.getElementById('spine-buses-layer');
@@ -1214,7 +1155,6 @@ import Footer from '@/components/Footer.astro';
         spineBusEls.clear();
       }
 
-      // Calcula a posição vertical (px) interpolada suavemente entre as paragens da espinha
       function computeSpineY(vLat, vLon, stopEls) {
         const n = currentSpineStops.length;
         if (n === 0 || stopEls.length === 0) return null;
@@ -1263,13 +1203,11 @@ import Footer from '@/components/Footer.astro';
         return yBest + (yNeighbor - yBest) * t;
       }
 
-      // Atualiza os ícones dos carros ao longo da espinha SEM recriar o DOM (só no modo Ascendente ou Descendente)
       function updateSpineBuses(matchingVehicles) {
         const layer = document.getElementById('spine-buses-layer');
         const list = document.getElementById('spine-list');
         if (!layer || !list) return;
 
-        // Só exibe autocarros na espinha quando um único sentido estiver selecionado
         if (currentDirId === 'all' || !matchingVehicles || matchingVehicles.length === 0 || !currentSpineStops.length) {
           clearSpineBuses();
           return;
@@ -1328,7 +1266,6 @@ import Footer from '@/components/Footer.astro';
           }
         });
 
-        // Remove apenas os veículos que saíram do sentido atual
         spineBusEls.forEach((record, id) => {
           if (!activeIds.has(id)) {
             record.el.remove();
@@ -1379,10 +1316,8 @@ import Footer from '@/components/Footer.astro';
           map.getSource('live-buses')?.setData(geojson);
         }
 
-        // Atualiza os ícones dos autocarros na espinha (suave, sem piscar)
         updateSpineBuses(matching);
 
-        // Mantém o balão colado ao autocarro selecionado SEM reiniciar o marquee
         if (trackedBusId && popup && popup.isOpen()) {
           const tracked = matching.find((v) => String(v.busId) === String(trackedBusId));
           if (tracked) {
@@ -1540,7 +1475,6 @@ import Footer from '@/components/Footer.astro';
             },
           });
 
-          // Fonte dos autocarros em tempo real (com ícone /static/images/bus.svg)
           map.addSource('live-buses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 
           const busImg = new Image(64, 64);
@@ -1596,7 +1530,6 @@ import Footer from '@/components/Footer.astro';
           };
           busImg.src = '/static/images/bus.svg';
 
-          // Ao clicar fora das paragens e autocarros, fecha os balões terminais e pára de seguir
           map.on('click', (e) => {
             const layers = ['route-stops-circle'];
             if (map.getLayer('live-buses-icon')) layers.push('live-buses-icon');
@@ -1607,7 +1540,6 @@ import Footer from '@/components/Footer.astro';
             }
           });
 
-          // Ao clicar numa paragem
           map.on('click', 'route-stops-circle', (e) => {
             clearTerminalPopups();
             trackedBusId = null;
@@ -1624,7 +1556,6 @@ import Footer from '@/components/Footer.astro';
         });
       }
 
-      // Alternar Ver por zonas / Ver por ordem
       const btnViewZones = document.getElementById('btn-view-zones');
       const btnViewOrder = document.getElementById('btn-view-order');
       const lineSearchInput = document.getElementById('line-search');
@@ -1846,7 +1777,6 @@ import Footer from '@/components/Footer.astro';
 
         if (!activeDir) return;
 
-        // Espinha e Origem/Destino usam diretamente os dados do GTFS
         const stops = activeDir.stops || [];
         currentSpineStops = stops;
 

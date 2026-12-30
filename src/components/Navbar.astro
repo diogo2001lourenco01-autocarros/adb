@@ -10,7 +10,7 @@ const isActive = (key: string, path: string) =>
   active === key || currentPath === path || currentPath.startsWith(`${path}/`);
 
 const isPercursosActive = isActive('percursos', '/percursos');
-const isListaActive = isActive('lista', '/lista-do-dia');
+const isListaActive = isActive('lista', '/lista');
 const isTempoRealActive =
   active === 'tempo-real' ||
   isPercursosActive ||
@@ -28,7 +28,7 @@ const tempoRealItems = [
   },
   {
     key: 'lista',
-    href: '/lista-do-dia',
+    href: '/lista',
     label: 'Lista do Dia',
     desc: 'Veículos alocados por linha',
     active: isListaActive,

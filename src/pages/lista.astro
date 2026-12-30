@@ -1,5 +1,6 @@
 ---
 import '@/styles/globals.css';
+import '@/styles/badges.css';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
 
@@ -202,15 +203,6 @@ const busHistoryCols = [
         --text-dim: rgba(255, 255, 255, 0.45);
         --border-subtle: rgba(255, 255, 255, 0.09);
 
-        --term-central: #d62828;
-        --term-agrolongo: #0067b8;
-        --term-raio: #1f9d3a;
-        --term-liberdade: #f28500;
-        --term-norton: #7e42b2;
-        --term-25abril: #f5cb00;
-        --term-atravessam: #1b242c;
-        --term-circulares: #00a3ad;
-
         --fuel-diesel: #D99A45;
         --fuel-electric: #39BCE0;
         --fuel-gnv: #55C58A;
@@ -248,7 +240,6 @@ const busHistoryCols = [
         z-index: 0;
       }
 
-      /* Esconder o X nativo pequeno/escuro dos inputs de pesquisa */
       input[type="search"]::-webkit-search-decoration,
       input[type="search"]::-webkit-search-cancel-button,
       input[type="search"]::-webkit-search-results-button,
@@ -258,7 +249,6 @@ const busHistoryCols = [
         display: none;
       }
 
-      /* Botão X personalizado uniforme para ambas as pesquisas */
       .search-clear-btn {
         position: absolute;
         right: 8px;
@@ -282,14 +272,8 @@ const busHistoryCols = [
         border-color: rgba(77, 184, 240, 0.55);
         color: #fff;
       }
-      .search-clear-btn[hidden] {
-        display: none;
-      }
-      .search-clear-btn svg {
-        width: 12px;
-        height: 12px;
-        display: block;
-      }
+      .search-clear-btn[hidden] { display: none; }
+      .search-clear-btn svg { width: 12px; height: 12px; display: block; }
 
       .lista-main {
         position: relative;
@@ -301,7 +285,6 @@ const busHistoryCols = [
         flex: 1;
       }
 
-      /* Cabeçalho da página */
       .lista-head {
         display: flex;
         align-items: flex-end;
@@ -342,7 +325,6 @@ const busHistoryCols = [
         line-height: 1;
       }
 
-      /* Pesquisa de histórico (30 dias) */
       .vehicle-history-box { margin-bottom: 18px; }
       .vh-form {
         display: flex;
@@ -480,7 +462,6 @@ const busHistoryCols = [
         .vh-services::-webkit-scrollbar { display: none; }
       }
 
-      /* Cartão principal da lista */
       .lista-card {
         background: var(--bg-surface);
         backdrop-filter: blur(14px);
@@ -491,7 +472,6 @@ const busHistoryCols = [
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
       }
 
-      /* Barra de ferramentas compacta (1 linha no desktop) */
       .lista-toolbar {
         padding: 16px 20px 14px;
         background: rgba(8, 18, 27, 0.52);
@@ -581,7 +561,6 @@ const busHistoryCols = [
       }
       #lista-search:focus { border-color: var(--adb-blue-border); }
 
-      /* Cápsulas de vista e filtro de combustível */
       .toolbar-bottom {
         display: flex;
         align-items: center;
@@ -637,7 +616,6 @@ const busHistoryCols = [
       .fuel-swatch.electric { border-color: var(--fuel-electric); }
       .fuel-swatch.gnv { border-color: var(--fuel-gnv); }
 
-      /* Estatísticas do dia */
       .stats-dropdown {
         border-bottom: 1px solid var(--border-subtle);
         background: rgba(8, 18, 27, 0.22);
@@ -702,7 +680,6 @@ const busHistoryCols = [
       .fuel-bar-fill.electric { background: var(--fuel-electric); }
       .fuel-bar-fill.gnv { background: var(--fuel-gnv); }
 
-      /* Corpo da lista */
       .alloc-body { padding: 14px 20px 24px; min-height: 220px; }
       .network-section { margin-bottom: 18px; }
       .network-section:last-child { margin-bottom: 0; }
@@ -770,26 +747,6 @@ const busHistoryCols = [
       }
       .line-row:hover { background: rgba(255, 255, 255, 0.04); }
 
-      .lr-badge {
-        box-sizing: border-box;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'DINBlack', Helvetica, Arial, sans-serif;
-        font-size: 12.5px;
-        line-height: 1;
-        width: 38px;
-        height: 24px;
-        border-radius: 5px;
-        color: #fff;
-        white-space: nowrap;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        text-decoration: none;
-        cursor: pointer;
-      }
-      .lr-badge.text-dark { color: #000000; border: 1px solid rgba(0, 0, 0, 0.15); }
-
       .line-toast {
         position: fixed;
         bottom: 24px;
@@ -820,13 +777,14 @@ const busHistoryCols = [
         justify-content: center;
         font-family: 'DINBlack', Helvetica, Arial, sans-serif;
         font-size: 12.5px;
-        height: 24px;
-        padding: 0 7px;
-        border-radius: 5px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 7px;
         background-color: transparent;
         color: #fff;
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         text-decoration: none;
+        font-variant-numeric: tabular-nums;
         transition: background-color 0.12s ease;
       }
       .bus-badge:hover { background-color: rgba(255, 255, 255, 0.08); }
@@ -834,16 +792,6 @@ const busHistoryCols = [
       .fuel-diesel { border-color: var(--fuel-diesel); color: var(--fuel-diesel); }
       .fuel-electric { border-color: var(--fuel-electric); color: var(--fuel-electric); }
       .fuel-gnv { border-color: var(--fuel-gnv); color: var(--fuel-gnv); }
-
-      .term-central { background-color: var(--term-central); }
-      .term-agrolongo { background-color: var(--term-agrolongo); }
-      .term-raio { background-color: var(--term-raio); }
-      .term-liberdade { background-color: var(--term-liberdade); color: #000000; }
-      .term-norton { background-color: var(--term-norton); }
-      .term-25abril { background-color: var(--term-25abril); color: #000000; }
-      .term-atravessam { background-color: var(--term-atravessam); border: 1px solid rgba(255, 255, 255, 0.25); }
-      .term-circulares { background-color: var(--term-circulares); }
-      .term-especiais { background-color: #ffffff; color: #000000; border: none; }
 
       .alloc-empty { padding: 48px 24px; font-size: 14px; color: var(--text-dim); text-align: center; }
       .alloc-footer {
@@ -889,7 +837,7 @@ const busHistoryCols = [
       </div>
 
       <section class="vehicle-history-box" aria-label="Pesquisar histórico de veículo nos últimos 30 dias">
-        <form class="vh-form" method="get" action="/lista-do-dia">
+        <form class="vh-form" method="get" action="/lista">
           <input type="hidden" name="date" value={queryDate} />
           <div class="vh-input-wrap">
             <input
@@ -916,7 +864,7 @@ const busHistoryCols = [
           </div>
           <button type="submit" class="vh-submit-btn">Ver últimos 30 dias</button>
           {queryBus && isQueryBusValid && (
-            <a href={`/lista-do-dia?date=${encodeURIComponent(queryDate)}`} class="vh-clear-btn">Limpar</a>
+            <a href={`/lista?date=${encodeURIComponent(queryDate)}`} class="vh-clear-btn">Limpar</a>
           )}
         </form>
 
@@ -946,7 +894,7 @@ const busHistoryCols = [
                     <div class="vh-col">
                       {colItems.map((dayItem) => (
                         <div class="vh-row">
-                          <a href={`/lista-do-dia?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link">
+                          <a href={`/lista?date=${encodeURIComponent(dayItem.iso)}`} class="vh-date-link">
                             {dayItem.pt}
                           </a>
                           <div class="vh-services" data-lines={dayItem.lines.join(',')}>
@@ -1085,7 +1033,7 @@ const busHistoryCols = [
         [344, 354],
         [410, 410],
         [418, 419],
-        [422, 429], // 422 + 423 a 429
+        [422, 429],
         [900, 924],
         [1001, 1081],
       ];
@@ -1372,7 +1320,7 @@ const busHistoryCols = [
       function buildBusBadgesHTML(buses) {
         return sortBusesNumeric(buses).map((b) => {
           const fuelClass = getFuelClass(b.busId);
-          return `<a href="/lista-do-dia?date=${encodeURIComponent(picker.value)}&bus=${encodeURIComponent(b.busId)}" class="bus-badge ${fuelClass}">${b.busId}</a>`;
+          return `<a href="/lista?date=${encodeURIComponent(picker.value)}&bus=${encodeURIComponent(b.busId)}" class="bus-badge ${fuelClass}">${b.busId}</a>`;
         }).join('');
       }
 
@@ -1531,7 +1479,6 @@ const busHistoryCols = [
         const diurnasGroups = useWeekendSchedule ? WEEKEND_DIURNAS : WEEKDAY_DIURNAS;
         renderStats(diurnasGroups);
 
-        // Se o utilizador pesquisar um número que não é linha nem frota válida -> "Sem dados"
         if (searchQuery && /^\d+$/.test(searchQuery)) {
           const isLine = LINE_META_MAP.has(searchQuery);
           if (!isLine && !isValidFleetNumber(searchQuery)) {
