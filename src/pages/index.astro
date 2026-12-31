@@ -655,7 +655,7 @@ const sugestoesLeitura = rawArticles.slice(0, 3).map((entry) => ({
           Obrigado por nos acompanhares ao longo do último ano. Que 2027 traga ótimas viagens e muitas novidades!
         </p>
 
-        <button type="button" class="ny-btn" id="ny-cta">Entrar no Portal</button>
+        <button type="button" class="ny-btn" id="ny-cta">Entrar no Portal AdB</button>
       </div>
     </div>
 
@@ -689,26 +689,26 @@ const sugestoesLeitura = rawArticles.slice(0, 3).map((entry) => ({
 
         function createBurst(x, y) {
           const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-          const count = 38 + Math.floor(Math.random() * 24);
+          const count = 52 + Math.floor(Math.random() * 28);
           for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-            const speed = 1.6 + Math.random() * 3.8;
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
+            const speed = 1.8 + Math.random() * 4.5;
             particles.push({
               x,
               y,
               vx: Math.cos(angle) * speed,
               vy: Math.sin(angle) * speed,
               alpha: 1,
-              decay: 0.012 + Math.random() * 0.014,
-              radius: 1.5 + Math.random() * 2,
+              decay: 0.01 + Math.random() * 0.012,
+              radius: 1.8 + Math.random() * 2.2,
               color,
             });
           }
         }
 
         function launchRandomFirework() {
-          const x = width * (0.15 + Math.random() * 0.7);
-          const y = height * (0.14 + Math.random() * 0.45);
+          const x = width * (0.12 + Math.random() * 0.76);
+          const y = height * (0.12 + Math.random() * 0.48);
           createBurst(x, y);
         }
 
@@ -717,10 +717,13 @@ const sugestoesLeitura = rawArticles.slice(0, 3).map((entry) => ({
 
           for (let i = particles.length - 1; i >= 0; i--) {
             const p = particles[i];
+            const prevX = p.x;
+            const prevY = p.y;
+
             p.x += p.vx;
             p.y += p.vy;
-            p.vy += 0.04; // gravidade ligeira
-            p.vx *= 0.985;
+            p.vy += 0.042; // gravidade ligeira
+            p.vx *= 0.986;
             p.alpha -= p.decay;
 
             if (p.alpha <= 0) {
@@ -730,7 +733,17 @@ const sugestoesLeitura = rawArticles.slice(0, 3).map((entry) => ({
 
             ctx.save();
             ctx.globalAlpha = p.alpha;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.radius * 0.9;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(prevX, prevY);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+
             ctx.fillStyle = p.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
             ctx.fill();
@@ -746,8 +759,9 @@ const sugestoesLeitura = rawArticles.slice(0, 3).map((entry) => ({
           document.body.style.overflow = 'hidden';
 
           launchRandomFirework();
-          setTimeout(launchRandomFirework, 260);
-          spawnTimer = setInterval(launchRandomFirework, 900);
+          setTimeout(launchRandomFirework, 220);
+          setTimeout(launchRandomFirework, 480);
+          spawnTimer = setInterval(launchRandomFirework, 680);
           animate();
         }
 
