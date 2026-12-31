@@ -1,6 +1,6 @@
 ---
 interface Props {
-  active?: 'tempo-real' | 'percursos' | 'arquivo' | 'radar' | 'sobre' | 'lista' | '';
+  active?: 'tempo-real' | 'percursos' | 'arquivo' | 'fotografias' | 'folhetos' | 'radar' | 'sobre' | 'lista' | '';
 }
 
 const { active = '' } = Astro.props;
@@ -17,6 +17,17 @@ const isTempoRealActive =
   isListaActive ||
   currentPath === '/tempo-real' ||
   currentPath.startsWith('/tempo-real/');
+
+const isFolhetosActive = isActive('folhetos', '/arquivo/folhetos');
+const isFotografiasActive =
+  active === 'fotografias' ||
+  currentPath === '/arquivo' ||
+  currentPath === '/arquivo/';
+const isArquivoActive =
+  active === 'arquivo' ||
+  isFotografiasActive ||
+  isFolhetosActive ||
+  currentPath.startsWith('/arquivo/');
 
 const tempoRealItems = [
   {
@@ -35,8 +46,24 @@ const tempoRealItems = [
   },
 ];
 
+const arquivoItems = [
+  {
+    key: 'fotografias',
+    href: '/arquivo',
+    label: 'Fotografias',
+    desc: 'Registos fotográficos da frota',
+    active: isFotografiasActive,
+  },
+  {
+    key: 'folhetos',
+    href: '/arquivo/folhetos',
+    label: 'Folhetos',
+    desc: 'Horários e comunicados históricos',
+    active: isFolhetosActive,
+  },
+];
+
 const navItems = [
-  { key: 'arquivo', href: '/arquivo', label: 'Arquivo' },
   { key: 'radar', href: '/radar-adb', label: 'Radar AdB' },
   { key: 'sobre', href: '/sobre', label: 'Sobre' },
 ];
@@ -57,11 +84,10 @@ const navItems = [
     <!-- Navegação Desktop em cápsula -->
     <nav class="desktop-nav" aria-label="Navegação principal">
       <!-- Dropdown Tempo Real -->
-      <div class="nav-dropdown" id="nav-dropdown-tempo-real">
+      <div class="nav-dropdown" data-dropdown="tempo-real">
         <button
           type="button"
           class:list={['nav-link nav-dropdown-trigger', isTempoRealActive && 'is-active']}
-          id="tempo-real-trigger"
           aria-expanded="false"
           aria-haspopup="true"
           aria-controls="tempo-real-menu"
@@ -74,6 +100,36 @@ const navItems = [
 
         <div class="nav-dropdown-menu" id="tempo-real-menu" role="menu" aria-label="Opções de Tempo Real">
           {tempoRealItems.map((sub) => (
+            <a
+              href={sub.href}
+              class:list={['dropdown-item', sub.active && 'is-active']}
+              role="menuitem"
+              aria-current={sub.active ? 'page' : undefined}
+            >
+              <span class="dropdown-item-title">{sub.label}</span>
+              <span class="dropdown-item-desc">{sub.desc}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Dropdown Arquivo -->
+      <div class="nav-dropdown" data-dropdown="arquivo">
+        <button
+          type="button"
+          class:list={['nav-link nav-dropdown-trigger', isArquivoActive && 'is-active']}
+          aria-expanded="false"
+          aria-haspopup="true"
+          aria-controls="arquivo-menu"
+        >
+          <span>Arquivo</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <div class="nav-dropdown-menu" id="arquivo-menu" role="menu" aria-label="Opções de Arquivo">
+          {arquivoItems.map((sub) => (
             <a
               href={sub.href}
               class:list={['dropdown-item', sub.active && 'is-active']}
@@ -134,7 +190,7 @@ const navItems = [
         <button
           type="button"
           class:list={['mobile-link mobile-group-trigger', isTempoRealActive && 'is-active']}
-          id="mobile-tempo-real-trigger"
+          data-mobile-group="tempo-real"
           aria-expanded="true"
           aria-controls="mobile-tempo-real-sub"
         >
@@ -146,6 +202,40 @@ const navItems = [
 
         <div class="mobile-sublist open" id="mobile-tempo-real-sub">
           {tempoRealItems.map((sub) => (
+            <a
+              href={sub.href}
+              class:list={['mobile-sublink', sub.active && 'is-active']}
+              aria-current={sub.active ? 'page' : undefined}
+            >
+              <span class="mobile-sublink-text">
+                <strong>{sub.label}</strong>
+                <small>{sub.desc}</small>
+              </span>
+              <svg class="mobile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Grupo Arquivo (mobile) -->
+      <div class:list={['mobile-group', isArquivoActive && 'is-active']}>
+        <button
+          type="button"
+          class:list={['mobile-link mobile-group-trigger', isArquivoActive && 'is-active']}
+          data-mobile-group="arquivo"
+          aria-expanded="true"
+          aria-controls="mobile-arquivo-sub"
+        >
+          <span>Arquivo</span>
+          <svg class="mobile-chevron mobile-group-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <div class="mobile-sublist open" id="mobile-arquivo-sub">
+          {arquivoItems.map((sub) => (
             <a
               href={sub.href}
               class:list={['mobile-sublink', sub.active && 'is-active']}
@@ -195,7 +285,6 @@ const navItems = [
     transition: background-color 0.2s ease, box-shadow 0.2s ease;
   }
 
-  /* Linha de luz azul sutil na base do cabeçalho */
   .site-header::after {
     content: '';
     position: absolute;
@@ -219,7 +308,6 @@ const navItems = [
     gap: 20px;
   }
 
-  /* Marca */
   .brand-wrap {
     display: flex;
     align-items: center;
@@ -261,7 +349,6 @@ const navItems = [
     user-select: none;
   }
 
-  /* Cápsula central de navegação (Desktop) */
   .desktop-nav {
     display: inline-flex;
     align-items: center;
@@ -305,7 +392,6 @@ const navItems = [
       inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
 
-  /* Dropdown Desktop (Tempo Real) */
   .nav-dropdown {
     position: relative;
   }
@@ -344,7 +430,6 @@ const navItems = [
     transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
     z-index: 220;
   }
-  /* Ponte invisível para evitar fechar ao mover o rato do botão para o menu */
   .nav-dropdown-menu::before {
     content: '';
     position: absolute;
@@ -392,7 +477,6 @@ const navItems = [
     line-height: 1.25;
   }
 
-  /* Ações à direita */
   .header-actions {
     display: flex;
     align-items: center;
@@ -400,7 +484,6 @@ const navItems = [
     flex-shrink: 0;
   }
 
-  /* Botão menu mobile (redondo) */
   .mobile-menu-btn {
     display: none;
     width: 42px;
@@ -420,7 +503,6 @@ const navItems = [
     border-color: rgba(77, 184, 240, 0.45);
   }
 
-  /* Drawer Mobile */
   .mobile-drawer {
     position: fixed;
     inset: 70px 0 0 0;
@@ -486,7 +568,6 @@ const navItems = [
     color: #4db8f0;
   }
 
-  /* Subgrupo mobile Tempo Real */
   .mobile-group {
     display: flex;
     flex-direction: column;
@@ -543,7 +624,6 @@ const navItems = [
     line-height: 1.2;
   }
 
-  /* Responsividade */
   @media (max-width: 820px) {
     .desktop-nav {
       display: none;
@@ -575,33 +655,42 @@ const navItems = [
     const iconOpen = document.getElementById('icon-open');
     const iconClose = document.getElementById('icon-close');
 
-    // Dropdown Desktop "Tempo Real"
-    const trDropdown = document.getElementById('nav-dropdown-tempo-real');
-    const trTrigger = document.getElementById('tempo-real-trigger');
+    // Dropdowns Desktop (Tempo Real e Arquivo)
+    const dropdowns = Array.from(document.querySelectorAll('.nav-dropdown'));
 
-    function setDropdownOpen(open) {
-      trDropdown?.classList.toggle('open', open);
-      trTrigger?.setAttribute('aria-expanded', String(open));
+    function closeAllDropdowns(except = null) {
+      dropdowns.forEach((dd) => {
+        if (dd === except) return;
+        dd.classList.remove('open');
+        dd.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
+      });
     }
 
-    trTrigger?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setDropdownOpen(!trDropdown?.classList.contains('open'));
+    dropdowns.forEach((dd) => {
+      const trigger = dd.querySelector('.nav-dropdown-trigger');
+      trigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !dd.classList.contains('open');
+        closeAllDropdowns(dd);
+        dd.classList.toggle('open', willOpen);
+        trigger.setAttribute('aria-expanded', String(willOpen));
+      });
     });
 
     document.addEventListener('click', (e) => {
-      if (trDropdown && !trDropdown.contains(e.target)) {
-        setDropdownOpen(false);
+      if (!e.target.closest('.nav-dropdown')) {
+        closeAllDropdowns();
       }
     });
 
-    // Subgrupo Mobile "Tempo Real"
-    const mobileTrTrigger = document.getElementById('mobile-tempo-real-trigger');
-    const mobileTrSub = document.getElementById('mobile-tempo-real-sub');
-
-    mobileTrTrigger?.addEventListener('click', () => {
-      const isOpen = mobileTrSub?.classList.toggle('open');
-      mobileTrTrigger.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    // Subgrupos Mobile (Tempo Real e Arquivo)
+    document.querySelectorAll('.mobile-group-trigger').forEach((trigger) => {
+      const targetId = trigger.getAttribute('aria-controls');
+      const sublist = targetId ? document.getElementById(targetId) : null;
+      trigger.addEventListener('click', () => {
+        const isOpen = sublist?.classList.toggle('open');
+        trigger.setAttribute('aria-expanded', String(Boolean(isOpen)));
+      });
     });
 
     function setMobileOpen(open) {
@@ -623,7 +712,7 @@ const navItems = [
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (trDropdown?.classList.contains('open')) setDropdownOpen(false);
+        closeAllDropdowns();
         if (mobileDrawer?.classList.contains('open')) setMobileOpen(false);
       }
     });
