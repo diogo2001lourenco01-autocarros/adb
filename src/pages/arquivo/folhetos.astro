@@ -176,41 +176,6 @@ const folhetosClient = folhetos.map((f) => ({
         flex: 1;
       }
 
-      .nav {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        margin-bottom: 20px;
-      }
-      @media (max-width: 720px) { .nav { grid-template-columns: 1fr; } }
-
-      .nav-item {
-        height: 48px;
-        width: 100%;
-        padding: 0 16px;
-        border-radius: 10px;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-      }
-      a.nav-item:hover { background: var(--bg-surface-hover); border-color: var(--adb-blue-light); }
-      a.nav-item.ativo { background: var(--adb-blue); border-color: var(--adb-blue); }
-      .nav-item.disabled { opacity: 0.55; cursor: not-allowed; user-select: none; }
-
-      .nav-svg { height: 19px; width: auto; max-width: 145px; object-fit: contain; display: block; }
-      .nav-svg--maquina { height: 20.5px; transform: translateY(1px) scaleY(0.92); }
-      .badge-breve {
-        font-size: 11px;
-        padding: 2px 7px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-      }
-
       .barra-topo {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -684,24 +649,9 @@ const folhetosClient = folhetos.map((f) => ({
     </style>
   </head>
   <body>
-    <Navbar active="arquivo" />
+    <Navbar active="folhetos" />
 
     <main class="arquivo-main">
-      <nav class="nav" aria-label="Secções do arquivo">
-        <a href="/arquivo" class="nav-item">
-          <img src="/static/images/fotografias.svg" alt="Fotos" class="nav-svg" />
-        </a>
-
-        <span class="nav-item disabled" aria-disabled="true">
-          <img src="/static/images/maquina-do-tempo.svg" alt="Máquina do Tempo" class="nav-svg nav-svg--maquina" />
-          <span class="badge-breve">brevemente</span>
-        </span>
-
-        <a href="/arquivo/folhetos" class="nav-item ativo" aria-current="page">
-          <img src="/static/images/folhetos.svg" alt="Folhetos" class="nav-svg" />
-        </a>
-      </nav>
-
       <div class="barra-topo">
         <input
           type="search"

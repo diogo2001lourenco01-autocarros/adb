@@ -12,6 +12,7 @@ interface FotoCsvRow {
   veiculo: string;
   estado: string;
   matricula: string;
+  matriculaGrupos: [string, string, string] | null;
   modelo: string;
   linha: string;
   bandeira: string;
@@ -57,10 +58,15 @@ function formatarEstado(estado?: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function formatarMatriculaPt(mat?: string): string {
+function parseMatriculaPt(mat?: string): { texto: string; grupos: [string, string, string] | null } {
   const limpa = (mat || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  if (limpa.length !== 6) return (mat || '-').toUpperCase();
-  return `${limpa.slice(0, 2)}-${limpa.slice(2, 4)}-${limpa.slice(4, 6)}`;
+  if (limpa.length !== 6) {
+    return { texto: (mat || '-').toUpperCase(), grupos: null };
+  }
+  const g1 = limpa.slice(0, 2);
+  const g2 = limpa.slice(2, 4);
+  const g3 = limpa.slice(4, 6);
+  return { texto: `${g1} ${g2} ${g3}`, grupos: [g1, g2, g3] };
 }
 
 function classeEstado(estado?: string): string {
@@ -126,7 +132,8 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
 
       const veiculo = limparCelula(iVeiculo >= 0 ? cols[iVeiculo] : '');
       const estado = formatarEstado(iEstado >= 0 ? cols[iEstado] : '');
-      const matricula = formatarMatriculaPt(iMatricula >= 0 ? cols[iMatricula] : '');
+      const matRaw = iMatricula >= 0 ? cols[iMatricula] : '';
+      const matParsed = parseMatriculaPt(matRaw);
       const modelo = limparCelula(iModelo >= 0 ? cols[iModelo] : '');
       const linhaNum = limparCelula(iLinha >= 0 ? cols[iLinha] : '');
       const bandeira = limparCelula(iBandeira >= 0 ? cols[iBandeira] : '');
@@ -135,7 +142,7 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
       const observacoes = limparCelula(iObs >= 0 ? cols[iObs] : '');
       const data = limparCelula(iData >= 0 ? cols[iData] : '');
 
-      const searchBlob = [ref, veiculo, estado, matricula, modelo, linhaNum, bandeira, local, paragens, observacoes, data]
+      const searchBlob = [ref, veiculo, estado, matRaw, matParsed.texto, modelo, linhaNum, bandeira, local, paragens, observacoes, data]
         .join(' ')
         .toLowerCase();
 
@@ -144,7 +151,8 @@ function carregarFotosCsv(rawCsv: string): FotoCsvRow[] {
         ficheiro: `/static/images/fotos/web-${ref}.jpg`,
         veiculo,
         estado,
-        matricula,
+        matricula: matParsed.texto,
+        matriculaGrupos: matParsed.grupos,
         modelo,
         linha: linhaNum,
         bandeira,
@@ -203,6 +211,7 @@ const slidesMeta = slides.map((s, idx) => {
     lineClass: lineMeta.conhecida ? lineMeta.cls : '',
     lineDarkText: lineMeta.conhecida ? lineMeta.darkText : false,
     matricula: s.matricula,
+    matriculaGrupos: s.matriculaGrupos,
     data: s.data,
     estado: s.estado,
     estadoClass: classeEstado(s.estado),
@@ -217,7 +226,7 @@ const slidesMeta = slides.map((s, idx) => {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Arquivo de Fotografias — Autocarros de Braga</title>
+    <title>Galeria — Autocarros de Braga</title>
 
     <style is:global>
       @font-face {
@@ -268,41 +277,6 @@ const slidesMeta = slides.map((s, idx) => {
         margin: 0 auto;
         padding: 28px 24px 56px;
         flex: 1;
-      }
-
-      .nav {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        margin-bottom: 20px;
-      }
-      @media (max-width: 720px) { .nav { grid-template-columns: 1fr; } }
-
-      .nav-item {
-        height: 48px;
-        width: 100%;
-        padding: 0 16px;
-        border-radius: 10px;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-      }
-      a.nav-item:hover { background: var(--bg-surface-hover); border-color: var(--adb-blue-light); }
-      a.nav-item.ativo { background: var(--adb-blue); border-color: var(--adb-blue); }
-      .nav-item.disabled { opacity: 0.55; cursor: not-allowed; user-select: none; }
-
-      .nav-svg { height: 19px; width: auto; max-width: 145px; object-fit: contain; display: block; }
-      .nav-svg--maquina { height: 20.5px; transform: translateY(1px) scaleY(0.92); }
-      .badge-breve {
-        font-size: 11px;
-        padding: 2px 7px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
       }
 
       .barra-topo {
@@ -552,7 +526,6 @@ const slidesMeta = slides.map((s, idx) => {
       }
       .specs-panel.is-active { display: flex; }
 
-      /* Altura fixa uniforme em todas as linhas — sem saltar píxeis */
       .spec-row {
         display: grid;
         grid-template-columns: 140px minmax(0, 1fr);
@@ -708,24 +681,24 @@ const slidesMeta = slides.map((s, idx) => {
       }
       .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      /* Chapa de matrícula portuguesa */
+      /* ── CHAPA DE MATRÍCULA PORTUGUESA (PROPORÇÃO OFICIAL 520 × 110 MM) ── */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
-        width: 84px;
+        width: 113px;
         height: 24px;
         flex-shrink: 0;
         background: #ffffff;
-        color: #14171a;
+        color: #0b0d0f;
         border: 1.5px solid #0b0d0f;
-        border-radius: 4px;
+        border-radius: 3.5px;
         overflow: hidden;
         line-height: 1;
         font-family: 'DINBlack', 'Arial Narrow', Impact, sans-serif;
         font-variant-numeric: tabular-nums;
       }
       .chapa-pt__eu {
-        width: 14px;
+        width: 12px;
         padding: 1px;
         background: #0038a8;
         display: flex;
@@ -736,30 +709,37 @@ const slidesMeta = slides.map((s, idx) => {
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
         flex: 1;
-        padding: 0 1px;
-        font-size: 13.5px;
+        padding: 0 4px;
+        font-size: 15.5px;
         font-weight: 900;
-        letter-spacing: 0.01em;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 5px;
         white-space: nowrap;
       }
+      .chapa-pt__grupo {
+        display: inline-block;
+        letter-spacing: 0.04em;
+      }
 
-      /* Versão compacta da chapa no dropdown */
+      /* Versão compacta da chapa no dropdown (mesma proporção 520:110) */
       .chapa-pt--sm {
-        width: 72px;
+        width: 94px;
         height: 20px;
-        border-width: 1.5px;
-        border-radius: 3.5px;
+        border-width: 1.3px;
+        border-radius: 3px;
       }
       .chapa-pt--sm .chapa-pt__eu {
-        width: 12px;
+        width: 10px;
       }
       .chapa-pt--sm .chapa-pt__codigo {
-        font-size: 11.5px;
-        padding: 0 1px;
-        letter-spacing: 0.005em;
+        padding: 0 3px;
+        font-size: 13px;
+        gap: 4px;
+      }
+      .chapa-pt--sm .chapa-pt__grupo {
+        letter-spacing: 0.03em;
       }
 
       /* Lightbox com zoom real (PC e telemóvel) */
@@ -907,24 +887,9 @@ const slidesMeta = slides.map((s, idx) => {
     </style>
   </head>
   <body>
-    <Navbar active="arquivo" />
+    <Navbar active="galeria" />
 
     <main class="arquivo-main">
-      <nav class="nav" aria-label="Secções do arquivo">
-        <a href="/arquivo" class="nav-item ativo" aria-current="page">
-          <img src="/static/images/fotografias.svg" alt="Fotos" class="nav-svg" />
-        </a>
-
-        <span class="nav-item disabled" aria-disabled="true">
-          <img src="/static/images/maquina-do-tempo.svg" alt="Máquina do Tempo" class="nav-svg nav-svg--maquina" />
-          <span class="badge-breve">brevemente</span>
-        </span>
-
-        <a href="/arquivo/folhetos" class="nav-item">
-          <img src="/static/images/folhetos.svg" alt="Folhetos" class="nav-svg" />
-        </a>
-      </nav>
-
       <div class="barra-topo">
         <div class="pesquisa-wrap" id="pesquisa-wrap">
           <input
@@ -1045,7 +1010,15 @@ const slidesMeta = slides.map((s, idx) => {
                             </text>
                           </svg>
                         </span>
-                        <span class="chapa-pt__codigo">{item.matricula}</span>
+                        <span class="chapa-pt__codigo">
+                          {item.matriculaGrupos ? (
+                            item.matriculaGrupos.map((g) => (
+                              <span class="chapa-pt__grupo">{g}</span>
+                            ))
+                          ) : (
+                            item.matricula
+                          )}
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -1172,7 +1145,10 @@ const slidesMeta = slides.map((s, idx) => {
         return `${String(atual).padStart(padLen, '0')}/${String(total).padStart(padLen, '0')}`;
       }
 
-      function buildChapaSmallHtml(matricula) {
+      function buildChapaSmallHtml(matricula, grupos) {
+        const conteudo = Array.isArray(grupos) && grupos.length === 3
+          ? grupos.map((g) => `<span class="chapa-pt__grupo">${g}</span>`).join('')
+          : matricula;
         return `
           <span class="chapa-pt chapa-pt--sm" aria-label="Matrícula ${matricula}">
             <span class="chapa-pt__eu" aria-hidden="true">
@@ -1181,7 +1157,7 @@ const slidesMeta = slides.map((s, idx) => {
                 <text x="18" y="40" text-anchor="middle" fill="#ffffff" font-family="DINBlack, Helvetica, Arial, sans-serif" font-size="22" font-weight="900">P</text>
               </svg>
             </span>
-            <span class="chapa-pt__codigo">${matricula}</span>
+            <span class="chapa-pt__codigo">${conteudo}</span>
           </span>
         `;
       }
@@ -1332,7 +1308,7 @@ const slidesMeta = slides.map((s, idx) => {
               <div class="search-line-main">
                 <span class="bus-badge bus-badge--sm ${m.fuelClass}">${m.veiculo}</span>
                 <span>${m.isFs ? 'FORA DE SERVIÇO' : `Linha ${m.linha}`}</span>
-                ${buildChapaSmallHtml(m.matricula)}
+                ${buildChapaSmallHtml(m.matricula, m.matriculaGrupos)}
               </div>
               <div class="search-line-data">${m.data}</div>
             </div>

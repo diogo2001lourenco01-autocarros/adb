@@ -1,6 +1,6 @@
 ---
 interface Props {
-  active?: 'tempo-real' | 'percursos' | 'arquivo' | 'fotografias' | 'folhetos' | 'radar' | 'sobre' | 'lista' | '';
+  active?: 'tempo-real' | 'percursos' | 'arquivo' | 'galeria' | 'folhetos' | 'radar' | 'sobre' | 'lista' | '';
 }
 
 const { active = '' } = Astro.props;
@@ -19,13 +19,10 @@ const isTempoRealActive =
   currentPath.startsWith('/tempo-real/');
 
 const isFolhetosActive = isActive('folhetos', '/arquivo/folhetos');
-const isFotografiasActive =
-  active === 'fotografias' ||
-  currentPath === '/arquivo' ||
-  currentPath === '/arquivo/';
+const isGaleriaActive = isActive('galeria', '/arquivo/galeria');
 const isArquivoActive =
   active === 'arquivo' ||
-  isFotografiasActive ||
+  isGaleriaActive ||
   isFolhetosActive ||
   currentPath.startsWith('/arquivo/');
 
@@ -48,11 +45,11 @@ const tempoRealItems = [
 
 const arquivoItems = [
   {
-    key: 'fotografias',
-    href: '/arquivo',
-    label: 'Fotografias',
+    key: 'galeria',
+    href: '/arquivo/galeria',
+    label: 'Galeria',
     desc: 'Registos fotográficos da frota',
-    active: isFotografiasActive,
+    active: isGaleriaActive,
   },
   {
     key: 'folhetos',
