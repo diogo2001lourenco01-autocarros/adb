@@ -681,11 +681,11 @@ const slidesMeta = slides.map((s, idx) => {
       }
       .line-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      /* ── CHAPA DE MATRÍCULA PORTUGUESA (PROPORÇÃO OFICIAL 520 × 110 MM) ── */
+      /* ── CHAPA DE MATRÍCULA PORTUGUESA (COMPACTA E EQUILIBRADA) ── */
       .chapa-pt {
         display: inline-flex;
         align-items: stretch;
-        width: 113px;
+        width: 94px;
         height: 24px;
         flex-shrink: 0;
         background: #ffffff;
@@ -709,23 +709,23 @@ const slidesMeta = slides.map((s, idx) => {
       .chapa-pt__eu-svg { width: 100%; height: 100%; display: block; }
       .chapa-pt__codigo {
         flex: 1;
-        padding: 0 4px;
-        font-size: 15.5px;
+        padding: 0 3px;
+        font-size: 16px;
         font-weight: 900;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
+        gap: 4.5px;
         white-space: nowrap;
       }
       .chapa-pt__grupo {
         display: inline-block;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.02em;
       }
 
-      /* Versão compacta da chapa no dropdown (mesma proporção 520:110) */
+      /* Versão compacta da chapa no dropdown */
       .chapa-pt--sm {
-        width: 94px;
+        width: 78px;
         height: 20px;
         border-width: 1.3px;
         border-radius: 3px;
@@ -734,12 +734,12 @@ const slidesMeta = slides.map((s, idx) => {
         width: 10px;
       }
       .chapa-pt--sm .chapa-pt__codigo {
-        padding: 0 3px;
-        font-size: 13px;
-        gap: 4px;
+        padding: 0 2px;
+        font-size: 13.5px;
+        gap: 3.5px;
       }
       .chapa-pt--sm .chapa-pt__grupo {
-        letter-spacing: 0.03em;
+        letter-spacing: 0.01em;
       }
 
       /* Lightbox com zoom real (PC e telemóvel) */
